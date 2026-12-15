@@ -3,11 +3,11 @@ import './app.css';
 import App from './App.svelte';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { CustomEase } from 'gsap/CustomEase';
+import { ScrollToPlugin } from 'gsap/ScrollToPlugin';
 
-gsap.registerPlugin(ScrollTrigger, CustomEase);
+gsap.registerPlugin(ScrollTrigger, ScrollToPlugin);
 gsap.config({ force3D: true, nullTargetWarn: false });
-ScrollTrigger.config({ limitCallbacks: true, ignoreMobileResize: true, autoRefreshEvents: 'none' });
+ScrollTrigger.config({ limitCallbacks: true, ignoreMobileResize: true });
 
 if ('scrollRestoration' in history) {
   history.scrollRestoration = 'manual';
@@ -15,4 +15,4 @@ if ('scrollRestoration' in history) {
 
 mount(App, { target: document.getElementById('app') });
 
-export { gsap, ScrollTrigger };
+export { gsap, ScrollTrigger, ScrollToPlugin };

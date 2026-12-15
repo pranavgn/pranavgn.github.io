@@ -24,8 +24,8 @@
   <ImageSlot src={poster} sizes={launch ? design.images.thumbnailSizes : design.spacing.mediaWidth}>
     <button class="play-video" aria-label={'Play '+title} on:pointerenter={connect} on:focus={connect}
       on:click={() => launch ? launch() : playing = true}>
-      <span data-gl="text" aria-hidden="true">▶</span>
-      {#if launch}<span data-gl="text">Play showreel</span>{/if}
+      <span aria-hidden="true">▶</span>
+      {#if launch}Play showreel{/if}
     </button>
   </ImageSlot>
 {/if}

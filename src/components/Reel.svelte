@@ -69,5 +69,5 @@
   {/if}
   <VimeoFacade {...reel.vimeo} {poster} title="Showreel"
     launch={() => show([{ ...reel, id: poster, autoplay: true }], 0)} />
-  <span class="play" data-gl="text" aria-hidden="true" bind:this={cursor}>Play</span>
+  <span class="play" aria-hidden="true" bind:this={cursor}>Play</span>
 </div>

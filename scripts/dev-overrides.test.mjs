@@ -19,20 +19,20 @@ test('flat overrides inherit and omit unchanged defaults',()=>{
 })
 
 test('swapping and resetting global effects preserves scoped uniforms',()=>{
-  const root = 'transitions.hero-work.'
-  const mobile = edit({},'mobile',root+'params.strength',0.65)
-  const changed = edit(mobile,'',root+'name','slitDistort')
+  const root = 'transitions.reel-work.'
+  const mobile = edit({},'mobile',root+'params.bands',9)
+  const changed = edit(mobile,'',root+'name','datamosh')
   const values = resolve(changed)
-  assert.equal(values.transitions['hero-work'].params.strength,undefined)
-  assert.equal(resolve(changed,'mobile').transitions['hero-work'].params.strength,0.65)
-  const reset = resetFields(changed,'','hero-work',values)
+  assert.equal(values.transitions['reel-work'].params.bands,undefined)
+  assert.equal(resolve(changed,'mobile').transitions['reel-work'].params.bands,9)
+  const reset = resetFields(changed,'','reel-work',values)
   assert.deepEqual(validate(file(reset)).overrides,mobile)
 })
 
 test('gradient arrays, easing, notes and bake selections survive JSON',()=>{
-  const overrides = {'gradients.stops':['#123456','#abcdef','#000000'],
-    'transitions.work-reel.easing':[0.7,0,0.2,1]}
-  const data = {overrides,notes:'More movement',bake:['grain','transitions.work-reel']}
+  const overrides = {'pages.about.bg.stops':['#123456','#abcdef','#000000'],
+    'transitions.work-about.easing':[0.7,0,0.2,1]}
+  const data = {overrides,notes:'More movement',bake:['grain','transitions.work-about']}
   assert.deepEqual(validate(JSON.parse(JSON.stringify({schema,...data}))),data)
 })
 
@@ -40,7 +40,7 @@ test('reject invalid files without applying partial edits',()=>{
   for (const overrides of [
     {'__proto__.value':1}, {'grain.amount':-1}, {'breakpoints.unknown.grain.amount':0.2},
     {'transitions.reel-work.params.block':16}, {'scroll.snap.duration.min':1},
-    {'transitions.hero-work.easing':[1,2]}, {'gradients.stops':['red','blue']}
+    {'transitions.hero-reel.easing':[1,2]}, {'pages.work.bg.stops':['red','blue']}
   ]) assert.throws(()=>validate(file(overrides)))
   assert.throws(()=>validate({...file({}),schema:'unknown'}))
 })

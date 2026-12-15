@@ -1,5 +1,6 @@
+import { gsap } from 'gsap'
 import { design } from '../../config'
-import { scroll, wipe, zonesConfig, easeZoneProgress, applyEase } from '../../lib/scroll'
+import { scroll, wipe, zonesConfig } from '../../lib/scroll'
 
 export const preview = { active: false }
 let state
@@ -24,13 +25,14 @@ export function framePages(pages, modal) {
     progress = wipe.progress
     if (progress === 1 && menu) return { list: [modal] }
   } else if (!progress || !zone) return { list: [pages[index]] }
-  const name = tier === 'a' ? zone.name : 'slitDistort'
-  const p = applyEase(zone.easing, live || zone === design.transitions.menu || tier !== 'a'
-    ? progress : easeZoneProgress(progress))
+  const name = tier === 'a' ? zone.name : 'fade'
+  const p = tier === 'a' ? gsap.parseEase(zone.easing)(progress) : progress
   const params = zone.params
   return {
     list: list.filter(Boolean), live,
     transition: { name, progress: p, params, velocity: state.velocity,
-      textSlit: tier === 'a' && zone.name === 'slitDistort' }
+      bar: !live && !menu && index === 0 ? 1 : design.hero.barScale,
+      grain: (tier === 'a' ? params.grain : design.transition.grain)*Math.sin(Math.PI*p),
+      split: name === 'defocusChromatic' ? params.split*Math.sin(Math.PI*p) : 0 }
   }
 }
