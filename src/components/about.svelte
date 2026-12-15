@@ -1,4 +1,6 @@
 <script>
+  import { asset } from '../data/media'
+  import ImageSlot from './ImageSlot.svelte'
   import about from '../data/about.json'
   import StretchText from './StretchText.svelte'
 </script>
@@ -8,10 +10,10 @@
 </div>
 <div class="bio">
   <p>{about.bio}</p>
-  {#if about.portrait}<img src={about.portrait} alt="Pranav Nair" loading="lazy" />{/if}
+  {#if about.portrait}<ImageSlot src={about.portrait} alt="Pranav Nair" />{/if}
   <div>
     <h3>Selected credits</h3>
     <ul>{#each about.credits as credit}<li>{credit}</li>{/each}</ul>
-    <a href={about.cv === 'TODO' ? undefined : about.cv}>CV ↗</a>
+    <a href={about.cv === 'TODO' ? undefined : asset(about.cv)}>CV ↗</a>
   </div>
 </div>

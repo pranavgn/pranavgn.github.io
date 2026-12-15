@@ -1,7 +1,66 @@
+import { createHash } from 'node:crypto'
+import { readFileSync, readdirSync } from 'node:fs'
 import { defineConfig } from 'vite'
 import { svelte } from '@sveltejs/vite-plugin-svelte'
+import design from './src/config/design.json'
+import about from './src/data/about.json'
+import sharp from 'sharp'
 
-// https://vite.dev/config/
-export default defineConfig({
-  plugins: [svelte()],
+// Public media uses dynamic URLs, so it isn't part of Vite's import graph.
+// Emit it once and share the same fingerprints with HTML and the client.
+export default defineConfig(async ({ command }) => {
+  const build = command === 'build'
+  const files = readdirSync('public', { recursive: true, withFileTypes: true })
+    .filter(entry => entry.isFile() && (entry.name === '.nojekyll' || !entry.name.startsWith('.')))
+  const hashes = {}
+  const output = []
+  for (const file of files) {
+    const path = file.parentPath + '/' + file.name
+    const url = path.slice('public'.length)
+    if (!build) {
+      hashes[url] = ''
+      continue
+    }
+    const source = readFileSync(path)
+    const marker = url === '/CNAME' || url === '/.nojekyll'
+    const hash = marker ? '' : createHash('sha256').update(source).digest('hex').slice(0, 12)
+    hashes[url] = hash
+    const fileName = hash ? url.slice(1).replace(/(\.[^.]+)$/, '-'+hash+'$1') : url.slice(1)
+    output.push({ type: 'asset', fileName, source })
+  }
+  const metadata = {}
+  for (const url of ['/video/loop-poster.webp', about.portrait]) {
+    if (!Object.hasOwn(hashes, url)) continue
+    const image = sharp('public'+url)
+    const { width, height } = await image.metadata()
+    const tiny = await image.resize(design.images.placeholderWidth).blur().webp().toBuffer()
+    metadata[url] = { width, height, placeholder: 'data:image/webp;base64,'+tiny.toString('base64') }
+  }
+  const { loading, spacing, palette } = design
+  return {
+    build: { copyPublicDir: false },
+    define: { __HASHES__: JSON.stringify(hashes), __EXTRA_IMAGES__: JSON.stringify(metadata) },
+    plugins: [svelte(), {
+      name: 'portfolio-assets',
+      buildStart() {
+        if (build) for (const asset of output) this.emitFile(asset)
+      },
+      transformIndexHtml(html) {
+        const tokens = {
+          ...spacing, ...loading, ...palette, timeout: design.loaderTimeoutMs,
+          initial: loading.weights.textures + loading.weights.shaders,
+          total: Object.values(loading.weights).reduce((a, b) => a + b)
+        }
+        html = html.replace('/* portfolio-font */', `@font-face {
+        font-family: Deuterium;
+        src: url('/fonts/Deuterium.woff2') format('woff2');
+        font-weight: 100 900;
+        font-display: swap;
+      }`)
+        html = html.replace(/__design_(\w+)__/g, (_, name) => tokens[name])
+        return html.replace(/\/[\w/-]+\.(?:svg|woff2|jpg|webp)/g, url =>
+          hashes[url] ? url.replace(/(\.[^.]+)$/, '-'+hashes[url]+'$1') : url)
+      }
+    }]
+  }
 })

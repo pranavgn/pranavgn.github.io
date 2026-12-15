@@ -1,6 +1,7 @@
 <script>
-  import { onMount, tick } from 'svelte'
-  import Loader from './components/loader.svelte'
+  import { onMount } from 'svelte'
+  import { load } from './lib/loader'
+  import { asset } from './data/media'
   import Hero from './components/hero.svelte'
   import Reel from './components/Reel.svelte'
   import Gallery from './components/gallery.svelte'
@@ -15,11 +16,12 @@
 
   const pages = ['hero', 'reel', 'work', 'about', 'contact']
   const links = pages.slice(2)
-  let loading = true, menu = false, dialog, cover, viewer
+  let menu = false, dialog, cover, viewer
   const show = (items, index) => viewer = { items, index }
 
   onMount(() => {
     const removeStyles = installDesign()
+    const stopLoader = load({}, refresh)
     const cleanup = setupScroll()
     const query = matchMedia(mobile)
     const resize = () => { if (!query.matches && menu) dialog.close() }
@@ -27,20 +29,15 @@
     document.fonts.ready.then(refresh)
     return () => {
       query.removeEventListener('change', resize)
+      stopLoader()
       cleanup()
       removeStyles()
     }
   })
-  async function ready() {
-    loading = false
-    await tick()
-    refresh()
-  }
 </script>
 
-{#if loading}<Loader on:done={ready} />{/if}
 <header class="mast">
-  <a href="#hero" on:click|preventDefault={() => cut('hero', cover)}><img src="/Title.svg" alt="Pranav Nair" /></a>
+  <a href="#hero" on:click|preventDefault={() => cut('hero', cover)}><img src={asset('/Title.svg')} alt="Pranav Nair" /></a>
   <nav>
     {#each links as id}<a href={'#'+id} on:click|preventDefault={() => cut(id, cover)}>{id}</a>{/each}
   </nav>

@@ -115,5 +115,22 @@
     "duration": 0.25,
     "cut": 0.14
   },
-  "swipeDistance": 44
+  "swipeDistance": 44,
+  "loading": {
+    "skipMs": 200,
+    "dissolveMs": 160,
+    "delay": 150,
+    "size": 18,
+    "opacity": 0.4,
+    "style": "ring",
+    "fadeMs": 250,
+    "cycleMs": 850,
+    "stroke": 1,
+    "weights": {
+      "font": 30,
+      "title": 10,
+      "textures": 30,
+      "shaders": 30
+    }
+  }
 }

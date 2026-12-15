@@ -1,7 +1,8 @@
 <script>
   import Dialog from './Dialog.svelte'
   import { design } from '../config'
-  import { imageUrl, candidates, playerUrl } from '../data/media'
+  import ImageSlot from './ImageSlot.svelte'
+  import VimeoFacade from './VimeoFacade.svelte'
   export let items, index, dismiss
   let start
   $: item = items[index]
@@ -24,15 +25,13 @@
 <svelte:window on:keydown={key} on:touchstart|passive={event => start = event.touches[0]} on:touchend|passive={swipe} />
 <Dialog label="Project viewer" {dismiss}>
   <div class="viewer">
-    {#if item.vimeo}
-      <iframe src={playerUrl(item.vimeo)} title={item.title} allow="autoplay; fullscreen; picture-in-picture"></iframe>
-    {:else}
-      <picture>
-        <source type="image/avif" srcset={candidates(item.id, 'avif')} sizes={design.spacing.mediaWidth} />
-        <img src={imageUrl(item.id)} srcset={candidates(item.id, 'webp')} sizes={design.spacing.mediaWidth}
-          decoding="async" width={item.width} height={item.height} alt={item.title} />
-      </picture>
-    {/if}
+    {#key item.id}
+      {#if item.vimeo}
+        <VimeoFacade {...item.vimeo} poster={item.id} title={item.title} playing={item.autoplay ?? false} />
+      {:else}
+        <ImageSlot src={item.id} alt={item.title} large sizes={design.spacing.mediaWidth} />
+      {/if}
+    {/key}
     <div class="caption">
       {#if items.length > 1}<button disabled={!index} on:click={() => step(-1)}>Prev</button>{/if}
       <p aria-live="polite">{item.title}{item.caption ? ' — '+item.caption : ''}</p>
