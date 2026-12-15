@@ -15,6 +15,9 @@
     fade = gsap.fromTo(dialog, { opacity: 0 }, { ...options, opacity: 1 })
     return () => {
       fade.kill()
+      // The fixed canvas must survive removal of the native top layer.
+      const canvas = dialog.querySelector('#portfolio-gl')
+      if (canvas) document.body.prepend(canvas)
       dialog.close()
       unlock()
     }

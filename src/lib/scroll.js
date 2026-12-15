@@ -3,6 +3,14 @@ import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { design } from '../config'
 import { smooth, lenis } from './smooth'
+import { registerParams } from '../dev/params'
+
+registerParams('Scroll', {
+  desktopZone: { path: 'zones.desktop', type: 'number', min: 10, max: 100, step: 1 },
+  mobileZone: { path: 'zones.mobile', type: 'number', min: 10, max: 100, step: 1 },
+  barScale: { path: 'hero.barScale', type: 'number', min: 0.05, max: 0.3, step: 0.01 },
+  smoothing: { path: 'scroll.velocitySmoothing', type: 'number', min: 0.01, max: 1, step: 0.01 }
+})
 
 export const reduced = '(prefers-reduced-motion: reduce)'
 export const mobile = `(max-width: ${design.breakpoints.mobile}px)`
@@ -67,14 +75,14 @@ export function setupScroll() {
       previous = key
     }
     pages.slice(0, -1).forEach((page, index) => {
-      const zone = phone ? design.zones.mobile : design.zones.desktop
+      const zone = phone ? 'mobile' : 'desktop'
       const timeline = gsap.timeline({
         scrollTrigger: {
           trigger: page, pin: !staticMode, pinSpacer: page.parentElement,
           pinSpacing: true, anticipatePin: 1,
           invalidateOnRefresh: true,
           start: () => page.offsetHeight > window.innerHeight ? 'bottom bottom' : 'top top',
-          end: staticMode ? '+=1' : '+=' + zone + '%',
+          end: () => staticMode ? '+=1' : '+=' + design.zones[zone] + '%',
           scrub: staticMode || settings.scrub,
           snap: staticMode ? false : { ...settings.snap, snapTo: [0, 1], directional: false },
           onUpdate: publish
@@ -84,7 +92,7 @@ export function setupScroll() {
       timeline.to({ progress: 0 }, { progress: 1, duration: 1, ease: 'none' })
       if (index === 0) {
         const start = staticMode ? 0 : hero.navStart
-        timeline.to('.hero-title', { scaleY: hero.barScale, duration: 1, ease: easings.hero }, 0)
+        timeline.to('.hero-title', { scaleY: () => hero.barScale, duration: 1, ease: easings.hero }, 0)
           .fromTo('.mast', { autoAlpha: 0 }, { autoAlpha: 1, duration: 1-start, ease: easings.fade }, start)
       }
     })

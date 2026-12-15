@@ -1,3 +1,12 @@
+<script context="module">
+  import { registerParams } from '../dev/params'
+  registerParams('Collapse', {
+    duration: { path: 'collapse.duration', type: 'number', min: 0, max: 2, step: 0.01 },
+    squash: { path: 'collapse.squash', type: 'number', min: 0.05, max: 1, step: 0.01 },
+    peak: { path: 'collapse.peak', type: 'number', min: 0, max: 1, step: 0.01 }
+  })
+</script>
+
 <script>
   import { onDestroy } from 'svelte'
   import { gsap } from 'gsap'

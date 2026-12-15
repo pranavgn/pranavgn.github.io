@@ -45,11 +45,13 @@
     window.addEventListener('scroll', firstScroll, { passive: true })
     media.addEventListener('change', sync)
     document.addEventListener('visibilitychange', sync)
+    document.addEventListener('portfolio-resume', sync)
     return () => {
       stop()
       window.removeEventListener('scroll', firstScroll)
       media.removeEventListener('change', sync)
       document.removeEventListener('visibilitychange', sync)
+      document.removeEventListener('portfolio-resume', sync)
     }
   })
 </script>
@@ -58,7 +60,7 @@
   {#if hasLoop}
     <div class="loop">
       <ImageSlot src={still} />
-      <video bind:this={video} class:running muted playsinline loop preload="none" poster={asset(still)}
+      <video data-gl="video" bind:this={video} class:running muted playsinline loop preload="none" poster={asset(still)}
         on:playing={() => running = true} aria-hidden="true">
         <source src={asset('/video/loop-720.webm')} type="video/webm" />
         <source src={asset('/video/loop-720.mp4')} type="video/mp4" />

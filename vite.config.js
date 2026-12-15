@@ -5,6 +5,7 @@ import { svelte } from '@sveltejs/vite-plugin-svelte'
 import design from './src/config/design.json'
 import about from './src/data/about.json'
 import sharp from 'sharp'
+import images from './src/data/images.json'
 
 // Public media uses dynamic URLs, so it isn't part of Vite's import graph.
 // Emit it once and share the same fingerprints with HTML and the client.
@@ -39,7 +40,6 @@ export default defineConfig(async ({ command }) => {
   const { loading, spacing, palette } = design
   return {
     build: { copyPublicDir: false },
-    define: { __HASHES__: JSON.stringify(hashes), __EXTRA_IMAGES__: JSON.stringify(metadata) },
     plugins: [svelte(), {
       name: 'portfolio-assets',
       buildStart() {
@@ -48,7 +48,6 @@ export default defineConfig(async ({ command }) => {
       transformIndexHtml(html) {
         const tokens = {
           ...spacing, ...loading, ...palette, timeout: design.loaderTimeoutMs,
-          initial: loading.weights.textures + loading.weights.shaders,
           total: Object.values(loading.weights).reduce((a, b) => a + b)
         }
         html = html.replace('/* portfolio-font */', `@font-face {
@@ -58,8 +57,11 @@ export default defineConfig(async ({ command }) => {
         font-display: swap;
       }`)
         html = html.replace(/__design_(\w+)__/g, (_, name) => tokens[name])
-        return html.replace(/\/[\w/-]+\.(?:svg|woff2|jpg|webp)/g, url =>
+        html = html.replace(/\/[\w/-]+\.(?:svg|woff2|jpg|webp)/g, url =>
           hashes[url] ? url.replace(/(\.[^.]+)$/, '-'+hashes[url]+'$1') : url)
+        // Keep the media catalogue as data, outside the executable bundle.
+        const media = JSON.stringify({ hashes, images, metadata }).replaceAll('<', '\\u003c')
+        return html.replace('</body>', () => `<script id="media" type="application/json">${media}</script></body>`)
       }
     }]
   }

@@ -95,3 +95,10 @@ dialog::backdrop { background: transparent; }
   .mast, #hero > .heading { padding-right: var(--hit); }
   .hamburger { display: grid; }
 }
+
+#portfolio-gl {
+  position: fixed; inset: 0; width: 100% !important; height: 100% !important;
+  z-index: -1; pointer-events: none;
+}
+[data-gl-page], .slot:has([data-gl-ready]) { background: transparent !important; }
+[data-gl-ready] { opacity: 0 !important; }

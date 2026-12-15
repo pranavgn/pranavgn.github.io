@@ -1,5 +1,6 @@
 <script>
   import { onMount } from 'svelte'
+  import { startGL } from './gl'
   import { load } from './lib/loader'
   import { asset } from './data/media'
   import Hero from './components/hero.svelte'
@@ -21,8 +22,9 @@
 
   onMount(() => {
     const removeStyles = installDesign()
-    const stopLoader = load({}, refresh)
     const cleanup = setupScroll()
+    const gl = startGL()
+    const stopLoader = load(gl, refresh)
     const query = matchMedia(mobile)
     const resize = () => { if (!query.matches && menu) dialog.close() }
     query.addEventListener('change', resize)
@@ -30,6 +32,7 @@
     return () => {
       query.removeEventListener('change', resize)
       stopLoader()
+      gl.destroy()
       cleanup()
       removeStyles()
     }

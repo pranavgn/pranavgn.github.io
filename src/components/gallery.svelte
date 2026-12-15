@@ -1,5 +1,5 @@
 <script>
-  import images from '../data/images.json'
+  import { images } from '../data/media'
   import { imageDetails } from '../data/galleryDetails'
   import ImageSlot from './ImageSlot.svelte'
   import Collapse from './Collapse.svelte'

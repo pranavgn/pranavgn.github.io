@@ -6,7 +6,7 @@
   import { onMount, tick } from 'svelte'
   import { config, design } from '../config'
   import { asset, candidates, imageUrl, metadata } from '../data/media'
-  import images from '../data/images.json'
+  import { images } from '../data/media'
   import { near } from '../lib/near'
 
   export let src
@@ -53,13 +53,15 @@
 <div class="slot" bind:this={box} style:--ratio={width/height} style:--size={$config.loading.size+'px'}
   style:--alpha={$config.loading.opacity} style:--stroke={$config.loading.stroke+'px'}
   style:--cycle={$config.loading.cycleMs+'ms'} style:--fade={$config.loading.fadeMs+'ms'}>
-  <div class="base" class:gone={state === 'ready'} style:background-image={preview ? 'url('+preview+')' : undefined}></div>
+  <div class="base" class:gone={state === 'ready'}>
+    {#if preview}<img data-gl="image" src={preview} alt="" decoding="async" />{/if}
+  </div>
   {#if state === 'loading' || state === 'ready'}
     <picture class:ready={state === 'ready'}>
       {#if responsive}
         <source type="image/avif" srcset={large ? imageUrl(src, size, 'avif') : candidates(src, 'avif')} {sizes} />
       {/if}
-      <img bind:this={image} {alt} {width} {height} decoding="async"
+      <img data-gl="image" bind:this={image} {alt} {width} {height} decoding="async"
         srcset={responsive && !large ? candidates(src, 'webp') : undefined} {sizes}
         src={responsive ? imageUrl(src, size) : asset(src)} />
     </picture>
