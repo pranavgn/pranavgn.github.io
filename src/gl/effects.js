@@ -63,7 +63,7 @@ export function effects(gl, pages) {
     const mix = (a,b) => a + (b-a)*(preview?.progress ?? flow-index)
     const seed = Math.floor(time*grain.fps)
     return {
-      seed, flow, active: speed !== 0 || impulse !== 0 || l.base > 0 && full,
+      seed, flow, velocity:state.velocity, active: speed !== 0 || impulse !== 0 || l.base > 0 && full,
       apply(u, view) {
         const incoming = stops(next)
         const colors = stops(first).map((color,i) => color.map((c,j) => mix(c,incoming[i][j])))

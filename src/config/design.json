@@ -388,7 +388,7 @@
   },
   "work": {
     "pinnedYearScaleY": 0.12,
-    "previewHeight": "55svh",
+    "previewHeight": 55,
     "rowSquash": 0.12,
     "labelMinWidth": 120
   },

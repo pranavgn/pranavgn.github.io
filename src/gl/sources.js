@@ -39,6 +39,8 @@ uniform float opacity;
 uniform float gray;
 uniform vec2 crop;
 uniform vec3 stretch;
+uniform float textFlag,edgePx,misregistration,overprintMotion,time;
+uniform vec2 texSize;
 void main() {
   vec2 p = (uv - 0.5) * crop + 0.5;
   vec4 color;
@@ -52,8 +54,19 @@ void main() {
   } else {
     color = texture2D(source, p);
   }
-  float luma = dot(color.rgb, vec3(0.2126, 0.7152, 0.0722));
-  gl_FragColor = vec4(mix(color.rgb, vec3(luma), gray), color.a) * opacity;
+  float edge=0.0;
+  if(textFlag>.5){
+    vec2 px=vec2(edgePx)/texSize;
+    float nearAlpha=0.0;
+    nearAlpha=max(nearAlpha,texture2D(source,p+vec2(px.x,0.0)).a);
+    nearAlpha=max(nearAlpha,texture2D(source,p-vec2(px.x,0.0)).a);
+    nearAlpha=max(nearAlpha,texture2D(source,p+vec2(0.0,px.y)).a);
+    nearAlpha=max(nearAlpha,texture2D(source,p-vec2(0.0,px.y)).a);
+    edge=max(nearAlpha-color.a,0.0)*(1.0-color.a);
+  }
+  float noiseValue=hash(floor(gl_FragCoord.xy)+floor(time*24.0))-.5;
+  vec3 ink=color.rgb+vec3(noiseValue*edge*overprintMotion*.18);
+  gl_FragColor = vec4(mix(color.rgb,ink,step(0.5,textFlag)), color.a) * opacity;
 }`
 
 const composite = noise + `

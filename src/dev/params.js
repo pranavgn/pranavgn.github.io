@@ -120,11 +120,12 @@ export const sections = {
 }
 
 for (const page of Object.keys(design.pages)) parameters('Bitonal · '+page, 'pages.'+page+'.tones', { ink:'color', paper:'color' })
-parameters('Overprint', 'overprint', { edgePx:[0,8,.1], misregistrationPx:[0,3,.1], animateThreshold:[0,2,.01], strength:[0,1,.01] })
+parameters('Overprint', 'overprint', { edgePx:[0,8,.1], misregistrationPx:[0,3,.1], animateThreshold:[0,2,.01], strength:[0,1,.01], threshold:[0,1,.01] })
+parameters('Gradient field', 'gradients', { minSpan:[2,8,1] })
 parameters('Ambient', 'ambient', { amount:[0,.5,.01], speed:[0,.2,.005], density:[0,1,.01] })
 parameters('Navigation', 'nav', { transitionAmount:[0,1,.01] })
-parameters('Work', 'work', { pinnedYearScaleY:[.02,.5,.01], rowSquash:[.02,.5,.01], labelMinWidth:[60,300,5] })
+parameters('Work', 'work', { pinnedYearScaleY:[.02,.5,.01], rowSquash:[.02,.5,.01], labelMinWidth:[60,300,5], previewHeight:[20,80,1] })
 parameters('Zone settings', 'zones', { desktop:[60,300,5], mobile:[40,200,5], hold:[0,100,5], reelHold:[100,500,10] })
-parameters('Text animation', 'textAnim', { mode:'select', bandPosition:[0,1,.01], bandHeight:[.01,.5,.01], bandCount:[1,8,1] })
+registerParams('Text animation', { mode:{path:'textAnim.mode',type:'select',options:['liquify','partialStretch']}, bandPosition:{path:'textAnim.bandPosition',type:'number',min:0,max:1,step:.01}, bandHeight:{path:'textAnim.bandHeight',type:'number',min:.01,max:.5,step:.01}, bandCount:{path:'textAnim.bandCount',type:'number',min:1,max:8,step:1} })
 parameters('Slit', 'slit', { maxY:[0,.8,.01], maxX:[0,.03,.001], strength:[0,1,.01] })
 parameters('Chroma', 'chroma', { maxSplit:[0,.1,.001], zoom:[1,1.2,.01], slitStrength:[0,1,.01] })

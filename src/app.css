@@ -124,7 +124,7 @@ html[data-tier="c"] .page { transition: opacity var(--pageFade); }
 html:not([data-tier="a"]) .hero-title { transform: none !important; }
 #portfolio-gl.overlay-pass { z-index: 11; }
 
-:root{--tracking:.04em} .page{background:transparent;color:var(--ink)} .page *{border-radius:0!important;box-shadow:none!important} .hero-title{object-fit:contain} .mast{background:var(--paper);color:var(--ink);height:var(--hit);padding-inline:1.5vw} .page-slot{position:relative} .heading.year{transform-origin:top left} .fold{overflow:clip} .ambient{pointer-events:none}
+:root{--tracking:.04em} .page{background:transparent;color:var(--ink)} .page *{border-radius:0!important;box-shadow:none!important} .hero-title{object-fit:contain} .hero-title img{object-fit:contain} .mast{background:var(--paper);color:var(--ink);height:var(--hit);padding-inline:1.5vw} .page-slot{position:relative} .heading.year{transform-origin:top left} .fold{overflow:clip} .ambient{pointer-events:none}
 
 .ambient-field{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:clip;color:var(--ink);opacity:var(--ambient);mix-blend-mode:difference}
 .ambient-field span{position:absolute;white-space:nowrap;top:18%;left:0;font:300 var(--small)/1 Deuterium,sans-serif;letter-spacing:.2em;animation:ambient-drift calc(1s / var(--ambient-speed)) linear infinite}
