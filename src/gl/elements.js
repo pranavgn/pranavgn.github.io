@@ -47,19 +47,21 @@ export function elements(gl) {
   const fontChanged = () => fonts++
   document.fonts.addEventListener('loadingdone', fontChanged)
 
-  function read(page, viewport, dpr) {
+  function read(page, viewport, dpr, offset, preview) {
     const layers = []
     const folds = new Map()
     for (const node of page.querySelectorAll('[data-gl]')) {
       const rect = node.getBoundingClientRect()
+      rect.y += offset
+      if (preview && node.classList.contains('hero-title')) rect.height = node.clientHeight
       if (!rect.width || !rect.height || rect.bottom <= 0 || rect.top >= viewport.height ||
         rect.left >= viewport.width || rect.right <= 0) continue
       let top = 0, bottom = viewport.height
       for (let fold = node.closest('.fold'); fold; fold = fold.parentElement.closest('.fold')) {
         if (!folds.has(fold)) folds.set(fold, fold.getBoundingClientRect())
         const bounds = folds.get(fold)
-        top = Math.max(top, bounds.top)
-        bottom = Math.min(bottom, bounds.bottom)
+        top = Math.max(top, bounds.top+offset)
+        bottom = Math.min(bottom, bounds.bottom+offset)
       }
       if (rect.top >= bottom || rect.bottom <= top) continue
       const kind = node.dataset.gl

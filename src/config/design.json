@@ -73,10 +73,6 @@
       "delay": 0.14
     }
   },
-  "zones": {
-    "desktop": 60,
-    "mobile": 40
-  },
   "collapse": {
     "duration": 0.48,
     "squash": 0.55,
@@ -93,8 +89,10 @@
     "fade": "power1.inOut"
   },
   "menu": {
-    "duration": 0.25,
-    "cut": 0.14
+    "duration": 0.58,
+    "cut": 0.36,
+    "stagger": 0.07,
+    "overshoot": 1.35
   },
   "swipeDistance": 44,
   "loading": {
@@ -227,5 +225,108 @@
     "max": 0.18,
     "frequency": 6,
     "smear": 0.72
+  },
+  "transition": {
+    "fade": 0.25,
+    "grain": 0.12,
+    "preview": 1.6,
+    "blurScale": 0.5,
+    "easeOptions": [
+      "none",
+      "power1.inOut",
+      "power2.inOut",
+      "sine.inOut",
+      "power3.inOut"
+    ]
+  },
+  "transitions": {
+    "hero-reel": {
+      "name": "stretchLiquify",
+      "ease": "none",
+      "params": {
+        "rise": 0.72,
+        "smear": 0.11,
+        "frequency": 5,
+        "grain": 0.24
+      },
+      "length": {
+        "desktop": 60,
+        "mobile": 40
+      }
+    },
+    "reel-work": {
+      "name": "slitDistort",
+      "ease": "sine.inOut",
+      "params": {
+        "bands": 29,
+        "variation": 0.64,
+        "shift": 0.32,
+        "smear": 0.58,
+        "taps": 10,
+        "feather": 0.09,
+        "tear": 0.045,
+        "brightness": 0.52,
+        "chance": 0.36,
+        "spread": 0.19,
+        "width": 0.13,
+        "grain": 0.38
+      },
+      "length": {
+        "desktop": 60,
+        "mobile": 40
+      }
+    },
+    "work-about": {
+      "name": "defocusChromatic",
+      "ease": "power1.inOut",
+      "params": {
+        "taps": 20,
+        "radius": 24,
+        "split": 0.028,
+        "swirl": 0.27,
+        "travel": 0.25,
+        "motion": 0.38,
+        "bloom": 0.26,
+        "threshold": 0.58,
+        "width": 0.14,
+        "grain": 0.08
+      },
+      "length": {
+        "desktop": 60,
+        "mobile": 40
+      }
+    },
+    "about-contact": {
+      "name": "datamosh",
+      "ease": "none",
+      "params": {
+        "block": 18,
+        "rate": 13,
+        "shift": 0.14,
+        "hold": 0.39,
+        "streak": 0.17,
+        "samples": 8,
+        "split": 0.021,
+        "chance": 0.62,
+        "width": 0.15,
+        "grain": 0.14
+      },
+      "length": {
+        "desktop": 60,
+        "mobile": 40
+      }
+    },
+    "menu": {
+      "name": "menuMelt",
+      "ease": "power1.inOut",
+      "params": {
+        "columns": 38,
+        "drip": 0.42,
+        "feather": 0.08,
+        "grain": 0.31,
+        "warp": 0.09,
+        "speed": 1.4
+      }
+    }
   }
 }

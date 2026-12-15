@@ -92,7 +92,7 @@ dialog::backdrop { background: transparent; }
 .caption button { min-height: var(--hit); }
 @media (max-width: 768px) {
   .mast nav { display: none; }
-  .mast, #hero > .heading { padding-right: var(--hit); }
+  .mast, #hero .heading { padding-right: var(--hit); }
   .hamburger { display: grid; }
 }
 
@@ -113,3 +113,12 @@ html[data-tier="c"] body::after {
   opacity: var(--grain);
   mix-blend-mode: overlay;
 }
+
+/* The end of a pin is the next page's resting position. */
+.page-slot:not(:last-child) { margin-bottom: -100svh !important; }
+.page { min-height: 100svh; }
+.page-inner { position: relative; }
+.page[inert] { pointer-events: none; }
+html[data-tier="c"] .page { transition: opacity var(--pageFade); }
+html:not([data-tier="a"]) .hero-title { transform: none !important; }
+#portfolio-gl.overlay-pass { z-index: 11; }

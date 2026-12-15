@@ -1,6 +1,6 @@
 <script>
   import { images } from '../data/media'
-  import { imageDetails } from '../data/galleryDetails'
+  import { imageDetails } from '../data/media'
   import ImageSlot from './ImageSlot.svelte'
   import Collapse from './Collapse.svelte'
 

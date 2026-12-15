@@ -16,7 +16,7 @@ export function installDesign() {
     const gradients = Object.entries(d.pages).map(([page, { bg }]) =>
       `[data-page="${page}"]{--gradient:radial-gradient(ellipse ${bg.radius*100}% ${bg.radius*100}% at ${bg.x*100}% ${bg.y*100}%,${bg.stops.join(',')})}`)
     style.textContent = [
-      `:root{--grain:${d.grain.amount};--grainSize:${64*d.grain.size}px;--bg:${d.palette.bg};--fg:${d.palette.fg};--bar:${100*d.hero.barScale}svh;${variables}}`,
+      `:root{--pageFade:${d.transition.fade}s;--grain:${d.grain.amount};--grainSize:${64*d.grain.size}px;--bg:${d.palette.bg};--fg:${d.palette.fg};--bar:${100*d.hero.barScale}svh;${variables}}`,
       ...scales, ...gradients
     ].join('\n')
   })

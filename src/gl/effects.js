@@ -28,7 +28,7 @@ export function effects(gl, pages) {
   }
   window.addEventListener('pointermove', move, { passive: true })
 
-  function update(visible, modal) {
+  function update(visible, modal, preview) {
     const { grain, bg, liquify: l, stretch } = design
     const time = gsap.globalTimeline.time()
     const previous = last
@@ -58,8 +58,9 @@ export function effects(gl, pages) {
     }
     const flow = Math.min(fields.length-1, Math.max(0,state.flow))
     const index = Math.floor(flow)
-    const first = fields[index], next = fields[index+1] || first
-    const mix = (a,b) => a + (b-a)*(flow-index)
+    const first = fields[preview?.from ?? index]
+    const next = fields[preview?.to ?? index+1] || first
+    const mix = (a,b) => a + (b-a)*(preview?.progress ?? flow-index)
     const seed = Math.floor(time*grain.fps)
     return {
       seed, flow, active: speed !== 0 || impulse !== 0 || l.base > 0 && full,

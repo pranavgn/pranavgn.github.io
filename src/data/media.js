@@ -1,7 +1,7 @@
 import { design } from '../config/index.js'
 
-const { hashes, images, metadata: extra } = JSON.parse(document.getElementById('media').textContent)
-export { images }
+const { hashes, images, imageDetails, metadata: extra } = JSON.parse(document.getElementById('media').textContent)
+export { images, imageDetails }
 export const metadata = { ...images, ...extra }
 export const hasLoop = ['/video/loop-720.mp4', '/video/loop-720.webm', '/video/loop-poster.webp']
   .every(path => path in hashes)

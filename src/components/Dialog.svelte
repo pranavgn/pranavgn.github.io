@@ -2,19 +2,36 @@
   import { onMount } from 'svelte'
   import { gsap } from 'gsap'
   import { lock } from '../lib/smooth'
-  import { duration } from '../lib/scroll'
+  import { wipe } from '../lib/scroll'
   import { design } from '../config'
 
   export let label
   export let dismiss
   let dialog, fade, closing = false
-  const options = { duration: duration(design.menu.duration), ease: design.easings.fade }
+  const tier = document.documentElement.dataset.tier
+  const menu = label === 'Navigation'
+  const melt = menu && tier === 'a'
+  const time = melt ? design.menu.duration : design.transition.fade
   onMount(() => {
     const unlock = lock()
     dialog.showModal()
-    fade = gsap.fromTo(dialog, { opacity: 0 }, { ...options, opacity: 1 })
+    fade = gsap.timeline({ paused: true })
+    if (menu && tier !== 'c') {
+      fade.fromTo(wipe, { progress: 0 }, { progress: 1, ease: 'none', duration: time })
+      fade.fromTo(dialog.querySelector('.close'), { opacity: 0 }, { opacity: 1, duration: time }, 0)
+      if (melt) {
+        const words = dialog.querySelectorAll('.menu a')
+        const { stagger, overshoot } = design.menu
+        fade.fromTo(words, { scaleY: 0 }, { scaleY: 1, stagger,
+          duration: time-stagger*(words.length-1), ease: `back.out(${overshoot})` }, 0)
+      }
+    } else {
+      fade.fromTo(dialog, { opacity: 0 }, { duration: time, ease: design.easings.fade, opacity: 1 })
+    }
+    fade.play()
     return () => {
       fade.kill()
+      if (menu) wipe.progress = 0
       // The fixed canvas must survive removal of the native top layer.
       const canvas = dialog.querySelector('#portfolio-gl')
       if (canvas) document.body.prepend(canvas)
@@ -26,11 +43,12 @@
   export function close(after) {
     if (closing) return
     closing = true
-    fade.kill()
-    fade = gsap.to(dialog, { ...options, opacity: 0, onComplete() {
+    const done = () => {
       dismiss()
       if (after) queueMicrotask(after)
-    } })
+    }
+    if (fade.progress() === 0) done()
+    else fade.eventCallback('onReverseComplete', done).reverse()
   }
 
   function trap(e) {

@@ -6,13 +6,13 @@ import { smooth, lenis } from './smooth'
 import { registerParams } from '../dev/params'
 
 registerParams('Scroll', {
-  desktopZone: { path: 'zones.desktop', type: 'number', min: 10, max: 100, step: 1 },
-  mobileZone: { path: 'zones.mobile', type: 'number', min: 10, max: 100, step: 1 },
   barScale: { path: 'hero.barScale', type: 'number', min: 0.05, max: 0.3, step: 0.01 },
   maxVelocity: { path: 'scroll.maxVelocity', type: 'number', min: 10, max: 200, step: 1 },
   smoothing: { path: 'scroll.velocitySmoothing', type: 'number', min: 0.01, max: 1, step: 0.01 }
 })
 
+export const zonesConfig = Object.values(design.transitions).filter(t => t.length)
+export const wipe = { progress: 0 }
 export const reduced = '(prefers-reduced-motion: reduce)'
 export const mobile = `(max-width: ${design.breakpoints.mobile}px)`
 export const duration = value => matchMedia(reduced).matches ? 0 : value
@@ -62,14 +62,45 @@ export function setupScroll() {
     const cleanup = !staticMode && smooth()
     const zones = []
     let velocity = 0, y = window.scrollY, frame = -1
+    const fade = { value: 0 }
+    let destination = 0, fadeTween
     let previous = ''
     function publish() {
-      if (!zones.length || document.hidden) return
+      if (!zones.length || document.hidden || document.body.style.position === 'fixed') return
       const active = zones.findIndex(st => st.isActive)
       const page = active >= 0 ? active : zones.filter(st => st.progress === 1).length
       const progress = zones[active]?.animation.progress() ?? 0
       // Keep the scrubbed position continuous while a zone eases to its endpoint.
-      const flow = zones.reduce((sum, st) => sum + st.animation.progress(), 0)
+      const tier = document.documentElement.dataset.tier
+      // ScrollTrigger nudges the first pin off zero and rounds pixel endpoints.
+      const raw = zones.reduce((sum, st) => {
+        const p = st.animation.progress()
+        const pixels = st.end - st.start
+        return sum + (p*pixels < 0.5 ? 0 : (1-p)*pixels < 0.5 ? 1 : p)
+      }, 0)
+      const nearest = Math.round(zones.reduce((sum, st) => sum + st.progress, 0))
+      if (destination !== nearest) {
+        destination = nearest
+        fadeTween?.kill()
+        if (tier === 'b') {
+          if (Math.abs(destination-fade.value)>1) fade.value = destination
+          fadeTween = gsap.to(fade, { value: destination, duration: design.transition.fade, ease: design.easings.fade })
+        }
+      }
+      if (tier !== 'b') fade.value = nearest
+      const flow = tier === 'b' ? fade.value : tier === 'c' ? nearest : raw
+      // Align the incoming body without moving ScrollTrigger's measured pin.
+      const rects = pages.map(el => el.getBoundingClientRect())
+      pages.forEach((el, i) => {
+        const weight = Math.max(0,1-Math.abs(flow-i))
+        const top = i > flow || (i === flow && rects[i].top > 0) ? -rects[i].top : 0
+        if (weight || tier !== 'c') {
+          const offset = (weight ? top : 0) + 'px'
+          if (el.firstElementChild.style.top !== offset) el.firstElementChild.style.top = offset
+        }
+        if (el.style.opacity !== String(weight)) el.style.opacity = weight
+        if (el.inert !== (i !== Math.round(flow))) el.inert = i !== Math.round(flow)
+      })
       // Native Lenis retains its last speed for 400ms. Sample actual movement
       // once per tick so a stopped gesture immediately begins settling.
       if (frame !== gsap.ticker.frame) {
@@ -89,13 +120,13 @@ export function setupScroll() {
       const zone = phone ? 'mobile' : 'desktop'
       const timeline = gsap.timeline({
         scrollTrigger: {
-          trigger: page, pin: !staticMode, pinSpacer: page.parentElement,
+          trigger: page, pin: true, pinSpacer: page.parentElement,
           pinSpacing: true, anticipatePin: 1,
           invalidateOnRefresh: true,
           start: () => page.offsetHeight > window.innerHeight ? 'bottom bottom' : 'top top',
-          end: () => staticMode ? '+=1' : '+=' + design.zones[zone] + '%',
+          end: () => '+=' + zonesConfig[index].length[zone] + '%',
           scrub: staticMode || settings.scrub,
-          snap: staticMode ? false : { ...settings.snap, snapTo: [0, 1], directional: false },
+          snap: { ...settings.snap, snapTo: [0, 1], directional: false },
           onUpdate: publish
         }
       })
@@ -109,6 +140,7 @@ export function setupScroll() {
     })
     gsap.ticker.add(publish)
     return () => {
+      fadeTween?.kill()
       gsap.ticker.remove(publish)
       if (cleanup) cleanup()
     }
@@ -124,9 +156,12 @@ export function setupScroll() {
 
 export function cut(id, cover) {
   const target = document.getElementById(id)
-  const time = duration(design.menu.cut)
+  const tier = document.documentElement.dataset.tier
+  const time = tier === 'a' ? design.menu.cut : design.transition.fade
+  const mask = tier === 'c' ? cover : wipe
+  const prop = tier === 'c' ? 'autoAlpha' : 'progress'
   gsap.timeline({ defaults: { duration: time, ease: design.easings.fade } })
-    .to(cover, { autoAlpha: 1 })
+    .to(mask, { [prop]: 1 })
     .call(() => {
       const anchor = target.parentElement
       if (lenis) lenis.scrollTo(anchor, { immediate: true })
@@ -136,5 +171,5 @@ export function cut(id, cover) {
       target.focus({ preventScroll: true })
       window.dispatchEvent(new CustomEvent('cut', { detail: { id } }))
     })
-    .to(cover, { autoAlpha: 0 })
+    .to(mask, { [prop]: 0 })
 }

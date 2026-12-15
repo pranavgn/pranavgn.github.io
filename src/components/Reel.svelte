@@ -2,7 +2,7 @@
   import { onMount } from 'svelte'
   import { design } from '../config'
   import { asset, hasLoop } from '../data/media'
-  import { imageDetails } from '../data/galleryDetails'
+  import { imageDetails } from '../data/media'
   import { reduced } from '../lib/scroll'
   import { near } from '../lib/near'
   import ImageSlot from './ImageSlot.svelte'

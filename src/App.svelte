@@ -52,13 +52,15 @@
   {#each pages as id}
     <div class="page-slot">
       <section class="page" {id} data-page={id} tabindex="-1" aria-label={id}>
-        <Collapse {id} title={id === 'hero' ? 'Pranav Nair' : id}>
-          {#if id === 'hero'}<Hero />
-          {:else if id === 'reel'}<Reel {show} />
-          {:else if id === 'work'}<Gallery {show} />
-          {:else if id === 'about'}<About />
-          {:else}<Contact />{/if}
-        </Collapse>
+        <div class="page-inner">
+          <Collapse {id} title={id === 'hero' ? 'Pranav Nair' : id}>
+            {#if id === 'hero'}<Hero />
+            {:else if id === 'reel'}<Reel {show} />
+            {:else if id === 'work'}<Gallery {show} />
+            {:else if id === 'about'}<About />
+            {:else}<Contact />{/if}
+          </Collapse>
+        </div>
       </section>
     </div>
   {/each}

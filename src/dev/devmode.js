@@ -1,3 +1,4 @@
+import { transitionControls } from './transitions'
 import { gsap } from 'gsap'
 import { config, design } from '../config'
 import { groups, registerParams } from './params'
@@ -21,6 +22,9 @@ function parameters(group, root, ranges) {
   }
   registerParams(group, schema)
 }
+
+parameters('Playback', 'transition', { fade: [0.05,1,0.01], grain: [0,1,0.01], preview: [0.2,5,0.1], blurScale: [0.25,0.5,0.05] })
+parameters('Menu', 'menu', { duration: [0.3,1.5,0.01], cut: [0.1,1,0.01], stagger: [0,0.14,0.01], overshoot: [0,4,0.05] })
 
 const unit = [0, 1, 0.01], frequency = [0.1, 16, 0.1], gain = [0, 0.01, 0.00005]
 parameters('Field', 'bg', { drift: [0, 0.5, 0.005], frequency })
@@ -47,7 +51,7 @@ export async function devmode({ controls, tier, changeTier }) {
   const redraw = () => config.set(design)
   function fields() {
     for (const [name, schema] of groups) {
-      if (folders.has(name)) continue
+      if (folders.has(name) || name.startsWith('Transition ')) continue
       folders.add(name)
       const folder = gui.addFolder(name).close()
       for (const [label, field] of Object.entries(schema)) {
@@ -97,6 +101,7 @@ export async function devmode({ controls, tier, changeTier }) {
   gui.add(state, 'slow').name('Slow ×0.25').onChange(playback)
   gui.add(state, 'paused').name('Pause').onChange(playback)
   fields()
+  const stopPreview = transitionControls(gui)
   let start = performance.now(), frames = 0
   function stats() {
     frames++
@@ -110,6 +115,7 @@ export async function devmode({ controls, tier, changeTier }) {
   }
   gsap.ticker.add(stats)
   return { destroy() {
+    stopPreview()
     state.paused = state.slow = false
     playback()
     gsap.ticker.remove(stats)

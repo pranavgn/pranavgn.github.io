@@ -3,9 +3,11 @@ import { pageTarget } from './textures'
 import { gsap } from 'gsap'
 import { config, design } from '../config'
 import { registerParams } from '../dev/params'
-import { mobile } from '../lib/scroll'
+import { mobile, wipe } from '../lib/scroll'
 import { elements } from './elements'
 import { effects } from './effects'
+import { framePages, preview } from './transitions/state'
+import { transitionPass } from './transitions/pass'
 import { programs } from './shaders'
 
 registerParams('Renderer', {
@@ -22,6 +24,7 @@ function scene(canvas) {
   const renderer = new Renderer({ canvas, ...options })
   const gl = renderer.gl
   const pass = programs(gl)
+  const mix = transitionPass(renderer, pass)
   const registry = elements(gl)
   const pages = [...document.querySelectorAll('.page')]
   const fx = effects(gl, pages)
@@ -29,6 +32,7 @@ function scene(canvas) {
   const full = [0,0,1,1]
   let lastSeed, lastFlow, last = '', priorNodes = [], dirty = true
   const release = () => {
+    mix.release()
     for (const target of targets.splice(0)) {
       gl.deleteFramebuffer(target.buffer)
       gl.deleteTexture(target.texture.texture)
@@ -61,13 +65,14 @@ function scene(canvas) {
     if (!view.width || !view.height) return
     const normalize = r => [r.left/view.width, r.top/view.height, r.width/view.width, r.height/view.height]
     // Read every visible box before uploads, DOM mutations or canvas moves.
-    const visible = (modal ? [modal] : pages).map(page => ({ page, rect: page.getBoundingClientRect() }))
-      .filter(({ rect }) => rect.bottom > 0 && rect.top < view.height).slice(0, targets.length)
+    const { list, transition, live } = framePages(pages, modal)
+    const visible = list.map(page => ({ page, rect: page.getBoundingClientRect() }))
     const nodes = []
-    const signature = [view.width, view.height, !!modal]
+    const signature = [view.width, view.height, !!modal, !!live, !!transition]
     let animated = false
     for (const item of visible) {
-      item.layers = registry.read(item.page, view, renderer.dpr)
+      const offset = live ? -item.rect.top - (parseFloat(item.page.firstElementChild.style.top) || 0) : 0
+      item.layers = registry.read(item.page, view, renderer.dpr, offset, live)
       signature.push(item.page.id, ...normalize(item.rect))
       for (const layer of item.layers) {
         nodes.push(layer.node)
@@ -75,26 +80,33 @@ function scene(canvas) {
         animated ||= layer.video
       }
     }
-    const effect = fx.update(visible, modal)
+    const effect = fx.update(visible, modal, live ? preview : null)
+    if (transition) {
+      const title = visible[0].layers.find(layer => layer.svg)
+      transition.speed = title && !live && design.stretch.max ? Math.abs(title.stretch)/design.stretch.max : Math.sin(Math.PI*transition.progress)
+    }
     for (const item of visible) for (const layer of item.layers) signature.push(layer.stretch)
     const key = signature.join('|')
     const redraw = dirty || animated || key !== last || nodes.length !== priorNodes.length ||
       nodes.some((node, i) => node !== priorNodes[i])
-    if (!redraw && !effect.active && lastSeed === effect.seed && lastFlow === effect.flow) return
+    if (!redraw && !transition && !effect.active && lastSeed === effect.seed && lastFlow === effect.flow) return
     lastSeed = effect.seed
     lastFlow = effect.flow
     last = key
     priorNodes = nodes
     dirty = false
     if (redraw) drawPages(visible, normalize, view)
+    const output = mix.run(targets, view, transition)
     renderer.bindFramebuffer()
     renderer.setViewport(canvas.width, canvas.height)
     const u = pass.composite(full)
-    targets.forEach((target, i) => target.texture.update(i))
+    output.texture.update(0)
     gl.uniform1i(u.currentPage, 0)
-    gl.uniform1i(u.nextPage, 1)
+    gl.uniform1f(u.split, transition?.split ?? 0)
+    gl.uniform1f(u.extraGrain, transition?.grain ?? 0)
     effect.apply(u, view)
     pass.draw()
+    canvas.classList.toggle('overlay-pass', !!live || (!modal && !!wipe.progress))
     if (!redraw) return
     const host = modal || document.body
     if (canvas.parentElement !== host) host.prepend(canvas)
