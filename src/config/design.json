@@ -1,0 +1,9 @@
+{
+  "loaderTimeoutMs": 2500,
+  "images": {
+    "widths": [480, 960, 1600],
+    "placeholderWidth": 16,
+    "poster": "/2025/20251.webp",
+    "thumbnailSizes": "(max-width: 440px) calc(100vw - 40px), 400px"
+  }
+}

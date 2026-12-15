@@ -1,23 +1,14 @@
 @font-face {
-  font-family: 'Deuterium-Light';
-  src: url('/fonts/Deuterium-Variable-Thin.ttf') format('truetype');
-  font-weight: 500;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: 'Deuterium-Ultra';
-  src: url('/fonts/Deuterium-Variable-Thin.ttf') format('truetype');
-  font-weight: 900;
-  font-style: normal;
+  font-family: 'Deuterium';
+  src: url('/fonts/Deuterium.woff2') format('woff2');
+  font-weight: 100 900;
   font-display: swap;
 }
 
 :root {
-  font-family: 'Deuterium-Light', system-ui, Avenir, Helvetica, Arial, sans-serif;
+  font-weight: 300;
+  font-family: 'Deuterium', system-ui, Avenir, Helvetica, Arial, sans-serif;
   line-height: 1.5;
-  font-weight: 400;
 
   color-scheme: dark;
   color: rgba(255, 255, 255, 0.87);
@@ -37,8 +28,7 @@ html, body {
   margin: 0;
   padding: 0;
   background-color: #000 !important;
-  overflow-x: hidden;
-  min-height: 100vh;
+  overflow-x: clip;
   min-height: 100svh;
 }
 
@@ -47,7 +37,7 @@ body {
 }
 
 #app {
-  overflow-x: hidden;
+  overflow-x: clip;
   margin: 0;
   padding: 0;
   width: 100%;

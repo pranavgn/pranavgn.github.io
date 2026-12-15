@@ -1,4 +1,5 @@
 <script>
+  import site from '../data/site.json';
 </script>
 
 <section class="contact-section">
@@ -10,10 +11,11 @@
   </div>
 
   <div class="social-footer">
-    <a href="https://instagram.com" target="_blank" rel="noreferrer">INSTAGRAM</a>
-    <a href="https://behance.net" target="_blank" rel="noreferrer">BEHANCE</a>
-    <a href="https://vimeo.com" target="_blank" rel="noreferrer">VIMEO</a>
+    {#each Object.entries(site) as [name, url]}
+      <a href={url === 'TODO' ? undefined : url} target="_blank" rel="noreferrer">{name}</a>
+    {/each}
   </div>
+  <small>Designed by Pranav</small>
 
 </section>
 
@@ -21,7 +23,7 @@
   .contact-section {
     position: relative;
     width: 100vw;
-    height: 85vh;
+    height: 85svh;
     background-color: black;
     color: white;
     display: flex;
@@ -37,7 +39,8 @@
   }
 
   .mail-link {
-    font-family: 'Deuterium-Ultra', sans-serif;
+    font-weight: 900;
+    font-family: 'Deuterium', sans-serif;
     font-size: 10vw;
     color: white;
     text-decoration: none;
@@ -62,8 +65,16 @@
     align-items: flex-end;
   }
 
+  small {
+    text-align: center;
+    padding-bottom: 1em;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+  }
+
   .social-footer a {
-    font-family: 'Deuterium-Light', sans-serif;
+    font-weight: 300;
+    font-family: 'Deuterium', sans-serif;
     font-size: 14px;
     color: white;
     text-decoration: none;
@@ -72,7 +83,7 @@
     transition: opacity 0.3s ease;
   }
 
-  .social-footer a:hover {
+  .social-footer a[href]:hover {
     opacity: 0.6;
     cursor: crosshair;
   }

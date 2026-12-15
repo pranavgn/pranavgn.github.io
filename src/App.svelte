@@ -58,7 +58,6 @@
   
   .content-wrapper {
     opacity: 1;
-    transition: opacity 0.3s ease;
   }
   
   .content-wrapper.hidden {

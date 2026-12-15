@@ -1,10 +1,10 @@
-// The key must match the folder path relative to public, e.g., "/2023/my-image.webp"
+// The key must match the folder path relative to assets-src/work, e.g., "/2023/my-image.webp"
 export const imageDetails = {
   // 2025
   "/2025/20251.webp": {
     title: "DoP Reel",
     caption: "Compilation of my best work from 2025, Resolve",
-    link: 'https://player.vimeo.com/video/1140356214?h=f33abcc2e6&amp;badge=0&amp;autopause=0&amp;player_id=0&amp;app_id=58479" frameborder="0" allow="autoplay; fullscreen; picture-in-picture; clipboard-write; encrypted-media; web-share" referrerpolicy="strict-origin-when-cross-origin" style="position:absolute;top:0;left:0;width:100%;height:100%;'
+    vimeo: { id: '1140356214', h: 'f33abcc2e6' }
   },
   "/2025/20252.webp": {
     title: "DoP Reel",
@@ -14,7 +14,7 @@ export const imageDetails = {
   "/2024/20241.webp": {
     title: "Pacifica\'05 Trailer",
     caption: "Trailer for scrapped short film, Resolve",
-    link: 'https://player.vimeo.com/video/1065131005?h=452a4ef554&amp;badge=0&amp;autopause=0&amp;player_id=0&amp;app_id=58479" frameborder="0" allow="autoplay; fullscreen; picture-in-picture; clipboard-write; encrypted-media; web-share" referrerpolicy="strict-origin-when-cross-origin" style="position:absolute;top:0;left:0;width:100%;height:100%;'
+    vimeo: { id: '1065131005', h: '452a4ef554' }
   },
   // 2023
   "/2023/20231.webp": {

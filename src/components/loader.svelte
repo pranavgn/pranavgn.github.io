@@ -1,71 +1,48 @@
 <script>
   import { onMount, createEventDispatcher } from 'svelte';
-  import { fade } from 'svelte/transition';
+  import { design } from '../config/index.js';
+  import { imageUrl } from '../data/media.js';
 
   const dispatch = createEventDispatcher();
-  
   let progress = 0;
-  let visible = true;
 
-  const galleryModules = import.meta.glob('/public/*/*.{webp}', { eager: true, as: 'url' });
-  
-  const galleryImages = Object.keys(galleryModules).map(path => {
-      return path.replace('/public', ''); 
-  });
-
-  const staticAssets = [
-    '/Title.svg',
-    '/2025/20251.webp'
-  ];
-
-  const allImages = [...galleryImages, ...staticAssets];
-
-  onMount(async () => {
-    if (allImages.length === 0) {
-      progress = 100;
-      completeLoading();
-      return;
-    }
-
-    let loadedCount = 0;
-
-    const loadPromises = allImages.map((src) => {
-      return new Promise((resolve) => {
-        const img = new Image();
-        img.src = src;
-        img.onload = () => {
-            loadedCount++;
-            progress = Math.round((loadedCount / allImages.length) * 100);
-            resolve();
-        };
-        img.onerror = () => {
-            loadedCount++; 
-            progress = Math.round((loadedCount / allImages.length) * 100);
-            resolve();
-        };
-      });
-    });
-
-    await Promise.all(loadPromises);
-    completeLoading();
-  });
-
-  function completeLoading() {
-    setTimeout(() => {
-      visible = false;
-      dispatch('done'); 
-    }, 500);
+  function preload(src) {
+    const image = new Image();
+    image.src = src;
+    return image.decode();
   }
+
+  onMount(() => {
+    let finished = false;
+    function reveal() {
+      if (finished) return;
+      finished = true;
+      clearTimeout(timeout);
+      dispatch('done');
+    }
+    const timeout = setTimeout(reveal, design.loaderTimeoutMs);
+    const assets = [
+      document.fonts.load('300 1em Deuterium'),
+      preload('/Title.svg'),
+      preload(imageUrl(design.images.poster))
+    ];
+    let settled = 0;
+    Promise.allSettled(assets.map(asset => asset.finally(() => {
+      progress = Math.round(++settled / assets.length * 100);
+    }))).then(reveal);
+    return () => {
+      finished = true;
+      clearTimeout(timeout);
+    };
+  });
 </script>
 
-{#if visible}
-  <div class="loader-overlay" out:fade={{ duration: 500 }}>
-    <div class="progress-bar-container">
-      <div class="progress-bar" style="width: {progress}%"></div>
-    </div>
-    <p class="progress-text">{progress}%</p>
+<div class="loader-overlay" role="status">
+  <div class="progress-bar-container">
+    <div class="progress-bar" style="width: {progress}%"></div>
   </div>
-{/if}
+  <p class="progress-text">{progress}%</p>
+</div>
 
 <style>
   .loader-overlay {
@@ -93,7 +70,8 @@
   }
 
   .progress-text {
-    font-family: 'Deuterium-Light', sans-serif;
+    font-weight: 300;
+    font-family: 'Deuterium', sans-serif;
     color: white;
     font-size: 14px;
     letter-spacing: 0.1em;

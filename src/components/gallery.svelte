@@ -8,34 +8,22 @@
 
   gsap.registerPlugin(ScrollTrigger);
 
-  function getVimeoId(url) {
-    if (!url) return null;
-    const match = url.match(/vimeo\.com\/(\d+)/);
-    return match ? match[1] : url; 
-  }
+  import images from '../data/images.json';
+  import { candidates, imageUrl, playerUrl } from '../data/media.js';
+  import { design } from '../config/index.js';
 
-  const imageModules = import.meta.glob('/public/*/*.{jpg,jpeg,png,webp}', { eager: true, as: 'url' });
-  
-  const targetYears = ["2025", "2024", "2023", "2022", "2021", "2020", "2019"];
-
-  const galleryData = targetYears.map(year => {
-      const items = Object.keys(imageModules)
-          .filter(path => path.includes(`/${year}/`))
-          .map(path => {
-              const src = path.replace('/public', ''); 
-              const filename = path.split('/').pop().split('.')[0];
-              const customData = imageDetails[src];
-              const title = customData?.title || filename.replace(/[-_]/g, ' ');
-              const caption = customData?.caption || `A piece from the ${year} collection.`;
-              const link = customData?.link || null;
-              
-              return {
-                  id: src, src, title, caption, link 
-              };
-          });
-
-      return { year, items };
-  }).filter(group => group.items.length > 0);
+  const galleryData = [...new Set(Object.keys(images).map(key => key.split('/')[1]))]
+    .sort().reverse().map(year => ({
+      year,
+      items: Object.entries(images)
+        .filter(([key]) => key.startsWith(`/${year}/`))
+        .map(([id, dimensions]) => ({
+          id, ...dimensions,
+          title: id.split('/').pop().split('.')[0].replace(/[-_]/g, ' '),
+          caption: `A piece from the ${year} collection.`,
+          ...imageDetails[id]
+        }))
+    }));
 
   let activeImage = null; 
   let hoverImage = null;  
@@ -135,14 +123,22 @@
 
     <div class="floating-container">
       {#each group.items as item}
-        <div 
+        <button type="button"
           class="image-item"
-          on:mouseenter={() => hoverImage = item.src}
-          on:mouseleave={() => hoverImage = null}
+          on:pointerenter={(event) => {
+            if (event.pointerType === 'mouse') hoverImage = event.currentTarget.querySelector('img').currentSrc;
+          }}
+          on:pointerleave={() => hoverImage = null}
           on:click={() => openOverlay(item)}
         >
-          <img src={item.src} alt={item.title} class="item-thumb" />
-        </div>
+          <picture>
+            <source type="image/avif" srcset={candidates(item.id, 'avif')} sizes={design.images.thumbnailSizes} />
+            <img src={imageUrl(item.id)} srcset={candidates(item.id, 'webp')}
+              sizes={design.images.thumbnailSizes} loading="lazy" decoding="async"
+              width={item.width} height={item.height} alt={item.title} class="item-thumb"
+              style:background-image={`url(${item.placeholder})`} />
+          </picture>
+        </button>
       {/each}
     </div>
   {/each}
@@ -176,10 +172,10 @@
     </button>
     
     <div class="overlay-content">
-      {#if activeImage.link}
+      {#if activeImage.vimeo}
         <div class="video-wrapper">
           <iframe 
-            src="{getVimeoId(activeImage.link)}" 
+            src={playerUrl(activeImage.vimeo)}
             frameborder="0" 
             allow="autoplay; fullscreen; picture-in-picture" 
             allowfullscreen
@@ -188,7 +184,12 @@
           ></iframe>
         </div>
       {:else}
-        <img src={activeImage.src} alt={activeImage.title} />
+        <picture>
+          <source type="image/avif" srcset={candidates(activeImage.id, 'avif')} sizes="90vw" />
+          <img src={imageUrl(activeImage.id)} srcset={candidates(activeImage.id, 'webp')}
+            sizes="90vw" decoding="async" width={activeImage.width} height={activeImage.height}
+            alt={activeImage.title} />
+        </picture>
       {/if}
     </div>
 
@@ -204,12 +205,12 @@
     color: white;
     padding-bottom: 100px;
     width: 100%;
-    overflow-x: hidden; 
+    overflow-x: clip;
   }
 
   .year-header {
     width: 100%; 
-    height: 50vh; 
+    height: 50svh;
     background: black;
     margin: 0; padding: 0; 
     line-height: 0;
@@ -229,7 +230,8 @@
   }
 
   .year-text {
-    font-family: 'Deuterium-Ultra', sans-serif;
+    font-weight: 900;
+    font-family: 'Deuterium', sans-serif;
     font-size: 30px; fill: white;
   }
 
@@ -247,20 +249,25 @@
   }
 
   .image-item {
-    cursor: crosshair; 
-    width: auto; max-width: 400px; 
+    padding: 0; border: 0; border-radius: 0; background: transparent;
+    cursor: crosshair;
+    width: 400px; max-width: 100%;
     position: relative; transition: transform 0.2s;
   }
   
-  .image-item:hover { transform: scale(1.02); }
+
 
   .item-thumb {
+    background: center / contain no-repeat;
     display: block; width: 100%; height: auto; 
-    max-height: 50vh; object-fit: contain; 
+    max-height: 50svh; object-fit: contain;
     filter: grayscale(100%); transition: filter 0.3s, opacity 0.3s;
   }
 
-  .image-item:hover .item-thumb { filter: grayscale(0%); opacity: 0.2; }
+  @media (hover: hover) and (pointer: fine) {
+    .image-item:hover { transform: scale(1.02); }
+    .image-item:hover .item-thumb { filter: grayscale(0%); opacity: 0.2; }
+  }
 
   .cursor-preview {
     position: fixed; top: 0; left: 0;
@@ -277,12 +284,12 @@
   }
 
   .overlay-content img {
-    max-width: 90vw; max-height: 80vh; object-fit: contain;
+    max-width: 90vw; max-height: 80svh; object-fit: contain;
   }
 
   .video-wrapper {
     aspect-ratio: 1.89 / 1;
-    width: min(80vw, 70vh * 1.89); 
+    width: min(80vw, 70svh * 1.89);
     position: relative;
     overflow: hidden; 
     background: black; 
@@ -320,7 +327,8 @@
   .nav-btn.close-btn { top: 20px; right: 30px; }
 
   .btn-text {
-    font-family: 'Deuterium-Ultra', sans-serif;
+    font-weight: 900;
+    font-family: 'Deuterium', sans-serif;
     font-size: 24px; color: white; letter-spacing: 2px;
   }
 

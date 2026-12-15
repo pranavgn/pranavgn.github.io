@@ -1,4 +1,20 @@
 <script>
+  import { imageUrl, playerUrl } from '../data/media.js';
+  import { imageDetails } from '../data/galleryDetails.js';
+  import { design } from '../config/index.js';
+  let showLoop = false;
+  let videoWrapper;
+
+  onMount(() => {
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) {
+        showLoop = true;
+        observer.disconnect();
+      }
+    });
+    observer.observe(videoWrapper);
+    return () => observer.disconnect();
+  });
   import { onMount, onDestroy } from 'svelte';
   import { spring } from 'svelte/motion';
   import { fade } from 'svelte/transition';
@@ -49,7 +65,7 @@
         const easedProgress = Math.pow(progress, 3);
         
         gsap.set(headerElement, {
-          height: `${100 - (easedProgress * 85)}vh`,
+          height: `${100 - (easedProgress * 85)}svh`,
           force3D: true
         });
         
@@ -154,7 +170,7 @@
     
     <div class="video-embed-wrapper">
         <iframe 
-          src="https://player.vimeo.com/video/1140356214?h=f33abcc2e6&badge=0&autopause=0&player_id=0&app_id=58479&autoplay=1" 
+          src={playerUrl(imageDetails[design.images.poster].vimeo)}
           frameborder="0" 
           allow="autoplay; fullscreen; picture-in-picture; clipboard-write; encrypted-media; web-share" 
           allowfullscreen 
@@ -193,14 +209,16 @@
 
 <div class="scroll-flow">
     
-  <div class="video-wrapper">
+  <div class="video-wrapper" bind:this={videoWrapper}>
+    {#if showLoop}
     <iframe
-      src="https://player.vimeo.com/video/1124799064?badge=0&autopause=0&player_id=0&app_id=58479&autoplay=1&loop=1&muted=1&background=1&transparent=0"
+      src={playerUrl({ id: '1124799064' }, true)}
       frameborder="0"
       allow="autoplay; fullscreen; picture-in-picture"
       title="Background Video"
       class="bg-iframe"
     ></iframe>
+    {/if}
     
     <canvas 
       bind:this={noiseCanvas}
@@ -217,7 +235,7 @@
         on:mouseleave={() => isHoveringTrigger = false}
         on:click={() => isPlaying = true}
       >
-        <img src="/2025/20251.webp" alt="Play Video" class="trigger-img" />
+        <img src={imageUrl(design.images.poster)} alt="Play Video" class="trigger-img" />
         
         <div class="play-button-overlay">
             <svg viewBox="0 0 60 40" class="play-svg" preserveAspectRatio="none" style="mix-blend-mode: exclusion;">
@@ -237,7 +255,7 @@
     top: 0;
     left: 0;
     width: 100%;
-    height: 100vh;
+    height: 100svh;
     
     display: flex;
     flex-direction: column;
@@ -253,7 +271,7 @@
 
   .image-container {
     width: 100%;
-    height: calc(100% - 5vh);
+    height: calc(100% - 5svh);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -270,17 +288,18 @@
 
   .nav-links {
     position: absolute;
-    bottom: 2vh;
+    bottom: 2svh;
     display: flex;
     gap: 60px;
-    height: 3vh;
+    height: 3svh;
     align-items: center;
     justify-content: center;
     z-index: 60;
   }
 
   .nav-links a {
-    font-family: 'Deuterium-Light', sans-serif;
+    font-weight: 300;
+    font-family: 'Deuterium', sans-serif;
     color: #fff;
     text-decoration: none;
     font-size: 1rem;
@@ -296,7 +315,7 @@
 
   .scroll-indicator {
     position: absolute;
-    bottom: 8vh;
+    bottom: 8svh;
     left: 50%;
     transform: translateX(-50%);
     display: flex;
@@ -307,7 +326,8 @@
   }
 
   .scroll-text {
-    font-family: 'Deuterium-Light', sans-serif;
+    font-weight: 300;
+    font-family: 'Deuterium', sans-serif;
     color: white;
     font-size: 14px;
     letter-spacing: 0.2em;
@@ -334,7 +354,7 @@
   }
 
   .hero-spacer {
-    height: 150vh;
+    height: 150svh;
     width: 100%;
   }
 
@@ -347,7 +367,7 @@
   .video-wrapper {
     position: relative;
     width: 100vw;
-    height: 100vh;
+    height: 100svh;
     background-color: #000;
     overflow: hidden;
   }
@@ -361,7 +381,7 @@
     background-color: #000;
     
     height: 100%;
-    width: 177.77vh; 
+    width: 177.77svh;
     filter: grayscale(100%);
   }
 
@@ -452,7 +472,8 @@
     z-index: 200;
     pointer-events: none;
     
-    font-family: 'Deuterium-Ultra', sans-serif;
+    font-weight: 900;
+    font-family: 'Deuterium', sans-serif;
     font-size: 24px;
     letter-spacing: 2px;
     color: white;
@@ -469,7 +490,6 @@
     top: 0; 
     left: 0; 
     width: 100vw; 
-    height: 100vh;
     height: 100svh;
     
     background-color: #000;
@@ -482,7 +502,7 @@
 
   .video-embed-wrapper {
     aspect-ratio: 1.89 / 1;
-    width: min(80vw, 70vh * 1.89); 
+    width: min(80vw, 70svh * 1.89);
     position: relative;
     overflow: hidden; 
     background: black; 
@@ -508,7 +528,8 @@
   .nav-btn.close-btn { top: 20px; right: 30px; }
    
   .btn-text {
-    font-family: 'Deuterium-Ultra', sans-serif;
+    font-weight: 900;
+    font-family: 'Deuterium', sans-serif;
     font-size: 24px; color: white; letter-spacing: 2px;
   }
 

@@ -18,14 +18,14 @@
     const equalHeight = availableHeight / 3;
     const minFinalHeight = 8;
     
-    gsap.set(word1, { height: `${availableHeight}vh`, top: `${navHeight}vh` });
-    gsap.set(word2, { height: '0vh', top: `${navHeight + availableHeight}vh` });
-    gsap.set(word3, { height: '0vh', top: `${navHeight + availableHeight}vh` });
+    gsap.set(word1, { height: `${availableHeight}svh`, top: `${navHeight}svh` });
+    gsap.set(word2, { height: '0svh', top: `${navHeight + availableHeight}svh` });
+    gsap.set(word3, { height: '0svh', top: `${navHeight + availableHeight}svh` });
     gsap.set(bioElement, { autoAlpha: 0 });
 
     scrollTriggerInstance = ScrollTrigger.create({
       trigger: sectionElement,
-      start: "top 15vh",
+      start: "top 15%",
       end: "+=600%",
       scrub: 0.5,
       pin: true,
@@ -65,9 +65,9 @@
         const top2 = navHeight + h1;
         const top3 = navHeight + h1 + h2;
         
-        gsap.set(word1, { height: `${h1}vh`, top: `${top1}vh` });
-        gsap.set(word2, { height: `${h2}vh`, top: `${top2}vh` });
-        gsap.set(word3, { height: `${h3}vh`, top: `${top3}vh` });
+        gsap.set(word1, { height: `${h1}svh`, top: `${top1}svh` });
+        gsap.set(word2, { height: `${h2}svh`, top: `${top2}svh` });
+        gsap.set(word3, { height: `${h3}svh`, top: `${top3}svh` });
         
         let bioProgress = 0;
         if (p >= bioStart) {
@@ -77,7 +77,7 @@
         
         const totalWordsHeight = h1 + h2 + h3;
         const bioTop = navHeight + totalWordsHeight + 1;
-        gsap.set(bioElement, { top: `${bioTop}vh` });
+        gsap.set(bioElement, { top: `${bioTop}svh` });
       }
     });
   });
@@ -141,7 +141,7 @@
   .about-section {
     position: relative;
     width: 100vw;
-    height: 100vh;
+    height: 100svh;
     background-color: black;
     overflow: hidden;
     display: flex;
@@ -151,7 +151,7 @@
 
   .stack-container {
     width: 100%;
-    height: 100vh;
+    height: 100svh;
     position: relative;
     overflow: hidden;
   }
@@ -172,7 +172,8 @@
   }
 
   .word-text {
-    font-family: 'Deuterium-Ultra', sans-serif;
+    font-weight: 900;
+    font-family: 'Deuterium', sans-serif;
     fill: white;
     font-size: 30px; 
   }
@@ -189,7 +190,8 @@
   }
 
   .bio-text {
-    font-family: 'Deuterium-Light', sans-serif;
+    font-weight: 300;
+    font-family: 'Deuterium', sans-serif;
     color: white;
     font-size: 14px;
     letter-spacing: 0.2em;
