@@ -3,13 +3,6 @@ import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { design } from '../config'
 import { smooth, lenis } from './smooth'
-import { registerParams } from '../dev/params'
-
-registerParams('Scroll', {
-  barScale: { path: 'hero.barScale', type: 'number', min: 0.05, max: 0.3, step: 0.01 },
-  maxVelocity: { path: 'scroll.maxVelocity', type: 'number', min: 10, max: 200, step: 1 },
-  smoothing: { path: 'scroll.velocitySmoothing', type: 'number', min: 0.01, max: 1, step: 0.01 }
-})
 
 export const zonesConfig = Object.values(design.transitions).filter(t => t.length)
 export const wipe = { progress: 0 }

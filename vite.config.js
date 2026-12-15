@@ -41,6 +41,7 @@ export default defineConfig(async ({ command }) => {
   }
   const { loading, spacing, palette } = design
   return {
+    define: { __DESIGN_HASH__: JSON.stringify(createHash('sha256').update(readFileSync('src/config/design.json')).digest('hex')) },
     build: { copyPublicDir: false },
     plugins: [svelte(), {
       name: 'portfolio-assets',

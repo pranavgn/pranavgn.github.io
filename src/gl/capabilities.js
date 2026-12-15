@@ -1,10 +1,4 @@
 import { design } from '../config'
-import { registerParams } from '../dev/params'
-
-registerParams('Capabilities', {
-  slowMs: { path: 'gl.slowMs', type: 'number', min: 12, max: 60, step: 1 },
-  memoryGB: { path: 'gl.memoryGB', type: 'number', min: 1, max: 8, step: 1 }
-})
 
 export function capabilities() {
   const motion = matchMedia('(prefers-reduced-motion: reduce)')

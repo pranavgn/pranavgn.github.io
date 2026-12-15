@@ -11,14 +11,17 @@
   import Collapse from './components/Collapse.svelte'
   import StretchText from './components/StretchText.svelte'
   import Dialog from './components/Dialog.svelte'
-  import Viewer from './components/Viewer.svelte'
+  let Viewer
   import { setupScroll, refresh, cut, mobile } from './lib/scroll'
   import { installDesign } from './config'
 
   const pages = ['hero', 'reel', 'work', 'about', 'contact']
   const links = pages.slice(2)
   let menu = false, dialog, cover, viewer
-  const show = (items, index) => viewer = { items, index }
+  async function show(items, index) {
+    Viewer ??= (await import('./components/Viewer.svelte')).default
+    viewer = { items, index }
+  }
 
   onMount(() => {
     const removeStyles = installDesign()
@@ -76,5 +79,5 @@
     </nav>
   </Dialog>
 {/if}
-{#if viewer}<Viewer {...viewer} dismiss={() => viewer = null} />{/if}
+{#if viewer}<svelte:component this={Viewer} {...viewer} dismiss={() => viewer = null} />{/if}
 <div class="cover" bind:this={cover}></div>

@@ -2,20 +2,12 @@ import { Renderer } from 'ogl'
 import { pageTarget } from './textures'
 import { gsap } from 'gsap'
 import { config, design } from '../config'
-import { registerParams } from '../dev/params'
 import { mobile, wipe } from '../lib/scroll'
 import { elements } from './elements'
 import { effects } from './effects'
 import { framePages, preview } from './transitions/state'
 import { transitionPass } from './transitions/pass'
 import { programs } from './shaders'
-
-registerParams('Renderer', {
-  desktopDpr: { path: 'gl.maxDpr.desktop', type: 'number', min: 1, max: 3, step: 0.25 },
-  mobileDpr: { path: 'gl.maxDpr.mobile', type: 'number', min: 1, max: 3, step: 0.25 },
-  desktopScale: { path: 'gl.effectScale.desktop', type: 'number', min: 0.25, max: 1, step: 0.05 },
-  mobileScale: { path: 'gl.effectScale.mobile', type: 'number', min: 0.25, max: 1, step: 0.05 }
-})
 
 function scene(canvas) {
   const options = { alpha: false, antialias: false, depth: false,

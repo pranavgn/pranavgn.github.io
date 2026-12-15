@@ -18,8 +18,8 @@
   }
 </script>
 
-{#each years as year, index}
-  <Collapse id={'year-'+year} title={year} year initial={index === 0}>
+{#each years as year}
+  <Collapse id={'year-'+year} title={year} year>
     <div class="grid">
       {#each items as item, i}
         {#if item.year === year}

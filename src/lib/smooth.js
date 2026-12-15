@@ -2,13 +2,6 @@ import Lenis from 'lenis'
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { config, design } from '../config'
-import { registerParams } from '../dev/params'
-
-registerParams('Lenis', {
-  lerp: { path: 'scroll.lerp', type: 'number', min: 0.01, max: 1, step: 0.01 },
-  wheelMultiplier: { path: 'scroll.wheelMultiplier', type: 'number', min: 0.1, max: 3, step: 0.1 },
-  smoothTouch: { path: 'scroll.smoothTouch', type: 'bool' }
-})
 
 export let lenis
 let locked = false

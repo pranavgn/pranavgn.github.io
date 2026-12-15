@@ -1,32 +1,29 @@
-<script context="module">
-  import { registerParams } from '../dev/params'
-  registerParams('Collapse', {
-    duration: { path: 'collapse.duration', type: 'number', min: 0, max: 2, step: 0.01 },
-    squash: { path: 'collapse.squash', type: 'number', min: 0.05, max: 1, step: 0.01 },
-    peak: { path: 'collapse.peak', type: 'number', min: 0, max: 1, step: 0.01 }
-  })
-</script>
-
 <script>
   import { onDestroy } from 'svelte'
   import { gsap } from 'gsap'
-  import { design } from '../config'
+  import { config, design } from '../config'
   import { duration, refresh } from '../lib/scroll'
   import StretchText from './StretchText.svelte'
 
   export let id
   export let title
-  export let initial = true
   export let year = false
   const key = 'open:' + id
-  let open = initial
-  try { open = JSON.parse(sessionStorage.getItem(key)) ?? initial } catch {}
+  const path = year ? 'work' : id
+  const preferred = pages => year ? pages.work.years[id.slice(5)] : pages[path].open
+  let open = preferred(design.pages)
+  try { open = JSON.parse(sessionStorage.getItem(key)) ?? open } catch {}
   const initialHeight = open ? undefined : "0px"
   let body, label, motion
-  function toggle() {
+  let last = preferred(design.pages)
+  $: if (body && last !== preferred($config.pages)) {
+    last = preferred($config.pages)
+    if (open !== last) toggle(false)
+  }
+  function toggle(remember = true) {
     motion?.kill()
     open = !open
-    try { sessionStorage.setItem(key, JSON.stringify(open)) } catch {}
+    if (remember) try { sessionStorage.setItem(key, JSON.stringify(open)) } catch {}
     const { collapse, easings } = design
     const time = duration(collapse.duration)
     body.hidden = false
@@ -42,7 +39,7 @@
   onDestroy(() => motion?.kill())
 </script>
 
-<button class="heading" class:year aria-expanded={open} aria-controls={id+'-body'} on:click={toggle}>
+<button class="heading" class:year aria-expanded={open} aria-controls={id+'-body'} on:click={() => toggle()}>
   <span bind:this={label} data-gl={year ? undefined : "text"}>
     {#if year}<StretchText text={title} />{:else}{title}{/if}
   </span>

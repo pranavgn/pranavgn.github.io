@@ -1,15 +1,5 @@
 import { texture2D } from './textures'
 import { design } from '../config'
-import { registerParams } from '../dev/params'
-
-registerParams('Images', {
-  hover: { path: 'spacing.hoverOpacity', type: 'number', min: 0, max: 1, step: 0.01 },
-  fade: { path: 'loading.fadeMs', type: 'number', min: 0, max: 1000, step: 10 },
-  delay: { path: 'loading.delay', type: 'number', min: 0, max: 500, step: 10 },
-  size: { path: 'loading.size', type: 'number', min: 8, max: 48, step: 1 },
-  opacity: { path: 'loading.opacity', type: 'number', min: 0, max: 1, step: 0.01 },
-  indicator: { path: 'loading.style', type: 'select', options: ['ring', 'dots'] }
-})
 
 function raster(node, width, height, style) {
   const canvas = document.createElement('canvas')
