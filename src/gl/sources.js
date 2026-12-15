@@ -84,7 +84,7 @@ uniform vec4 liquid; // amplitude, signed bias, noise frequency, domain warp
 uniform vec4 pointer; // center, radius, impulse
 uniform float aspect;
 uniform vec3 toneInk,tonePaper;
-uniform float toneThreshold,toneStrength;
+uniform float toneThreshold,toneStrength,toneDither;
 
 void main() {
   vec2 pos = vec2(uv.x, 1.0-uv.y);
@@ -117,7 +117,7 @@ void main() {
   float sampleNoise = hash(floor(gl_FragCoord.xy/grain.x) + grain.w) - .5;
   color += sampleNoise*(grain.y*weight+extraGrain);
   float lum=dot(color,vec3(.2126,.7152,.0722));
-  float dither=mod(gl_FragCoord.x+gl_FragCoord.y,2.0)*.035;
+  float dither=mod(gl_FragCoord.x+gl_FragCoord.y,2.0)*toneDither;
   vec3 mapped=mix(toneInk,tonePaper,step(toneThreshold+dither,lum));
   gl_FragColor=vec4(mix(color,mapped,toneStrength),1.0);
 }`

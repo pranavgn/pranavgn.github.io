@@ -120,6 +120,7 @@ export const sections = {
 }
 
 for (const page of Object.keys(design.pages)) parameters('Bitonal · '+page, 'pages.'+page+'.tones', { ink:'color', paper:'color' })
+parameters('Bitonal map', 'bitonal', { threshold:[0,1,.01], strength:[0,1,.01], dither:[0,.1,.001] })
 parameters('Overprint', 'overprint', { edgePx:[0,8,.1], misregistrationPx:[0,3,.1], animateThreshold:[0,2,.01], strength:[0,1,.01], threshold:[0,1,.01] })
 parameters('Gradient field', 'gradients', { minSpan:[2,8,1] })
 parameters('Ambient', 'ambient', { amount:[0,.5,.01], speed:[0,.2,.005], density:[0,1,.01] })

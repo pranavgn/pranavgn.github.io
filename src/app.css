@@ -1,7 +1,7 @@
 * { box-sizing: border-box; }
 html, body, #app { overflow-x: clip; margin: 0; }
 html { background: #000; scroll-behavior: auto; }
-body{background:var(--gradient);background-attachment:fixed}
+body{background:var(--gradient);background-attachment:scroll;background-size:100% max(100%,var(--gradient-span))}
 body, button, a, h3 {
   font: 300 var(--small)/var(--lineHeight) Deuterium, sans-serif;
   letter-spacing: var(--tracking);
@@ -134,3 +134,5 @@ html:not([data-tier="a"]) .hero-title { transform: none !important; }
 .ambient-field em{width:18px;height:18px;left:82%;top:72%;transform:rotate(45deg)}
 @keyframes ambient-drift{to{transform:translateX(-35vw)}}
 @media(max-width:767px),(prefers-reduced-motion:reduce){.ambient-field{display:none}}
+#app{position:relative;z-index:2}
+#portfolio-gl{z-index:1}

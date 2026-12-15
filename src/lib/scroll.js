@@ -140,7 +140,12 @@ export function setupScroll() {
           trigger: page, pin: true, pinSpacer: page.parentElement,
           pinSpacing: true, anticipatePin: page.id==='hero' ? 1 : 0,
           invalidateOnRefresh: true,
-          start: () => page.offsetHeight > window.innerHeight ? 'bottom bottom' : 'top top',
+          start: () => {
+            const rect=page.getBoundingClientRect()
+            const natural=rect.top+window.scrollY
+            const own=page.offsetHeight>window.innerHeight ? natural+page.offsetHeight-window.innerHeight : natural
+            return index ? Math.max(own,zones[index-1].end) : own
+          },
           end: () => '+=' + window.innerHeight * (page.id==='reel' ? design.zones.reelHold : (zonesConfig[index].length?.[zone] ?? design.zones[zone]) + design.zones.hold) / 100,
           scrub: staticMode || settings.scrub,
 

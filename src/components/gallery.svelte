@@ -12,12 +12,12 @@
  let selected=0
  let currentYear=years[0]
  function nearest(){const rows=[...document.querySelectorAll('.project-row')];let best=0,dist=Infinity;rows.forEach((r,i)=>{const d=Math.abs(r.getBoundingClientRect().top+r.offsetHeight/2-innerHeight/2);if(d<dist){dist=d;best=i}});selected=best}
- window.addEventListener('scroll',nearest,{passive:true})
  onMount(()=>{
+   window.addEventListener('scroll',nearest,{passive:true})
    const headers=[...document.querySelectorAll('.work-year')]
    const triggers=headers.map((header,i)=>ScrollTrigger.create({trigger:header,start:'top top',endTrigger:headers[i+1]||header,end:i<headers.length-1?'top top':'+=1',pin:true,pinSpacing:false,anticipatePin:0,onEnter:()=>currentYear=years[i],onEnterBack:()=>currentYear=years[i],onUpdate:self=>{if(i<headers.length-1&&self.progress>.8)currentYear=years[i]+'/'+years[i+1]},onRefresh:()=>gsap.set(header,{y:i*design.work.pinnedYearScaleY*innerHeight+'px',force3D:true})}))
    const refresh=()=>ScrollTrigger.refresh();document.fonts.ready.then(refresh)
-   return()=>triggers.forEach(t=>t.kill())
+   return()=>{triggers.forEach(t=>t.kill());window.removeEventListener('scroll',nearest)}
  })
 </script>
 <aside class="year-label">{currentYear}</aside>

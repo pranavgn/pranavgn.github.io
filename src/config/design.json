@@ -333,7 +333,8 @@
         "bloom": 0.26,
         "threshold": 0.58,
         "width": 0.14,
-        "grain": 0
+        "grain": 0,
+        "zoom": 1.08
       },
       "length": {
         "desktop": 180,
@@ -419,5 +420,10 @@
     "maxSplit": 0.07,
     "zoom": 1.08,
     "slitStrength": 0.2
+  },
+  "bitonal": {
+    "threshold": 0.48,
+    "strength": 1,
+    "dither": 0.035
   }
 }

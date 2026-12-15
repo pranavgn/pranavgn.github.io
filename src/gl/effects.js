@@ -82,8 +82,9 @@ export function effects(gl, pages) {
         const hex=h=>h.slice(1).match(/../g).map(x=>parseInt(x,16)/255)
         gl.uniform3fv(u.toneInk,hex(a.ink).map((v,i)=>mix(v,hex(b.ink)[i])))
         gl.uniform3fv(u.tonePaper,hex(a.paper).map((v,i)=>mix(v,hex(b.paper)[i])))
-        gl.uniform1f(u.toneThreshold,design.overprint.threshold)
-        gl.uniform1f(u.toneStrength,design.overprint.strength)
+        gl.uniform1f(u.toneThreshold,design.bitonal.threshold)
+        gl.uniform1f(u.toneStrength,design.bitonal.strength)
+        gl.uniform1f(u.toneDither,design.bitonal.dither)
       }
     }
   }
