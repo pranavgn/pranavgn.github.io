@@ -1,8 +1,6 @@
 import { writable } from 'svelte/store'
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
-import { ScrollToPlugin } from 'gsap/ScrollToPlugin'
-gsap.registerPlugin(ScrollToPlugin)
 import { design } from '../config'
 import { smooth, lenis } from './smooth'
 
@@ -143,7 +141,7 @@ export function setupScroll() {
           pinSpacing: true, anticipatePin: page.id==='hero' ? 1 : 0,
           invalidateOnRefresh: true,
           start: () => page.offsetHeight > window.innerHeight ? 'bottom bottom' : 'top top',
-          end: () => '+=' + (page.id==='reel' ? design.zones.reelHold : (zonesConfig[index].length?.[zone] ?? design.zones[zone]) + design.zones.hold) + 'svh',
+          end: () => '+=' + window.innerHeight * (page.id==='reel' ? design.zones.reelHold : (zonesConfig[index].length?.[zone] ?? design.zones[zone]) + design.zones.hold) / 100,
           scrub: staticMode || settings.scrub,
 
           onUpdate: publish
@@ -185,7 +183,7 @@ export function cut(id, cover) {
     .call(() => {
       const anchor = target.parentElement
       if (lenis) lenis.scrollTo(anchor, { immediate: true })
-      else gsap.set(window, { scrollTo: { y: anchor, autoKill: false } })
+      else window.scrollTo(0,anchor.offsetTop)
       ScrollTrigger.update()
       ScrollTrigger.getAll().forEach(st => st.getTween()?.progress?.(1))
       target.focus({ preventScroll: true })
