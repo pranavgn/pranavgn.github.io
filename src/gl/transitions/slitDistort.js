@@ -1,7 +1,7 @@
 import design from '../../config/design.json' with { type: 'json' }
 
 export const name = 'slitDistort'
-export const defaults = design.transitions['reel-work'].params
+export const defaults = design.transitions['work-reel'].params
 export const schema = {
   bands: { type: 'number', min: 4, max: 80, step: 1 },
   variation: { type: 'number', min: 0, max: 1, step: 0.01 },

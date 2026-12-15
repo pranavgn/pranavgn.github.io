@@ -67,6 +67,8 @@ uniform vec4 grain; // cell size, strength, shadow floor, seed
 uniform vec4 liquid; // amplitude, signed bias, noise frequency, domain warp
 uniform vec4 pointer; // center, radius, impulse
 uniform float aspect;
+uniform vec3 toneInk,tonePaper;
+uniform float toneThreshold,toneStrength;
 
 void main() {
   vec2 pos = vec2(uv.x, 1.0-uv.y);
@@ -97,7 +99,11 @@ void main() {
   float luma = dot(color, vec3(.2126,.7152,.0722));
   float weight = mix(grain.z, 1.0, 4.0*luma*(1.0-luma));
   float sampleNoise = hash(floor(gl_FragCoord.xy/grain.x) + grain.w) - .5;
-  gl_FragColor = vec4(color + sampleNoise*(grain.y*weight+extraGrain),1.0);
+  color += sampleNoise*(grain.y*weight+extraGrain);
+  float lum=dot(color,vec3(.2126,.7152,.0722));
+  float dither=mod(gl_FragCoord.x+gl_FragCoord.y,2.0)*.035;
+  vec3 mapped=mix(toneInk,tonePaper,step(toneThreshold+dither,lum));
+  gl_FragColor=vec4(mix(color,mapped,toneStrength),1.0);
 }`
 
 const common = noise + `

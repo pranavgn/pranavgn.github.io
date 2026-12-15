@@ -1,7 +1,7 @@
 import design from '../../config/design.json' with { type: 'json' }
 
 export const name = 'stretchLiquify'
-export const defaults = design.transitions['hero-reel'].params
+export const defaults = design.transitions['hero-work'].params
 export const schema = {
   rise: { type: 'number', min: 0, max: 1, step: 0.01 },
   smear: { type: 'number', min: 0, max: 0.5, step: 0.01 },

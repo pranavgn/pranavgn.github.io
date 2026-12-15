@@ -1,6 +1,8 @@
 import { writable } from 'svelte/store'
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
+import { ScrollToPlugin } from 'gsap/ScrollToPlugin'
+gsap.registerPlugin(ScrollToPlugin)
 import { design } from '../config'
 import { smooth, lenis } from './smooth'
 
@@ -9,11 +11,12 @@ export const wipe = { progress: 0 }
 export const reduced = '(prefers-reduced-motion: reduce)'
 export const mobile = `(max-width: ${design.breakpoints.mobile}px)`
 export const duration = value => matchMedia(reduced).matches ? 0 : value
-export const scroll = writable({ page: 0, zone: -1, progress: 0, velocity: 0, flow: 0 })
+export const scroll = writable({ page: 0, zone: -1, progress: 0, velocity: 0, flow: 0, flips:0, jitter:false })
 
+let refreshTimer
 export function refresh() {
-  ScrollTrigger.refresh()
-  lenis?.resize()
+  clearTimeout(refreshTimer)
+  refreshTimer=setTimeout(()=>{ScrollTrigger.refresh();lenis?.resize()},design.scroll.idleMs || 150)
 }
 
 export function setupScroll() {
@@ -23,7 +26,7 @@ export function setupScroll() {
   // A breakpoint rebuild temporarily removes all pin spacing. Keep the
   // reader in the same page slot even when the new zones are shorter.
   const slots = pages.map(page => page.parentElement)
-  let layout = [], anchor, rebuilding = false
+  let layout = [], anchor, rebuilding = false, lastDirection=0, lastFlip=0, flipCount=0, lastInput=0
   function remember() {
     if (rebuilding || document.body.style.position === 'fixed') return
     const y = window.scrollY
@@ -46,6 +49,9 @@ export function setupScroll() {
     rebuilding = false
     remember()
   }
+  const markInput=()=>lastInput=performance.now()
+  const inputEvents=['wheel','touchstart','keydown','pointerdown']
+  inputEvents.forEach(name=>window.addEventListener(name,markInput,{passive:true}))
   window.addEventListener('scroll', remember, { passive: true })
   ScrollTrigger.addEventListener('refresh', measure)
   gsap.addEventListener('matchMediaInit', beforeChange)
@@ -57,7 +63,7 @@ export function setupScroll() {
     let velocity = 0, y = window.scrollY, frame = -1
     const fade = { value: 0 }
     let destination = 0, fadeTween
-    let previous = ''
+    let previous = '', idleTimer
     function publish() {
       if (!zones.length || document.hidden || document.body.style.position === 'fixed') return
       const active = zones.findIndex(st => st.isActive)
@@ -74,7 +80,8 @@ export function setupScroll() {
       const nearest = Math.round(zones.reduce((sum, st) => sum + st.progress, 0))
       if (destination !== nearest) {
         destination = nearest
-        fadeTween?.kill()
+        clearTimeout(idleTimer)
+      fadeTween?.kill()
         if (tier === 'b') {
           if (Math.abs(destination-fade.value)>1) fade.value = destination
           fadeTween = gsap.to(fade, { value: destination, duration: design.transition.fade, ease: design.easings.fade })
@@ -101,12 +108,30 @@ export function setupScroll() {
         const dt = gsap.ticker.deltaRatio() || 1
         const raw = lenis ? lenis.velocity/dt : zones[0].getVelocity()/60
         const speed = y === window.scrollY ? 0 : gsap.utils.clamp(-settings.maxVelocity, settings.maxVelocity, raw)
+        const delta=window.scrollY-y
+        const direction=Math.sign(delta)
+        const now=performance.now()
+        if(direction && lastDirection && direction!==lastDirection && now-lastInput>40){
+          if(now-lastFlip<300) flipCount++; else flipCount=1
+          lastFlip=now
+        }
+        if(direction) lastDirection=direction
         y = window.scrollY
         velocity += (speed-velocity) * (1-(1-settings.velocitySmoothing)**dt)
         if (Math.abs(velocity) < Number.EPSILON) velocity = 0
       }
+      if (Math.abs(velocity)>0.01) {
+        clearTimeout(idleTimer)
+        idleTimer=setTimeout(()=>{
+          const st=zones.find(z=>z.isActive)
+          if (!st || !lenis) return
+          const edge=st.progress>.5?st.end:st.start
+          const duration=Math.max(settings.snap.duration.min,Math.min(settings.snap.duration.max,Math.abs(edge-window.scrollY)/window.innerHeight*.35))
+          lenis.scrollTo(edge,{duration,easing:t=>t<.1?0:1-Math.pow(1-(t-.1)/.9,3),lock:true})
+        },settings.idleMs || 150)
+      }
       const key = [page, active, progress, velocity, flow].join()
-      if (previous !== key) scroll.set({ page, zone: active, progress, velocity, flow })
+      if (previous !== key) scroll.set({ page, zone: active, progress, velocity, flow, flips:flipCount, jitter:flipCount>2 && performance.now()-lastFlip<300 })
       previous = key
     }
     pages.slice(0, -1).forEach((page, index) => {
@@ -114,25 +139,25 @@ export function setupScroll() {
       const timeline = gsap.timeline({
         scrollTrigger: {
           trigger: page, pin: true, pinSpacer: page.parentElement,
-          pinSpacing: true, anticipatePin: 1,
+          pinSpacing: true, anticipatePin: page.id==='hero' ? 1 : 0,
           invalidateOnRefresh: true,
           start: () => page.offsetHeight > window.innerHeight ? 'bottom bottom' : 'top top',
-          end: () => '+=' + zonesConfig[index].length[zone] + '%',
+          end: () => '+=' + (page.id==='reel' ? design.zones.reelHold : (zonesConfig[index].length?.[zone] ?? design.zones[zone]) + design.zones.hold) + 'svh',
           scrub: staticMode || settings.scrub,
-          snap: { ...settings.snap, snapTo: [0, 1], directional: false },
+
           onUpdate: publish
         }
       })
+      gsap.set(page,{force3D:true})
       zones.push(timeline.scrollTrigger)
       timeline.to({ progress: 0 }, { progress: 1, duration: 1, ease: 'none' })
       if (index === 0) {
-        const start = staticMode ? 0 : hero.navStart
-        timeline.to('.hero-title', { scaleY: () => hero.barScale, duration: 1, ease: easings.hero }, 0)
-          .fromTo('.mast', { autoAlpha: 0 }, { autoAlpha: 1, duration: 1-start, ease: easings.fade }, start)
+        timeline.set('.mast',{autoAlpha:1},0)
       }
     })
     gsap.ticker.add(publish)
     return () => {
+      clearTimeout(idleTimer)
       fadeTween?.kill()
       gsap.ticker.remove(publish)
       if (cleanup) cleanup()
@@ -140,6 +165,7 @@ export function setupScroll() {
   })
   return () => {
     window.removeEventListener('scroll', remember)
+    inputEvents.forEach(name=>window.removeEventListener(name,markInput))
     ScrollTrigger.removeEventListener('refresh', measure)
     gsap.removeEventListener('matchMediaInit', beforeChange)
     gsap.removeEventListener('matchMedia', afterChange)

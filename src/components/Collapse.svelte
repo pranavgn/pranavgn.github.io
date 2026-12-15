@@ -1,7 +1,7 @@
 <script>
   import { onDestroy } from 'svelte'
   import { gsap } from 'gsap'
-  import { config, design } from '../config'
+  import { design } from '../config'
   import { duration, refresh } from '../lib/scroll'
   import StretchText from './StretchText.svelte'
 
@@ -9,17 +9,10 @@
   export let title
   export let year = false
   const key = 'open:' + id
-  const path = year ? 'work' : id
-  const preferred = pages => year ? pages.work.years[id.slice(5)] : pages[path].open
-  let open = preferred(design.pages)
+  let open = year ? id === 'year-2025' : true
   try { open = JSON.parse(sessionStorage.getItem(key)) ?? open } catch {}
-  const initialHeight = open ? undefined : "0px"
+  const initialHeight = open ? undefined : '0px'
   let body, label, motion
-  let last = preferred(design.pages)
-  $: if (body && last !== preferred($config.pages)) {
-    last = preferred($config.pages)
-    if (open !== last) toggle(false)
-  }
   function toggle(remember = true) {
     motion?.kill()
     open = !open
@@ -32,8 +25,8 @@
       body.hidden = !open
       refresh()
     } })
-    motion.to(body, { height: open ? 'auto' : 0, duration: time, ease: easings.collapse }, 0)
-      .to(label, { scaleY: collapse.squash, duration: time * collapse.peak, ease: easings.collapse }, 0)
+    motion.to(body, { height: open ? 'auto' : 0, duration: time, ease: "power3.out" }, 0)
+      .to(label, { scaleY: collapse.squash, duration: time * collapse.peak, ease: "power3.out" }, 0)
       .to(label, { scaleY: 1, duration: time * (1-collapse.peak), ease: easings.spring }, time * collapse.peak)
   }
   onDestroy(() => motion?.kill())

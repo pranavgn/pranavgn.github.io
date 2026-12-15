@@ -24,7 +24,7 @@ export function transitionPass(renderer, pass) {
     }
     const { name, params, progress, velocity, speed, bar } = transition
     const blur = name === 'defocusChromatic'
-    const feedback = name === 'datamosh'
+    const feedback = false
     const scale = blur ? design.transition.blurScale : 1
     const w = Math.max(1,Math.round(from.width*scale))
     const h = Math.max(1,Math.round(from.height*scale))

@@ -23,6 +23,7 @@ function parameters(group, root, ranges) {
   registerParams(group, schema)
 }
 
+parameters('HUD', 'dev', { maxDirectionFlips:[1,8,1], directionWindowMs:[100,1000,50] })
 parameters('Playback', 'transition', { fade: [0.05,1,0.01], grain: [0,1,0.01], preview: [0.2,5,0.1], blurScale: [0.25,0.5,0.05] })
 parameters('Menu', 'menu', { duration: [0.3,1.5,0.01], cut: [0.1,1,0.01], stagger: [0,0.14,0.01], overshoot: [0,4,0.05] })
 
@@ -88,7 +89,7 @@ for (const size of Object.keys(design.type)) {
   parameters('Type · '+size, 'type.'+size, { small:'clamp', body:'clamp', columns:[1,8,1] })
 }
 
-const modules = import.meta.glob('../gl/transitions/{stretchLiquify,slitDistort,defocusChromatic,datamosh,menuMelt}.js', { eager:true, import:'schema' })
+const modules = import.meta.glob('../gl/transitions/{slitDistort,defocusChromatic,directionalLiquify,partialStretch,menuMelt}.js', { eager:true, import:'schema' })
 export const effects = Object.fromEntries(Object.values(design.transitions).map(zone => [
   zone.name, { schema: modules['../gl/transitions/'+zone.name+'.js'], defaults: {...zone.params} }
 ]))
@@ -111,9 +112,19 @@ export function transitionFields(key, name) {
 }
 
 export const sections = {
-  Global: ['Palette','Grain','Liquify','Field','Lenis','Scroll','Images','Renderer','Capabilities',
+  Global: ['Palette','Bitonal','Overprint','Ambient','Navigation','Work','Zone settings','Text animation','Slit','Chroma','Palette','Grain','Liquify','Field','Lenis','Scroll','Images','Renderer','Capabilities',
     ...Object.keys(design.type).map(size=>'Type · '+size)],
-  Pages: Object.keys(design.pages),
+  Pages: [...Object.keys(design.pages).map(page=>'Bitonal · '+page), ...Object.keys(design.pages)],
   Transitions: [...Object.keys(design.transitions),'Playback'],
   'Menu and collapse': ['Menu','Collapse','Stretch']
 }
+
+for (const page of Object.keys(design.pages)) parameters('Bitonal · '+page, 'pages.'+page+'.tones', { ink:'color', paper:'color' })
+parameters('Overprint', 'overprint', { edgePx:[0,8,.1], misregistrationPx:[0,3,.1], animateThreshold:[0,2,.01], strength:[0,1,.01] })
+parameters('Ambient', 'ambient', { amount:[0,.5,.01], speed:[0,.2,.005], density:[0,1,.01] })
+parameters('Navigation', 'nav', { transitionAmount:[0,1,.01] })
+parameters('Work', 'work', { pinnedYearScaleY:[.02,.5,.01], rowSquash:[.02,.5,.01], labelMinWidth:[60,300,5] })
+parameters('Zone settings', 'zones', { desktop:[60,300,5], mobile:[40,200,5], hold:[0,100,5], reelHold:[100,500,10] })
+parameters('Text animation', 'textAnim', { mode:'select', bandPosition:[0,1,.01], bandHeight:[.01,.5,.01], bandCount:[1,8,1] })
+parameters('Slit', 'slit', { maxY:[0,.8,.01], maxX:[0,.03,.001], strength:[0,1,.01] })
+parameters('Chroma', 'chroma', { maxSplit:[0,.1,.001], zoom:[1,1.2,.01], slitStrength:[0,1,.01] })

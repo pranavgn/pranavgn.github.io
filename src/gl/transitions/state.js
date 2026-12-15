@@ -1,5 +1,8 @@
 import { gsap } from 'gsap'
 import { design } from '../../config'
+const [x1,y1,x2,y2]=design.scroll.zoneEase
+const cubic=(t,a,b)=>3*(1-t)*(1-t)*t*a+3*(1-t)*t*t*b+t*t*t
+const zoneEase=x=>{let lo=0,hi=1;for(let i=0;i<16;i++){const t=(lo+hi)/2;if(cubic(t,x1,x2)<x)lo=t;else hi=t}return cubic((lo+hi)/2,y1,y2)}
 import { scroll, wipe, zonesConfig } from '../../lib/scroll'
 
 export const preview = { active: false }
@@ -26,7 +29,8 @@ export function framePages(pages, modal) {
     if (progress === 1 && menu) return { list: [modal] }
   } else if (!progress || !zone) return { list: [pages[index]] }
   const name = tier === 'a' ? zone.name : 'fade'
-  const p = tier === 'a' ? gsap.parseEase(zone.easing)(progress) : progress
+  const linear=gsap.utils.clamp(0,1,(progress-.1)/.9)
+  const p=tier==='a'?zoneEase(gsap.parseEase(zone.easing||'none')(linear)):linear
   const params = zone.params
   return {
     list: list.filter(Boolean), live,

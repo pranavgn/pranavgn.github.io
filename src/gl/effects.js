@@ -77,6 +77,13 @@ export function effects(gl, pages) {
         gl.uniform4f(u.liquid,amplitude,Math.sign(speed)*l.bias,l.frequency,l.warp)
         gl.uniform4f(u.pointer,x,y,l.radius,impulse*l.ripple)
         gl.uniform1f(u.aspect,view.width/view.height)
+        const a=design.pages[pages[preview?.from ?? index].id].tones
+        const b=design.pages[pages[preview?.to ?? index+1]?.id || pages[index].id].tones
+        const hex=h=>h.slice(1).match(/../g).map(x=>parseInt(x,16)/255)
+        gl.uniform3fv(u.toneInk,hex(a.ink).map((v,i)=>mix(v,hex(b.ink)[i])))
+        gl.uniform3fv(u.tonePaper,hex(a.paper).map((v,i)=>mix(v,hex(b.paper)[i])))
+        gl.uniform1f(u.toneThreshold,design.overprint.threshold)
+        gl.uniform1f(u.toneStrength,design.overprint.strength)
       }
     }
   }

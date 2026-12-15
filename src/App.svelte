@@ -15,8 +15,8 @@
   import { setupScroll, refresh, cut, mobile } from './lib/scroll'
   import { installDesign } from './config'
 
-  const pages = ['hero', 'reel', 'work', 'about', 'contact']
-  const links = pages.slice(2)
+  const pages = ['hero', 'work', 'reel', 'about', 'contact']
+  const links = pages.slice(1)
   let menu = false, dialog, cover, viewer
   async function show(items, index) {
     Viewer ??= (await import('./components/Viewer.svelte')).default
@@ -51,6 +51,10 @@
 <button class="hamburger" aria-label="Menu" aria-expanded={menu} aria-haspopup="dialog" on:click={() => menu = true}>
   <span></span><span></span>
 </button>
+<div class="ambient-field" aria-hidden="true">
+ <span>PRANAV NAIR · IMAGE / MOTION / TYPE · PRANAV NAIR ·</span>
+ <i></i><b></b><em></em>
+</div>
 <main>
   {#each pages as id}
     <div class="page-slot">

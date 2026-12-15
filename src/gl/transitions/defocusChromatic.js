@@ -1,7 +1,7 @@
 import design from '../../config/design.json' with { type: 'json' }
 
 export const name = 'defocusChromatic'
-export const defaults = design.transitions['work-about'].params
+export const defaults = design.transitions['reel-about'].params
 export const schema = {
   taps: { type: 'number', min: 16, max: 24, step: 1 },
   radius: { type: 'number', min: 0, max: 70, step: 1 },
