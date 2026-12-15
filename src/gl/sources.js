@@ -41,8 +41,11 @@ uniform vec2 crop;
 uniform vec3 stretch;
 uniform float textFlag,edgePx,misregistration,overprintMotion,time;
 uniform vec2 texSize;
+uniform float slitMode,slitProgress,slitMaxY,slitMaxX;
 void main() {
   vec2 p = (uv - 0.5) * crop + 0.5;
+  float erosion=0.0;
+  if(textFlag>.5 && slitMode>.5){float n=hash(floor(p*texSize/3.0));p.y+=sin(p.x*17.0+time*2.0)*slitMaxY*slitProgress*.5;p.x+=sin(p.y*23.0)*slitMaxX*slitProgress;erosion=smoothstep(1.0-slitProgress*.9,1.0,n);}
   vec4 color;
   if (stretch.x != 0.0) {
     float n = lattice(p * stretch.y);
@@ -66,7 +69,7 @@ void main() {
   }
   float noiseValue=hash(floor(gl_FragCoord.xy)+floor(time*24.0))-.5;
   vec3 ink=color.rgb+vec3(noiseValue*edge*overprintMotion*.18);
-  gl_FragColor = vec4(mix(color.rgb,ink,step(0.5,textFlag)), color.a) * opacity;
+  gl_FragColor = vec4(mix(color.rgb,ink,step(0.5,textFlag)), color.a*(1.0-erosion)) * opacity;
 }`
 
 const composite = noise + `

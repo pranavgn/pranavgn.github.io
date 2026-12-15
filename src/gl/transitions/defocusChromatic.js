@@ -33,5 +33,12 @@ vec4 transition(vec2 p) {
     tap.rgb *= 1.0 + bloom*envelope*smoothstep(threshold,1.0,max(tap.r,max(tap.g,tap.b)));
     color += tap;
   }
-  return color/taps;
+  color /= taps;
+  vec2 radial=normalize(r+vec2(.0001))*split*envelope;
+  vec4 red=texture2D(uFrom,p+radial);
+  vec4 blue=texture2D(uFrom,p-radial);
+  color.r=red.r;
+  color.b=blue.b;
+  color.a*=1.0-smoothstep(.015,.12,split*envelope);
+  return color;
 }`

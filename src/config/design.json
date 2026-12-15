@@ -79,7 +79,8 @@
       1
     ],
     "idleMs": 150,
-    "hold": 40
+    "hold": 40,
+    "inputGuardMs": 40
   },
   "collapse": {
     "duration": 0.3,

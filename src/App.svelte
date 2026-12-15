@@ -43,7 +43,7 @@
 </script>
 
 <header class="mast">
-  <a href="#hero" on:click|preventDefault={() => cut('hero', cover)}><img src={asset('/Title.svg')} alt="Pranav Nair" /></a>
+  <a class="brand" href="#hero" on:click|preventDefault={() => cut('hero', cover)}>PN</a>
   <nav>
     {#each links as id}<a href={'#'+id} on:click|preventDefault={() => cut(id, cover)}>{id}</a>{/each}
   </nav>

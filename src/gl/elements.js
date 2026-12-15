@@ -57,7 +57,7 @@ export function elements(gl) {
       const kind = node.dataset.gl
       const text = kind === 'text'
       const video = kind === 'video'
-      const svg = node.classList.contains('hero-title')
+      const svg = node instanceof HTMLImageElement && node.classList.contains('hero-title')
       if (video && (!node.classList.contains('running') || node.readyState < 2)) continue
       if (!video && !text && (!node.complete || !node.naturalWidth)) continue
       const parent = node.parentElement

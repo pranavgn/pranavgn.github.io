@@ -5,11 +5,9 @@ export function load({ textures, shaders } = {}, onExit) {
   const bar = boot.querySelector('progress')
   const { weights, skipMs, dissolveMs } = design.loading
   const remaining = design.loaderTimeoutMs - performance.now()
-  const title = new Image()
-  title.src = document.querySelector('.hero-title').src
   const tasks = {
     font: document.fonts.load('300 1em Deuterium'),
-    title: title.decode(),
+    title: document.fonts.load('900 1em Deuterium'),
     textures, shaders
   }
   bar.value = 0

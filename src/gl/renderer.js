@@ -87,7 +87,7 @@ function scene(canvas) {
     last = key
     priorNodes = nodes
     dirty = false
-    if (redraw) drawPages(visible, normalize, view)
+    if (redraw) drawPages(visible, normalize, view, transition, effect.velocity || 0)
     const output = mix.run(targets, view, transition)
     renderer.bindFramebuffer()
     renderer.setViewport(canvas.width, canvas.height)
@@ -110,7 +110,7 @@ function scene(canvas) {
     canvas.hidden = false
   }
 
-  function drawPages(visible, normalize, view) {
+  function drawPages(visible, normalize, view, transition, velocity) {
     gl.clearColor(0,0,0,0)
     targets.forEach((target, index) => {
       renderer.bindFramebuffer(target)
@@ -128,6 +128,17 @@ function scene(canvas) {
         registry.prepare(layer).update(0)
         gl.uniform1i(u.source, 0)
         gl.uniform1f(u.gray, Number(layer.gray))
+        gl.uniform1f(u.textFlag, Number(layer.style !== undefined))
+        gl.uniform1f(u.edgePx, design.overprint.edgePx)
+        gl.uniform1f(u.misregistration, design.overprint.misregistrationPx)
+        gl.uniform1f(u.overprintMotion, transition || Math.abs(velocity)>design.overprint.animateThreshold ? 1 : 0)
+        gl.uniform1f(u.time, transition ? gsap.globalTimeline.time() : 0)
+        gl.uniform2f(u.texSize, layer.width, layer.height)
+        const textSlit=transition?.name==='slitDistort' && index===0 && layer.style
+        gl.uniform1f(u.slitMode,Number(!!textSlit))
+        gl.uniform1f(u.slitProgress,transition?.progress || 0)
+        gl.uniform1f(u.slitMaxY,design.slit.maxY)
+        gl.uniform1f(u.slitMaxX,design.slit.maxX)
         gl.uniform1f(u.opacity, layer.opacity)
         gl.uniform3f(u.stretch, layer.stretch, design.stretch.frequency, design.stretch.smear)
         gl.uniform2fv(u.crop, layer.crop)

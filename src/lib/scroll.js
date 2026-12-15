@@ -60,7 +60,7 @@ export function setupScroll() {
     const { mobile: phone, reduced: staticMode } = context.conditions
     const cleanup = !staticMode && smooth()
     const zones = []
-    let velocity = 0, y = window.scrollY, frame = -1
+    let velocity = 0, y = window.scrollY, settleY=window.scrollY, frame = -1
     const fade = { value: 0 }
     let destination = 0, fadeTween
     let previous = '', idleTimer
@@ -111,8 +111,8 @@ export function setupScroll() {
         const delta=window.scrollY-y
         const direction=Math.sign(delta)
         const now=performance.now()
-        if(direction && lastDirection && direction!==lastDirection && now-lastInput>40){
-          if(now-lastFlip<300) flipCount++; else flipCount=1
+        if(direction && lastDirection && direction!==lastDirection && now-lastInput>design.scroll.inputGuardMs){
+          if(now-lastFlip<design.dev.directionWindowMs) flipCount++; else flipCount=1
           lastFlip=now
         }
         if(direction) lastDirection=direction
@@ -120,7 +120,8 @@ export function setupScroll() {
         velocity += (speed-velocity) * (1-(1-settings.velocitySmoothing)**dt)
         if (Math.abs(velocity) < Number.EPSILON) velocity = 0
       }
-      if (Math.abs(velocity)>0.01) {
+      if (settleY !== window.scrollY) {
+        settleY=window.scrollY
         clearTimeout(idleTimer)
         idleTimer=setTimeout(()=>{
           const st=zones.find(z=>z.isActive)
@@ -128,10 +129,10 @@ export function setupScroll() {
           const edge=st.progress>.5?st.end:st.start
           const duration=Math.max(settings.snap.duration.min,Math.min(settings.snap.duration.max,Math.abs(edge-window.scrollY)/window.innerHeight*.35))
           lenis.scrollTo(edge,{duration,easing:t=>t<.1?0:1-Math.pow(1-(t-.1)/.9,3),lock:true})
-        },settings.idleMs || 150)
+        },design.scroll.idleMs)
       }
       const key = [page, active, progress, velocity, flow].join()
-      if (previous !== key) scroll.set({ page, zone: active, progress, velocity, flow, flips:flipCount, jitter:flipCount>2 && performance.now()-lastFlip<300 })
+      if (previous !== key) scroll.set({ page, zone: active, progress, velocity, flow, flips:flipCount, jitter:flipCount>design.dev.maxDirectionFlips && performance.now()-lastFlip<design.dev.directionWindowMs })
       previous = key
     }
     pages.slice(0, -1).forEach((page, index) => {

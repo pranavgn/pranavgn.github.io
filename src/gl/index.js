@@ -25,8 +25,7 @@ export function startGL() {
     return pending
   }
   const shaders = pending = enable()
-  const textures = Promise.all([shaders, document.querySelector('.hero-title').decode(),
-    document.fonts.load('900 1em Deuterium')]).then(() => renderer?.render())
+  const textures = Promise.all([shaders, document.fonts.load('900 1em Deuterium')]).then(() => renderer?.render())
 
   let dev = new URLSearchParams(location.search).has('dev')
   try { dev ||= localStorage.dev === '1' } catch {}
