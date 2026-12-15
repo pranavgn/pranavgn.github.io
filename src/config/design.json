@@ -1,9 +1,119 @@
 {
   "loaderTimeoutMs": 2500,
   "images": {
-    "widths": [480, 960, 1600],
+    "widths": [
+      480,
+      960,
+      1600
+    ],
     "placeholderWidth": 16,
     "poster": "/2025/20251.webp",
-    "thumbnailSizes": "(max-width: 440px) calc(100vw - 40px), 400px"
-  }
+    "thumbnailSizes": "(max-width: 768px) 46vw, (max-width: 1024px) 30vw, 23vw"
+  },
+  "palette": {
+    "bg": "#000",
+    "fg": "#fff",
+    "hero": [
+      "#000",
+      "#100f14"
+    ],
+    "reel": [
+      "#100f14",
+      "#050505"
+    ],
+    "work": [
+      "#050505",
+      "#141112"
+    ],
+    "about": [
+      "#141112",
+      "#0a1014"
+    ],
+    "contact": [
+      "#0a1014",
+      "#000"
+    ]
+  },
+  "breakpoints": {
+    "mobile": 768,
+    "tablet": 1024
+  },
+  "type": {
+    "desktop": {
+      "small": "clamp(12px, .94vw, 18px)",
+      "body": "clamp(16px, 1.7vw, 34px)",
+      "columns": 4
+    },
+    "tablet": {
+      "small": "clamp(11px, 1.3vw, 13px)",
+      "body": "clamp(15px, 2vw, 20px)",
+      "columns": 3
+    },
+    "mobile": {
+      "small": "clamp(10px, 2.8vw, 13px)",
+      "body": "clamp(13px, 4vw, 18px)",
+      "columns": 2
+    }
+  },
+  "spacing": {
+    "desktop": "3vw",
+    "tablet": "2.5vw",
+    "mobile": "4vw",
+    "gap": "clamp(10px, 2vw, 44px)",
+    "tracking": ".13em",
+    "hit": "44px",
+    "year": "clamp(64px, 13svh, 200px)",
+    "preview": "min(24vw, 300px)",
+    "mediaHeight": "72svh",
+    "mediaWidth": "88vw",
+    "mail": "30svh",
+    "measure": "100px",
+    "lineHeight": "1.5",
+    "bioWidth": "32ch",
+    "loaderWidth": "min(80vw, 300px)",
+    "loaderHeight": "2px",
+    "hoverOpacity": ".25",
+    "disabledOpacity": ".5",
+    "iconWidth": "2em",
+    "iconHeight": "1px",
+    "iconGap": ".5em"
+  },
+  "scroll": {
+    "lerp": 0.1,
+    "wheelMultiplier": 1,
+    "smoothTouch": false,
+    "scrub": 0.6,
+    "velocitySmoothing": 0.16,
+    "snap": {
+      "duration": {
+        "min": 0.15,
+        "max": 0.5
+      },
+      "delay": 0.14
+    }
+  },
+  "zones": {
+    "desktop": 60,
+    "mobile": 40
+  },
+  "collapse": {
+    "duration": 0.48,
+    "squash": 0.55,
+    "peak": 0.32
+  },
+  "hero": {
+    "barScale": 0.15,
+    "navStart": 0.72
+  },
+  "easings": {
+    "hero": "power3.in",
+    "collapse": "power2.inOut",
+    "spring": "back.out(1.6)",
+    "fade": "power1.inOut"
+  },
+  "menu": {
+    "duration": 0.25,
+    "cut": 0.14
+  },
+  "swipeDistance": 44
 }

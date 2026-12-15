@@ -1,0 +1,42 @@
+import Lenis from 'lenis'
+import { gsap } from 'gsap'
+import { ScrollTrigger } from 'gsap/ScrollTrigger'
+import { design } from '../config'
+
+export let lenis
+let locked = false
+
+export function smooth() {
+  const { lerp, wheelMultiplier, smoothTouch } = design.scroll
+  const instance = lenis = new Lenis({ lerp, wheelMultiplier, syncTouch: smoothTouch })
+  if (locked) instance.stop()
+  instance.on('scroll', ScrollTrigger.update)
+  const frame = seconds => instance.raf(seconds * 1000)
+  gsap.ticker.add(frame)
+  gsap.ticker.lagSmoothing(0)
+  return () => {
+    gsap.ticker.remove(frame)
+    instance.destroy()
+    lenis = undefined
+  }
+}
+
+export function lock() {
+  const y = window.scrollY
+  locked = true
+  lenis?.stop()
+  const style = document.body.style
+  const previous = style.cssText
+  Object.assign(style, { position: 'fixed', top: `-${y}px`, width: '100%' })
+  return () => {
+    style.cssText = previous
+    locked = false
+    window.scrollTo(0, y)
+    ScrollTrigger.refresh()
+    window.scrollTo(0, y)
+    lenis?.resize()
+    lenis?.start()
+    ScrollTrigger.update()
+    ScrollTrigger.getAll().forEach(st => st.getTween()?.progress?.(1))
+  }
+}

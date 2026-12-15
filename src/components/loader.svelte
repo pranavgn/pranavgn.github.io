@@ -48,7 +48,7 @@
   .loader-overlay {
     position: fixed;
     top: 0; left: 0; width: 100%; height: 100%;
-    background: black;
+    background: var(--bg);
     z-index: 9999;
     display: flex;
     flex-direction: column;
@@ -57,24 +57,18 @@
   }
 
   .progress-bar-container {
-    width: 300px;
-    height: 2px;
-    background: #333;
-    margin-bottom: 15px;
+    width: var(--loaderWidth);
+    height: var(--loaderHeight);
+    background: var(--bg);
+    margin-bottom: var(--small);
   }
 
   .progress-bar {
     height: 100%;
-    background: white;
-    transition: width 0.1s linear;
+    background: var(--fg);
   }
 
   .progress-text {
-    font-weight: 300;
-    font-family: 'Deuterium', sans-serif;
-    color: white;
-    font-size: 14px;
-    letter-spacing: 0.1em;
     margin: 0;
   }
 </style>

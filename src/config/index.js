@@ -1,1 +1,24 @@
-export { default as design } from './design.json' with { type: 'json' }
+import { writable } from 'svelte/store'
+import design from './design.json' with { type: 'json' }
+
+export { design }
+export const config = writable(design)
+
+export function installDesign() {
+  const style = document.createElement('style')
+  document.head.append(style)
+  const unsubscribe = config.subscribe(d => {
+    const variables = Object.entries(d.spacing).map(([key, value]) => `--${key}:${value};`).join('')
+    const scales = Object.entries(d.type).map(([key, scale]) => {
+      const rule = `:root{--columns:${scale.columns};--small:${scale.small};--body:${scale.body};--pad:var(--${key})}`
+      return key === 'desktop' ? rule : `@media(max-width:${d.breakpoints[key]}px){${rule}}`
+    })
+    const gradients = Object.entries(d.palette).filter(([, stops]) => Array.isArray(stops))
+      .map(([page, stops]) => `[data-page="${page}"]{--gradient:linear-gradient(${stops.join(',')})}`)
+    style.textContent = [
+      `:root{--bg:${d.palette.bg};--fg:${d.palette.fg};--bar:${100*d.hero.barScale}svh;${variables}}`,
+      ...scales, ...gradients
+    ].join('\n')
+  })
+  return () => { unsubscribe(); style.remove() }
+}
