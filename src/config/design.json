@@ -80,6 +80,7 @@
       1
     ],
     "idleMs": 150,
+    "edgeTolerancePx": 4,
     "hold": 40,
     "inputGuardMs": 40
   },

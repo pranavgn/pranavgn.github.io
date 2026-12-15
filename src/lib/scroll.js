@@ -64,6 +64,7 @@ export function setupScroll() {
   let layout = [], anchor, rebuilding = false, lastDirection=0, lastInput=0, settling=false
   const flips = []
   let currentFlow=0, gestureOrigin=0, gestureDirection=0, touchY=null
+  let readGestureOrigin = () => currentFlow
   clearInputGesture=()=>{
     gestureDirection=0
     gestureOrigin=currentFlow
@@ -105,7 +106,7 @@ export function setupScroll() {
     settling=false
     const now=performance.now()
     if(now-lastInput>settingsIdle()){
-      gestureOrigin=currentFlow
+      gestureOrigin=readGestureOrigin()
       gestureDirection=0
     }
     lastInput=now
@@ -129,6 +130,12 @@ export function setupScroll() {
     const { mobile: phone, reduced: staticMode } = context.conditions
     const cleanup = !staticMode && smooth()
     const zones = []
+    readGestureOrigin = () => {
+      const y = window.scrollY
+      const tolerance = design.scroll.edgeTolerancePx
+      return zones.reduce((sum, zone) => sum + (y <= zone.start+tolerance ? 0
+        : y >= zone.end-tolerance ? 1 : zone.progress), 0)
+    }
     const viewport = phone ? 'mobile' : 'desktop'
     const transitionLength = index => zonesConfig[index].length?.[viewport] ?? design.zones[viewport]
     const holdLength = index => design.zones.hold + (pages[index].id === 'reel' ? design.zones.reelHold : 0)

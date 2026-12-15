@@ -61,6 +61,7 @@ registerParams('Scroll', {
   snapMin: { path: 'scroll.snap.duration.min', type: 'number', min: 0.01, max: 2, step: 0.01 },
   snapMax: { path: 'scroll.snap.duration.max', type: 'number', min: 0.01, max: 2, step: 0.01 },
   settleDelay: { path: 'scroll.idleMs', type: 'number', min: 50, max: 1000, step: 10 },
+  edgeTolerance: { path: 'scroll.edgeTolerancePx', type: 'number', min: 0, max: 20, step: 1 },
   inputGuard: { path: 'scroll.inputGuardMs', type: 'number', min: 0, max: 500, step: 10 },
   zoneMotionStart: { path: 'scroll.zoneStart', type: 'number', min: 0, max: 0.5, step: 0.01 },
   zoneEase: { path: 'scroll.zoneEase', type: 'bezier', options: design.transition.easeOptions },
