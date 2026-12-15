@@ -102,3 +102,14 @@ dialog::backdrop { background: transparent; }
 }
 [data-gl-page], .slot:has([data-gl-ready]) { background: transparent !important; }
 [data-gl-ready] { opacity: 0 !important; }
+
+html[data-tier="c"] body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  background: url('./gl/grain.png') repeat 0 0 / var(--grainSize);
+  opacity: var(--grain);
+  mix-blend-mode: overlay;
+}

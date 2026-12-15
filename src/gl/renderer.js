@@ -5,6 +5,7 @@ import { config, design } from '../config'
 import { registerParams } from '../dev/params'
 import { mobile } from '../lib/scroll'
 import { elements } from './elements'
+import { effects } from './effects'
 import { programs } from './shaders'
 
 registerParams('Renderer', {
@@ -13,11 +14,6 @@ registerParams('Renderer', {
   desktopScale: { path: 'gl.effectScale.desktop', type: 'number', min: 0.25, max: 1, step: 0.05 },
   mobileScale: { path: 'gl.effectScale.mobile', type: 'number', min: 0.25, max: 1, step: 0.05 }
 })
-
-function rgb(hex) {
-  const value = hex.length === 4 ? hex.slice(1).split('').map(c => c+c).join('') : hex.slice(1)
-  return value.match(/../g).map(channel => parseInt(channel, 16)/255)
-}
 
 function scene(canvas) {
   const options = { alpha: false, antialias: false, depth: false,
@@ -28,9 +24,10 @@ function scene(canvas) {
   const pass = programs(gl)
   const registry = elements(gl)
   const pages = [...document.querySelectorAll('.page')]
+  const fx = effects(gl, pages)
   const targets = []
   const full = [0,0,1,1]
-  let last = '', priorNodes = [], dirty = true
+  let lastSeed, lastFlow, last = '', priorNodes = [], dirty = true
   const release = () => {
     for (const target of targets.splice(0)) {
       gl.deleteFramebuffer(target.buffer)
@@ -78,12 +75,38 @@ function scene(canvas) {
         animated ||= layer.video
       }
     }
+    const effect = fx.update(visible, modal)
+    for (const item of visible) for (const layer of item.layers) signature.push(layer.stretch)
     const key = signature.join('|')
-    if (!dirty && !animated && key === last && nodes.length === priorNodes.length &&
-      nodes.every((node, i) => node === priorNodes[i])) return
+    const redraw = dirty || animated || key !== last || nodes.length !== priorNodes.length ||
+      nodes.some((node, i) => node !== priorNodes[i])
+    if (!redraw && !effect.active && lastSeed === effect.seed && lastFlow === effect.flow) return
+    lastSeed = effect.seed
+    lastFlow = effect.flow
     last = key
     priorNodes = nodes
     dirty = false
+    if (redraw) drawPages(visible, normalize, view)
+    renderer.bindFramebuffer()
+    renderer.setViewport(canvas.width, canvas.height)
+    const u = pass.composite(full)
+    targets.forEach((target, i) => target.texture.update(i))
+    gl.uniform1i(u.currentPage, 0)
+    gl.uniform1i(u.nextPage, 1)
+    effect.apply(u, view)
+    pass.draw()
+    if (!redraw) return
+    const host = modal || document.body
+    if (canvas.parentElement !== host) host.prepend(canvas)
+    registry.commit(new Set(nodes))
+    for (const page of pages) {
+      const active = visible.some(item => item.page === page)
+      if (active !== page.hasAttribute('data-gl-page')) page.toggleAttribute('data-gl-page', active)
+    }
+    canvas.hidden = false
+  }
+
+  function drawPages(visible, normalize, view) {
     gl.clearColor(0,0,0,0)
     targets.forEach((target, index) => {
       renderer.bindFramebuffer(target)
@@ -91,11 +114,6 @@ function scene(canvas) {
       gl.clear(gl.COLOR_BUFFER_BIT)
       const item = visible[index]
       if (!item) return
-      const colors = design.palette[item.page.dataset.page] ?? [design.palette.bg, design.palette.bg]
-      const bg = pass.gradient(normalize(item.rect))
-      gl.uniform3fv(bg.topColor, rgb(colors[0]))
-      gl.uniform3fv(bg.bottomColor, rgb(colors[1]))
-      pass.draw()
       gl.enable(gl.BLEND)
       gl.enable(gl.SCISSOR_TEST)
       for (const layer of item.layers) {
@@ -107,29 +125,16 @@ function scene(canvas) {
         gl.uniform1i(u.source, 0)
         gl.uniform1f(u.gray, Number(layer.gray))
         gl.uniform1f(u.opacity, layer.opacity)
+        gl.uniform3f(u.stretch, layer.stretch, design.stretch.frequency, design.stretch.smear)
         gl.uniform2fv(u.crop, layer.crop)
         pass.draw()
       }
       gl.disable(gl.SCISSOR_TEST)
       gl.disable(gl.BLEND)
     })
-    renderer.bindFramebuffer()
-    renderer.setViewport(canvas.width, canvas.height)
-    const u = pass.composite(full)
-    targets.forEach((target, i) => target.texture.update(i))
-    gl.uniform1i(u.currentPage, 0)
-    gl.uniform1i(u.nextPage, 1)
-    pass.draw()
-    const host = modal || document.body
-    if (canvas.parentElement !== host) host.prepend(canvas)
-    registry.commit(new Set(nodes))
-    for (const page of pages) {
-      const active = visible.some(item => item.page === page)
-      if (active !== page.hasAttribute('data-gl-page')) page.toggleAttribute('data-gl-page', active)
-    }
-    canvas.hidden = false
   }
   return { resize, render, destroy() {
+    fx.destroy()
     registry.destroy()
     for (const page of pages) page.removeAttribute('data-gl-page')
     pass.destroy()

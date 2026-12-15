@@ -23,6 +23,13 @@ function raster(node, width, height, style) {
   // Use the same ink bounds and baseline as StretchText, independent of line height.
   ctx.font = style.fontWeight + ' ' + style.fontSize + ' ' + style.fontFamily
   if (style.letterSpacing !== 'normal') ctx.letterSpacing = style.letterSpacing
+  if (node.matches('.heading > span')) {
+    ctx.scale(width/node.clientWidth, height/node.clientHeight)
+    ctx.fillStyle = style.color
+    ctx.textBaseline = 'middle'
+    ctx.fillText(node.textContent.trim().toUpperCase(), 0, node.clientHeight/2)
+    return canvas
+  }
   const text = node.textContent
   const { actualBoundingBoxLeft: left, actualBoundingBoxRight: right,
     actualBoundingBoxAscent: ascent, actualBoundingBoxDescent: descent } = ctx.measureText(text)
@@ -70,7 +77,7 @@ export function elements(gl) {
       const hover = fine.matches && node.closest('.slot:hover')
       if (grid && hover) opacity *= design.spacing.hoverOpacity
       const gray = !!loop || (fine.matches && (!!grid || !!hover?.closest('.reel')))
-      const style = text && getComputedStyle(node.firstElementChild)
+      const style = text && getComputedStyle(node.firstElementChild || node)
       const width = Math.min(max, Math.max(1, Math.round(node.clientWidth * dpr)))
       const height = Math.min(max, Math.max(1, Math.round(node.clientHeight * dpr)))
       const key = text ? [width,height,fonts,node.textContent,style.fontWeight,style.fontFamily,

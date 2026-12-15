@@ -7,9 +7,34 @@ import { mobile, refresh } from '../lib/scroll'
 registerParams('Palette', {
   background: { path: 'palette.bg', type: 'color' },
   foreground: { path: 'palette.fg', type: 'color' },
-  ...Object.fromEntries(Object.entries(design.palette).filter(([, v]) => Array.isArray(v))
-    .flatMap(([page, colors]) => colors.map((_, i) => [page+' '+(i+1), { path: 'palette.'+page+'.'+i, type: 'color' }])))
 })
+
+function parameters(group, root, ranges) {
+  const schema = {}
+  for (const [key, range] of Object.entries(ranges)) {
+    const path = root + '.' + key
+    if (typeof range === 'string') schema[key] = { path, type: range }
+    else {
+      const [min, max, step] = range
+      schema[key] = { path, type: 'number', min, max, step }
+    }
+  }
+  registerParams(group, schema)
+}
+
+const unit = [0, 1, 0.01], frequency = [0.1, 16, 0.1], gain = [0, 0.01, 0.00005]
+parameters('Field', 'bg', { drift: [0, 0.5, 0.005], frequency })
+for (const [name, { bg }] of Object.entries(design.pages)) {
+  const stops = Object.fromEntries(bg.stops.map((_, i) => ['stops.'+i, 'color']))
+  parameters(name + ' field', 'pages.'+name+'.bg', { ...stops, x: unit, y: unit, radius: [0.1, 2, 0.01], warp: unit })
+}
+parameters('Grain', 'grain', { fps: [1, 60, 1], size: [0.5, 6, 0.1], amount: unit, velocityGain: gain, shadow: unit })
+parameters('Liquify', 'liquify', {
+  base: [0, 0.05, 0.001], velocityGain: gain, max: [0, 0.2, 0.001],
+  viscosity: [0.01, 0.5, 0.005], bias: unit, frequency, warp: [0, 4, 0.05],
+  pointer: 'bool', ripple: [0, 0.05, 0.001], radius: [0.01, 1, 0.01]
+})
+parameters('Stretch', 'stretch', { gain: [0, 0.1, 0.001], max: unit, frequency, smear: unit })
 
 export async function devmode({ controls, tier, changeTier }) {
   const { GUI } = await import('lil-gui')

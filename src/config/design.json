@@ -12,27 +12,7 @@
   },
   "palette": {
     "bg": "#000",
-    "fg": "#fff",
-    "hero": [
-      "#000",
-      "#100f14"
-    ],
-    "reel": [
-      "#100f14",
-      "#050505"
-    ],
-    "work": [
-      "#050505",
-      "#141112"
-    ],
-    "about": [
-      "#141112",
-      "#0a1014"
-    ],
-    "contact": [
-      "#0a1014",
-      "#000"
-    ]
+    "fg": "#fff"
   },
   "breakpoints": {
     "mobile": 768,
@@ -83,7 +63,8 @@
     "wheelMultiplier": 1,
     "smoothTouch": false,
     "scrub": 0.6,
-    "velocitySmoothing": 0.16,
+    "velocitySmoothing": 0.24,
+    "maxVelocity": 80,
     "snap": {
       "duration": {
         "min": 0.15,
@@ -150,5 +131,101 @@
   "dev": {
     "slowScale": 0.25,
     "readoutMs": 300
+  },
+  "pages": {
+    "hero": {
+      "bg": {
+        "stops": [
+          "#281d33",
+          "#0e0b17",
+          "#000000"
+        ],
+        "x": 0.78,
+        "y": 0.68,
+        "radius": 0.83,
+        "warp": 0.25
+      }
+    },
+    "reel": {
+      "bg": {
+        "stops": [
+          "#182e39",
+          "#080f15",
+          "#000000"
+        ],
+        "x": 0.22,
+        "y": 0.3,
+        "radius": 0.87,
+        "warp": 0.3
+      }
+    },
+    "work": {
+      "bg": {
+        "stops": [
+          "#372020",
+          "#140c10",
+          "#000000"
+        ],
+        "x": 0.72,
+        "y": 0.35,
+        "radius": 0.9,
+        "warp": 0.21
+      }
+    },
+    "about": {
+      "bg": {
+        "stops": [
+          "#152d35",
+          "#080e1b",
+          "#000000"
+        ],
+        "x": 0.35,
+        "y": 0.66,
+        "radius": 0.8,
+        "warp": 0.31
+      }
+    },
+    "contact": {
+      "bg": {
+        "stops": [
+          "#301f37",
+          "#110b17",
+          "#000000"
+        ],
+        "x": 0.57,
+        "y": 0.46,
+        "radius": 0.76,
+        "warp": 0.24
+      }
+    }
+  },
+  "bg": {
+    "drift": 0.055,
+    "frequency": 2.6
+  },
+  "grain": {
+    "fps": 24,
+    "size": 1.2,
+    "amount": 0.075,
+    "velocityGain": 0.0007,
+    "shadow": 0.24
+  },
+  "liquify": {
+    "base": 0,
+    "velocityGain": 0.00065,
+    "max": 0.048,
+    "viscosity": 0.075,
+    "bias": 0.68,
+    "frequency": 3.2,
+    "warp": 1.4,
+    "pointer": false,
+    "ripple": 0.008,
+    "radius": 0.18
+  },
+  "stretch": {
+    "gain": 0.024,
+    "max": 0.18,
+    "frequency": 6,
+    "smear": 0.72
   }
 }

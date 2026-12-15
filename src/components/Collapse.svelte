@@ -43,7 +43,7 @@
 </script>
 
 <button class="heading" class:year aria-expanded={open} aria-controls={id+'-body'} on:click={toggle}>
-  <span bind:this={label}>
+  <span bind:this={label} data-gl={year ? undefined : "text"}>
     {#if year}<StretchText text={title} />{:else}{title}{/if}
   </span>
   <span aria-hidden="true">{open ? '−' : '+'}</span>

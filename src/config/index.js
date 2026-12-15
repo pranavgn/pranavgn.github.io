@@ -13,10 +13,10 @@ export function installDesign() {
       const rule = `:root{--columns:${scale.columns};--small:${scale.small};--body:${scale.body};--pad:var(--${key})}`
       return key === 'desktop' ? rule : `@media(max-width:${d.breakpoints[key]}px){${rule}}`
     })
-    const gradients = Object.entries(d.palette).filter(([, stops]) => Array.isArray(stops))
-      .map(([page, stops]) => `[data-page="${page}"]{--gradient:linear-gradient(${stops.join(',')})}`)
+    const gradients = Object.entries(d.pages).map(([page, { bg }]) =>
+      `[data-page="${page}"]{--gradient:radial-gradient(ellipse ${bg.radius*100}% ${bg.radius*100}% at ${bg.x*100}% ${bg.y*100}%,${bg.stops.join(',')})}`)
     style.textContent = [
-      `:root{--bg:${d.palette.bg};--fg:${d.palette.fg};--bar:${100*d.hero.barScale}svh;${variables}}`,
+      `:root{--grain:${d.grain.amount};--grainSize:${64*d.grain.size}px;--bg:${d.palette.bg};--fg:${d.palette.fg};--bar:${100*d.hero.barScale}svh;${variables}}`,
       ...scales, ...gradients
     ].join('\n')
   })

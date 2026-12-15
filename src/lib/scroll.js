@@ -9,13 +9,14 @@ registerParams('Scroll', {
   desktopZone: { path: 'zones.desktop', type: 'number', min: 10, max: 100, step: 1 },
   mobileZone: { path: 'zones.mobile', type: 'number', min: 10, max: 100, step: 1 },
   barScale: { path: 'hero.barScale', type: 'number', min: 0.05, max: 0.3, step: 0.01 },
+  maxVelocity: { path: 'scroll.maxVelocity', type: 'number', min: 10, max: 200, step: 1 },
   smoothing: { path: 'scroll.velocitySmoothing', type: 'number', min: 0.01, max: 1, step: 0.01 }
 })
 
 export const reduced = '(prefers-reduced-motion: reduce)'
 export const mobile = `(max-width: ${design.breakpoints.mobile}px)`
 export const duration = value => matchMedia(reduced).matches ? 0 : value
-export const scroll = writable({ page: 0, zone: -1, progress: 0, velocity: 0 })
+export const scroll = writable({ page: 0, zone: -1, progress: 0, velocity: 0, flow: 0 })
 
 export function refresh() {
   ScrollTrigger.refresh()
@@ -60,18 +61,28 @@ export function setupScroll() {
     const { mobile: phone, reduced: staticMode } = context.conditions
     const cleanup = !staticMode && smooth()
     const zones = []
-    let velocity = 0
+    let velocity = 0, y = window.scrollY, frame = -1
     let previous = ''
     function publish() {
       if (!zones.length || document.hidden) return
       const active = zones.findIndex(st => st.isActive)
       const page = active >= 0 ? active : zones.filter(st => st.progress === 1).length
       const progress = zones[active]?.animation.progress() ?? 0
-      const speed = lenis?.velocity ?? zones[0].getVelocity()
-      velocity = gsap.utils.interpolate(velocity, speed, settings.velocitySmoothing)
-      if (Math.abs(velocity) < Number.EPSILON) velocity = 0
-      const key = [page, active, progress, velocity].join()
-      if (previous !== key) scroll.set({ page, zone: active, progress, velocity })
+      // Keep the scrubbed position continuous while a zone eases to its endpoint.
+      const flow = zones.reduce((sum, st) => sum + st.animation.progress(), 0)
+      // Native Lenis retains its last speed for 400ms. Sample actual movement
+      // once per tick so a stopped gesture immediately begins settling.
+      if (frame !== gsap.ticker.frame) {
+        frame = gsap.ticker.frame
+        const dt = gsap.ticker.deltaRatio() || 1
+        const raw = lenis ? lenis.velocity/dt : zones[0].getVelocity()/60
+        const speed = y === window.scrollY ? 0 : gsap.utils.clamp(-settings.maxVelocity, settings.maxVelocity, raw)
+        y = window.scrollY
+        velocity += (speed-velocity) * (1-(1-settings.velocitySmoothing)**dt)
+        if (Math.abs(velocity) < Number.EPSILON) velocity = 0
+      }
+      const key = [page, active, progress, velocity, flow].join()
+      if (previous !== key) scroll.set({ page, zone: active, progress, velocity, flow })
       previous = key
     }
     pages.slice(0, -1).forEach((page, index) => {
