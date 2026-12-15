@@ -39,15 +39,23 @@ uniform float opacity;
 uniform float gray;
 uniform vec2 crop;
 uniform vec3 stretch;
-uniform float textFlag,edgePx,misregistration,overprintMotion,time;
+uniform float textFlag,edgePx,misregistration,time;
 uniform vec2 texSize;
 uniform float slitMode,slitProgress,slitMaxY,slitMaxX;
+uniform float grainFps,grainSizePx,overprintStrength,grainAmplitude;
+uniform float partialMode,partialBand,partialHeight,partialCount,partialProgress,partialStrength,partialDisplacement;
 void main() {
   vec2 p = (uv - 0.5) * crop + 0.5;
+  if(textFlag>.5 && partialMode>.5){
+    float row=fract(p.y*partialCount);
+    float band=1.0-smoothstep(partialHeight*.5,partialHeight,abs(row-partialBand));
+    float amount=partialProgress>0.0?sin(partialProgress*3.14159265):stretch.x;
+    p.y+=band*amount*partialStrength*partialDisplacement;
+  }
   float erosion=0.0;
   if(textFlag>.5 && slitMode>.5){float n=hash(floor(p*texSize/3.0));p.y+=sin(p.x*17.0+time*2.0)*slitMaxY*slitProgress*.5;p.x+=sin(p.y*23.0)*slitMaxX*slitProgress;erosion=smoothstep(1.0-slitProgress*.9,1.0,n);}
   vec4 color;
-  if (stretch.x != 0.0) {
+  if (stretch.x != 0.0 && partialMode < .5) {
     float n = lattice(p * stretch.y);
     vec2 offset = stretch.x * vec2(n, 0.5 + n);
     p += offset;
@@ -57,7 +65,7 @@ void main() {
   } else {
     color = texture2D(source, p);
   }
-  float edge=0.0;
+  float coverage=color.a;
   if(textFlag>.5){
     vec2 px=vec2(edgePx)/texSize;
     float nearAlpha=0.0;
@@ -65,32 +73,32 @@ void main() {
     nearAlpha=max(nearAlpha,texture2D(source,p-vec2(px.x,0.0)).a);
     nearAlpha=max(nearAlpha,texture2D(source,p+vec2(0.0,px.y)).a);
     nearAlpha=max(nearAlpha,texture2D(source,p-vec2(0.0,px.y)).a);
-    edge=max(nearAlpha-color.a,0.0)*(1.0-color.a);
+    float fringe=max(nearAlpha-color.a,0.0);
+    float shifted=texture2D(source,p+vec2(misregistration/texSize.x,0.0)).a;
+    float grain=hash(floor(gl_FragCoord.xy/grainSizePx)+vec2(floor(time*grainFps)));
+    coverage=clamp(color.a+fringe*shifted*overprintStrength*(grain+grainAmplitude),0.0,1.0);
+    coverage*=1.0-erosion;
   }
-  float noiseValue=hash(floor(gl_FragCoord.xy)+floor(time*24.0))-.5;
-  vec3 ink=color.rgb+vec3(noiseValue*edge*overprintMotion*.18);
-  gl_FragColor = vec4(mix(color.rgb,ink,step(0.5,textFlag)), color.a*(1.0-erosion)) * opacity;
+  gl_FragColor = vec4(mix(color.rgb,vec3(0.0),step(0.5,textFlag)),coverage)*opacity;
 }`
 
 const composite = noise + `
 uniform sampler2D currentPage;
-uniform float split;
-uniform float extraGrain;
 uniform vec3 innerColor, midColor, outerColor;
-uniform vec4 field; // center, radius, warp
+uniform vec4 field; // document offset, viewport span, unused, vertical warp
 uniform vec2 drift;
-uniform vec4 grain; // cell size, strength, shadow floor, seed
 uniform vec4 liquid; // amplitude, signed bias, noise frequency, domain warp
 uniform vec4 pointer; // center, radius, impulse
 uniform float aspect;
 uniform vec3 toneInk,tonePaper;
-uniform float toneThreshold,toneStrength,toneDither;
+uniform float toneThreshold,toneStrength,toneDither,chromaMix;
 
 void main() {
   vec2 pos = vec2(uv.x, 1.0-uv.y);
   vec2 domain = pos * drift.y + vec2(drift.x,-drift.x);
   float n = lattice(domain);
-  float t = clamp(length(pos-field.xy)/field.z + field.w*n, 0.0, 1.0);
+  float documentY = field.x + pos.y*field.y;
+  float t = clamp(documentY + field.w*lattice(vec2(documentY*drift.y,drift.x)), 0.0, 1.0);
   vec3 bg = mix(innerColor,midColor,min(2.0*t,1.0));
   bg = mix(bg,outerColor,max(2.0*t-1.0,0.0));
 
@@ -106,25 +114,18 @@ void main() {
     p += pointer.w*delta*(1.0-smoothstep(0.0,1.0,length(delta)))/vec2(aspect,1.0);
   }
   vec4 ink = texture2D(currentPage,p);
-  if (split>0.0) {
-    vec2 delta = (p-0.5)*split;
-    ink.r = texture2D(currentPage,p+delta).r;
-    ink.b = texture2D(currentPage,p-delta).b;
-  }
   vec3 color = ink.rgb + bg * (1.0-ink.a);
-  float luma = dot(color, vec3(.2126,.7152,.0722));
-  float weight = mix(grain.z, 1.0, 4.0*luma*(1.0-luma));
-  float sampleNoise = hash(floor(gl_FragCoord.xy/grain.x) + grain.w) - .5;
-  color += sampleNoise*(grain.y*weight+extraGrain);
   float lum=dot(color,vec3(.2126,.7152,.0722));
   float dither=mod(gl_FragCoord.x+gl_FragCoord.y,2.0)*toneDither;
   vec3 mapped=mix(toneInk,tonePaper,step(toneThreshold+dither,lum));
+  vec3 separated=mix(toneInk,tonePaper,smoothstep(0.0,1.0,color));
+  mapped=mix(mapped,separated,chromaMix);
   gl_FragColor=vec4(mix(color,mapped,toneStrength),1.0);
 }`
 
 const common = noise + `
-uniform sampler2D uFrom, uTo, uPrevious;
-uniform float uProgress, uTime, uVelocity, uHistory, uBar, uSpeed;
+uniform sampler2D uFrom, uTo;
+uniform float uProgress, uTime;
 uniform vec2 uSize;
 const float TAU = 6.28318530718;
 float envelope;
@@ -132,12 +133,8 @@ vec4 samplePage(sampler2D page, vec2 p) {
   if(any(lessThan(p,vec2(0.0))) || any(greaterThan(p,vec2(1.0)))) return vec4(0.0);
   return texture2D(page,p);
 }
-vec4 blendPages(vec2 p, float t) {
-  return mix(texture2D(uFrom,p),texture2D(uTo,p),t);
-}
 `
-const fragments = { layer, composite,
-  fade: common + 'void main(){ gl_FragColor = blendPages(uv,uProgress); }' }
+const fragments = { layer, composite }
 for (const { name, fragment, schema } of Object.values(catalog)) {
   const params = Object.keys(schema).map(key => `uniform float ${key};`).join('\n')
   fragments[name] = common + params + fragment + `

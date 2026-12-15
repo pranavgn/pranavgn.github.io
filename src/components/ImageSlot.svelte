@@ -89,7 +89,8 @@
     animation: spin var(--cycle) linear infinite;
   }
   .dots {
-    border: none; background: radial-gradient(circle,currentColor 25%,transparent 30%) 0 center / 33.33% 100%;
+    width: calc(var(--size) / 6); height: calc(var(--size) / 6); border: none; border-radius: 50%;
+    background: currentColor; box-shadow: calc(var(--size) / -3) 0 currentColor, calc(var(--size) / 3) 0 currentColor;
     animation-name: pulse;
   }
   @keyframes spin { to { transform: rotate(1turn); } }

@@ -13,11 +13,27 @@ function raster(node, width, height, style) {
   // Use the same ink bounds and baseline as StretchText, independent of line height.
   ctx.font = style.fontWeight + ' ' + style.fontSize + ' ' + style.fontFamily
   if (style.letterSpacing !== 'normal') ctx.letterSpacing = style.letterSpacing
-  if (node.matches('.heading > span')) {
-    ctx.scale(width/node.clientWidth, height/node.clientHeight)
-    ctx.fillStyle = style.color
+  ctx.fillStyle = style.color
+  if (!node.matches('.stretch')) {
+    const boxWidth = node.offsetWidth || node.clientWidth
+    const boxHeight = node.offsetHeight || node.clientHeight
+    const lineHeight = parseFloat(style.lineHeight) || parseFloat(style.fontSize)
+    ctx.scale(width/boxWidth, height/boxHeight)
     ctx.textBaseline = 'middle'
-    ctx.fillText(node.textContent.trim().toUpperCase(), 0, node.clientHeight/2)
+    ctx.textAlign = style.textAlign === 'center' ? 'center' : style.textAlign === 'right' ? 'right' : 'left'
+    const x = ctx.textAlign === 'center' ? boxWidth/2 : ctx.textAlign === 'right' ? boxWidth : 0
+    const content = node.textContent.trim()
+    const words = (style.textTransform === 'uppercase' ? content.toUpperCase() : content).split(/\s+/)
+    let line = '', y = lineHeight/2
+    for (const word of words) {
+      const next = line ? line+' '+word : word
+      if (line && ctx.measureText(next).width > boxWidth + 1) {
+        ctx.fillText(line,x,y)
+        y += lineHeight
+        line = word
+      } else line = next
+    }
+    if (line) ctx.fillText(line,x,y)
     return canvas
   }
   const text = node.textContent
@@ -70,8 +86,8 @@ export function elements(gl) {
       if (grid && hover) opacity *= design.spacing.hoverOpacity
       const gray = !!loop || (fine.matches && (!!grid || !!hover?.closest('.reel')))
       const style = text && getComputedStyle(node.firstElementChild || node)
-      const width = Math.min(max, Math.max(1, Math.round(node.clientWidth * dpr)))
-      const height = Math.min(max, Math.max(1, Math.round(node.clientHeight * dpr)))
+      const width = Math.min(max, Math.max(1, Math.round((node.offsetWidth || node.clientWidth) * dpr)))
+      const height = Math.min(max, Math.max(1, Math.round((node.offsetHeight || node.clientHeight) * dpr)))
       const key = text ? [width,height,fonts,node.textContent,style.fontWeight,style.fontFamily,
         style.fontSize,style.color,style.letterSpacing].join() : svg ? [width,height].join() : node.currentSrc
       const aspect = (video ? node.videoWidth / node.videoHeight : node.naturalWidth / node.naturalHeight)

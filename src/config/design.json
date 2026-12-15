@@ -72,6 +72,7 @@
       },
       "delay": 0.14
     },
+    "zoneStart": 0.1,
     "zoneEase": [
       0.65,
       0,
@@ -86,10 +87,6 @@
     "duration": 0.3,
     "squash": 0.55,
     "peak": 0.5
-  },
-  "hero": {
-    "barScale": 0.15,
-    "navStart": 0.72
   },
   "easings": {
     "hero": "power3.in",
@@ -107,6 +104,7 @@
   "loading": {
     "skipMs": 200,
     "dissolveMs": 160,
+    "pageRootMarginScreens": 1,
     "delay": 150,
     "size": 18,
     "opacity": 0.4,
@@ -139,21 +137,11 @@
     "slowScale": 0.25,
     "readoutMs": 300,
     "maxDirectionFlips": 2,
-    "directionWindowMs": 300
+    "directionWindowMs": 300,
+    "frameBudgetMs": 20
   },
   "pages": {
     "hero": {
-      "bg": {
-        "stops": [
-          "#281d33",
-          "#0e0b17",
-          "#000000"
-        ],
-        "x": 0.78,
-        "y": 0.68,
-        "radius": 0.83,
-        "warp": 0.25
-      },
       "open": true,
       "tones": {
         "ink": "#000000",
@@ -161,80 +149,36 @@
       }
     },
     "work": {
-      "bg": {
-        "stops": [
-          "#372020",
-          "#140c10",
-          "#000000"
-        ],
-        "x": 0.72,
-        "y": 0.35,
-        "radius": 0.9,
-        "warp": 0.21
-      },
       "open": true,
       "years": {
-        "2025": true,
-        "2024": false,
-        "2023": false,
-        "2022": false,
-        "2021": false,
+        "2019": false,
         "2020": false,
-        "2019": false
+        "2021": false,
+        "2022": false,
+        "2023": false,
+        "2024": false,
+        "2025": true
       },
       "tones": {
         "ink": "#000000",
-        "paper": "#d6ff00"
+        "paper": "#ff6500"
       }
     },
     "reel": {
-      "bg": {
-        "stops": [
-          "#182e39",
-          "#080f15",
-          "#000000"
-        ],
-        "x": 0.22,
-        "y": 0.3,
-        "radius": 0.87,
-        "warp": 0.3
-      },
       "open": true,
       "tones": {
         "ink": "#000000",
-        "paper": "#d6ff00"
+        "paper": "#b6dcff"
       }
     },
     "about": {
-      "bg": {
-        "stops": [
-          "#152d35",
-          "#080e1b",
-          "#000000"
-        ],
-        "x": 0.35,
-        "y": 0.66,
-        "radius": 0.8,
-        "warp": 0.31
-      },
       "open": true,
       "tones": {
         "ink": "#000000",
-        "paper": "#d6ff00"
+        "paper": "#ffdeed"
       }
     },
     "contact": {
-      "bg": {
-        "stops": [
-          "#301f37",
-          "#110b17",
-          "#000000"
-        ],
-        "x": 0.57,
-        "y": 0.46,
-        "radius": 0.76,
-        "warp": 0.24
-      },
       "open": true,
       "tones": {
         "ink": "#000000",
@@ -249,9 +193,7 @@
   "grain": {
     "fps": 24,
     "size": 1.2,
-    "amount": 0,
-    "velocityGain": 0.0007,
-    "shadow": 0.24
+    "amount": 0.12
   },
   "liquify": {
     "base": 0,
@@ -273,7 +215,6 @@
   },
   "transition": {
     "fade": 0.25,
-    "grain": 0.12,
     "preview": 1.6,
     "blurScale": 0.5,
     "easeOptions": [
@@ -290,8 +231,7 @@
       "params": {
         "strength": 0.45,
         "width": 0.14,
-        "flow": 0.045,
-        "grain": 0
+        "flow": 0.045
       },
       "length": {
         "desktop": 180,
@@ -301,20 +241,7 @@
     },
     "work-reel": {
       "name": "slitDistort",
-      "params": {
-        "bands": 29,
-        "variation": 0.64,
-        "shift": 0.32,
-        "smear": 0.015,
-        "taps": 10,
-        "feather": 0.09,
-        "tear": 0.045,
-        "brightness": 0.52,
-        "chance": 0.36,
-        "spread": 0.19,
-        "width": 0.13,
-        "grain": 0.38
-      },
+      "params": {},
       "length": {
         "desktop": 180,
         "mobile": 130
@@ -326,15 +253,15 @@
       "params": {
         "taps": 20,
         "radius": 24,
-        "split": 0.07,
         "swirl": 0.27,
         "travel": 0.25,
         "motion": 0.38,
         "bloom": 0.26,
         "threshold": 0.58,
-        "width": 0.14,
-        "grain": 0,
-        "zoom": 1.08
+        "incomingZoom": 1.04,
+        "fadeStart": 0.72,
+        "fadeEnd": 1,
+        "incomingFadeEnd": 0.28
       },
       "length": {
         "desktop": 180,
@@ -349,7 +276,7 @@
         "height": 0.12,
         "count": 1,
         "strength": 0.35,
-        "grain": 0
+        "maxDisplacement": 0.08
       },
       "length": {
         "desktop": 180,
@@ -363,7 +290,6 @@
         "columns": 38,
         "drip": 0.42,
         "feather": 0.08,
-        "grain": 0.31,
         "warp": 0.09,
         "speed": 1.4
       },
@@ -372,10 +298,11 @@
   },
   "gradients": {
     "minSpan": 2,
+    "warp": 0.015,
     "stops": [
       "#d6ff00",
-      "#d6ff00",
-      "#000000"
+      "#ffb779",
+      "#e0dcff"
     ]
   },
   "overprint": {
@@ -383,16 +310,27 @@
     "misregistrationPx": 1.5,
     "animateThreshold": 0.1,
     "strength": 0.4,
-    "threshold": 0.48
+    "threshold": 0.48,
+    "grainAmplitude": 0.18
   },
   "nav": {
-    "transitionAmount": 0.25
+    "transitionAmount": 0.25,
+    "transitionShiftPx": 8,
+    "transitionSquash": 0.08
+  },
+  "hero": {
+    "width": 98.5,
+    "height": 72
   },
   "work": {
     "pinnedYearScaleY": 0.12,
     "previewHeight": 55,
     "rowSquash": 0.12,
-    "labelMinWidth": 120
+    "labelMinWidth": 1200,
+    "yearBlendStart": 0.8,
+    "shudderPx": 2,
+    "shudderIn": 0.15,
+    "shudderOut": 0.15
   },
   "zones": {
     "desktop": 180,
@@ -409,12 +347,17 @@
     "mode": "liquify",
     "bandPosition": 0.5,
     "bandHeight": 0.12,
-    "bandCount": 1
+    "bandCount": 1,
+    "strength": 0.35,
+    "maxDisplacement": 0.08
   },
   "slit": {
     "maxY": 0.4,
     "maxX": 0.015,
-    "strength": 0.2
+    "strength": 0.2,
+    "frequency": 80,
+    "driftX": 12,
+    "driftY": 9
   },
   "chroma": {
     "maxSplit": 0.07,

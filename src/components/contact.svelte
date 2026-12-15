@@ -7,8 +7,8 @@
   <a class="mail" href="mailto:pranavgn@gmail.com"><StretchText text="MAIL" /></a>
   <div class="social">
     {#each Object.entries(site) as [name, url]}
-      <a href={url === 'TODO' ? undefined : url} target="_blank" rel="noreferrer">{name}</a>
+      <a data-gl="text" href={url === 'TODO' ? undefined : url} target="_blank" rel="noreferrer">{name}</a>
     {/each}
   </div>
-  <span>Designed by Pranav</span>
+  <span data-gl="text">Designed by Pranav</span>
 </footer>

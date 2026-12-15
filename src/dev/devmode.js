@@ -15,38 +15,24 @@ function sync(target,source) {
   }
 }
 
-function bezier([x1,y1,x2,y2]) {
-  const at = (t,a,b) => 3*(1-t)*t*((1-t)*a+t*b)+t*t*t
-  return x => {
-    if (x === 0 || x === 1) return x
-    let lo = 0, hi = 1
-    for (let i=0;i<16;i++) {
-      const mid = (lo+hi)/2
-      if (at(mid,x1,x2) < x) lo = mid
-      else hi = mid
-    }
-    return at((lo+hi)/2,y1,y2)
-  }
-}
-
 function layout(d) {
-  return [d.type,d.hero,d.scroll.snap,d.scroll.scrub,...Object.values(d.transitions).map(t=>t.length)]
+  return [d.type,d.hero,d.work,d.zones,d.scroll.scrub,...Object.values(d.transitions).map(t=>t.length)]
 }
 let frame, rebuild = false
 function apply(values) {
   const changed = !equal(layout(design),layout(values))
-  rebuild ||= !equal(design.scroll.snap,values.scroll.snap) || design.scroll.scrub !== values.scroll.scrub
+  rebuild ||= design.scroll.scrub !== values.scroll.scrub
   sync(design,values)
-  for (const zone of Object.values(design.transitions)) {
-    if (Array.isArray(zone.easing)) zone.easing = bezier(zone.easing)
-  }
   config.set(design)
-  if (changed && !frame) frame = requestAnimationFrame(()=>{
-    frame = null
-    if (rebuild) gsap.matchMediaRefresh()
-    rebuild = false
-    refresh()
-  })
+  if (changed && !frame) {
+    frame = true
+    gsap.ticker.add(()=>{
+      frame = null
+      if (rebuild) gsap.matchMediaRefresh()
+      rebuild = false
+      refresh()
+    },true)
+  }
 }
 
 export function devmode({ controls, tier, changeTier }) {

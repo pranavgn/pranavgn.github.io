@@ -35,6 +35,7 @@ export function startGL() {
       panel = null
       return
     }
+    window.dispatchEvent(new Event('portfolio:dev'))
     await pending
     const { devmode } = await import('../dev/devmode')
     if (disposed || !dev || panel) return

@@ -60,7 +60,7 @@ function scene(canvas) {
     const { list, transition, live } = framePages(pages, modal)
     const visible = list.map(page => ({ page, rect: page.getBoundingClientRect() }))
     const nodes = []
-    const signature = [view.width, view.height, !!modal, !!live, !!transition]
+    const signature = [view.width, view.height, !!modal, !!live, transition?.name, transition?.progress]
     let animated = false
     for (const item of visible) {
       const offset = live ? -item.rect.top - (parseFloat(item.page.firstElementChild.style.top) || 0) : 0
@@ -72,12 +72,9 @@ function scene(canvas) {
         animated ||= layer.video
       }
     }
-    const effect = fx.update(visible, modal, live ? preview : null)
-    if (transition) {
-      const title = visible[0].layers.find(layer => layer.svg)
-      transition.speed = title && !live && design.stretch.max ? Math.abs(title.stretch)/design.stretch.max : Math.sin(Math.PI*transition.progress)
-    }
+    const effect = fx.update(visible, modal, live ? preview : null, transition?.progress)
     for (const item of visible) for (const layer of item.layers) signature.push(layer.stretch)
+    signature.push(effect.seed)
     const key = signature.join('|')
     const redraw = dirty || animated || key !== last || nodes.length !== priorNodes.length ||
       nodes.some((node, i) => node !== priorNodes[i])
@@ -87,15 +84,15 @@ function scene(canvas) {
     last = key
     priorNodes = nodes
     dirty = false
-    if (redraw) drawPages(visible, normalize, view, transition, effect.velocity || 0)
+    if (redraw) drawPages(visible, normalize, view, transition, effect.printTime)
     const output = mix.run(targets, view, transition)
     renderer.bindFramebuffer()
     renderer.setViewport(canvas.width, canvas.height)
     const u = pass.composite(full)
     output.texture.update(0)
     gl.uniform1i(u.currentPage, 0)
-    gl.uniform1f(u.split, transition?.split ?? 0)
-    gl.uniform1f(u.extraGrain, transition?.grain ?? 0)
+    gl.uniform1f(u.chromaMix,transition?.name === 'defocusChromatic'
+      ? Math.sin(Math.PI*transition.progress) : 0)
     effect.apply(u, view)
     pass.draw()
     canvas.classList.toggle('overlay-pass', !!live || (!modal && !!wipe.progress))
@@ -110,7 +107,7 @@ function scene(canvas) {
     canvas.hidden = false
   }
 
-  function drawPages(visible, normalize, view, transition, velocity) {
+  function drawPages(visible, normalize, view, transition, printTime) {
     gl.clearColor(0,0,0,0)
     targets.forEach((target, index) => {
       renderer.bindFramebuffer(target)
@@ -131,10 +128,22 @@ function scene(canvas) {
         gl.uniform1f(u.textFlag, Number(layer.style !== undefined))
         gl.uniform1f(u.edgePx, design.overprint.edgePx)
         gl.uniform1f(u.misregistration, design.overprint.misregistrationPx)
-        gl.uniform1f(u.overprintMotion, transition || Math.abs(velocity)>design.overprint.animateThreshold ? 1 : 0)
-        gl.uniform1f(u.time, transition ? gsap.globalTimeline.time() : 0)
+        gl.uniform1f(u.overprintStrength, design.overprint.strength * design.grain.amount)
+        gl.uniform1f(u.grainAmplitude, design.overprint.grainAmplitude)
+        gl.uniform1f(u.grainFps, design.grain.fps)
+        gl.uniform1f(u.grainSizePx, design.grain.size)
+        const textPartial = layer.style && (design.textAnim.mode === 'partialStretch' || transition?.name === 'partialStretch' && index === 0)
+        const partialParams = transition?.params || {}
+        gl.uniform1f(u.partialMode, Number(!!textPartial))
+        gl.uniform1f(u.partialBand, transition?.name === 'partialStretch' ? partialParams.band : design.textAnim.bandPosition)
+        gl.uniform1f(u.partialHeight, transition?.name === 'partialStretch' ? partialParams.height : design.textAnim.bandHeight)
+        gl.uniform1f(u.partialCount, transition?.name === 'partialStretch' ? partialParams.count : design.textAnim.bandCount)
+        gl.uniform1f(u.partialProgress, transition?.name === 'partialStretch' && index === 0 ? transition.progress : 0)
+        gl.uniform1f(u.partialStrength, transition?.name === 'partialStretch' ? partialParams.strength : design.textAnim.strength)
+        gl.uniform1f(u.partialDisplacement, transition?.name === 'partialStretch' ? partialParams.maxDisplacement : design.textAnim.maxDisplacement)
+        gl.uniform1f(u.time, printTime)
         gl.uniform2f(u.texSize, layer.width, layer.height)
-        const textSlit=transition?.name==='slitDistort' && index===0 && layer.style
+        const textSlit=transition?.textSlit && index===0 && layer.style
         gl.uniform1f(u.slitMode,Number(!!textSlit))
         gl.uniform1f(u.slitProgress,transition?.progress || 0)
         gl.uniform1f(u.slitMaxY,design.slit.maxY)

@@ -5,10 +5,27 @@ import { config, design } from '../config'
 
 export let lenis
 let locked = false
+let scrollGuard = () => null
+
+export function setScrollGuard(guard) { scrollGuard = guard || (() => null) }
 
 export function smooth() {
   const { lerp, wheelMultiplier, smoothTouch } = design.scroll
-  const instance = lenis = new Lenis({ lerp, wheelMultiplier, syncTouch: smoothTouch })
+  let instance
+  instance = lenis = new Lenis({ lerp, wheelMultiplier, syncTouch: smoothTouch, virtualScroll(data) {
+    const bounds = scrollGuard()
+    if (!bounds || data.event.ctrlKey) return true
+    const current = instance.targetScroll
+    const next = current + data.deltaY
+    const wheel = data.event.type === 'wheel' && data.deltaY !== 0
+    if (data.deltaY > 0 && next > bounds.max) data.deltaY = Math.max(0, bounds.max - current)
+    if (data.deltaY < 0 && next < bounds.min) data.deltaY = Math.min(0, bounds.min - current)
+    if (wheel && !data.deltaY && !data.event.target.closest?.('[data-lenis-prevent]')) {
+      if (data.event.cancelable) data.event.preventDefault()
+      return false
+    }
+    return true
+  } })
   const unsubscribe = config.subscribe(({ scroll }) => {
     instance.options.lerp = scroll.lerp
     instance.options.syncTouch = scroll.smoothTouch
@@ -24,6 +41,7 @@ export function smooth() {
     unsubscribe()
     instance.destroy()
     lenis = undefined
+    setScrollGuard()
   }
 }
 
@@ -37,8 +55,6 @@ export function lock() {
   return () => {
     style.cssText = previous
     locked = false
-    window.scrollTo(0, y)
-    ScrollTrigger.refresh()
     window.scrollTo(0, y)
     lenis?.resize()
     lenis?.start()
