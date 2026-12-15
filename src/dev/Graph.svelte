@@ -17,12 +17,13 @@
       frames++
       if (now-start < design.dev.readoutMs) return
       const ms = (now-start)/frames
-      stats = document.documentElement.dataset.tier.toUpperCase()+' · '+Math.round(1000/ms)+' FPS · '+ms.toFixed(1)+' ms'
+      const dropped=history.filter(v=>v>design.dev.frameBudgetMs).length
+      stats = document.documentElement.dataset.tier.toUpperCase()+' · '+Math.round(1000/ms)+' FPS · '+ms.toFixed(1)+' ms · '+dropped+' dropped'
       frames = 0
       start = now
       ctx.clearRect(0,0,graph.width,graph.height)
       history.forEach((v,i)=>{
-        ctx.fillStyle = v>20 ? '#ff845a' : '#c5ed95'
+        ctx.fillStyle = v>design.dev.frameBudgetMs ? '#ff845a' : '#c5ed95'
         ctx.fillRect(i,graph.height,1,-v)
       })
     }
@@ -31,5 +32,5 @@
   })
 </script>
 <div>{size} · {stats}</div>
-<canvas bind:this={graph} width="240" height="42" aria-label="Frame times in milliseconds, orange above 20 ms"></canvas>
+<canvas bind:this={graph} width="240" height="42" aria-label="Frame times in milliseconds, orange above configured frame budget"></canvas>
 <style>canvas { display:block; width:100%; height:35px; margin-bottom:6px }</style>

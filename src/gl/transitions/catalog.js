@@ -1,7 +1,7 @@
-import * as stretchLiquify from './stretchLiquify.js'
+import * as directionalLiquify from './directionalLiquify.js'
 import * as slitDistort from './slitDistort.js'
 import * as defocusChromatic from './defocusChromatic.js'
-import * as datamosh from './datamosh.js'
+import * as partialStretch from './partialStretch.js'
 import * as menuMelt from './menuMelt.js'
 
-export default { stretchLiquify, slitDistort, defocusChromatic, datamosh, menuMelt }
+export default { directionalLiquify, slitDistort, defocusChromatic, partialStretch, menuMelt }

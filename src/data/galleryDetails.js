@@ -7,12 +7,15 @@ export const imageDetails = {
     vimeo: { id: '1140356214', h: 'f33abcc2e6' }
   },
   "/2025/20252.webp": {
-    title: "DoP Reel",
+    title: "Casting Call",
+    type: "Poster",
     caption: "Casting Call Poster for short film, Indesign/Photoshop",
   },
   // 2024
   "/2024/20241.webp": {
     title: "Pacifica\'05 Trailer",
+    type: "Trailer",
+    role: "Editing",
     caption: "Trailer for scrapped short film, Resolve",
     vimeo: { id: '1065131005', h: '452a4ef554' }
   },

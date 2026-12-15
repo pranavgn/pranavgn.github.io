@@ -5,7 +5,6 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="preload" href="/fonts/Deuterium.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="/Title.svg" as="image" />
     <meta name="theme-color" content="#000000" />
     <meta name="description" content="Explore Pranav Nair’s showreel and selected work in filmmaking, writing and design." />
     <meta property="og:type" content="website" />
@@ -34,12 +33,11 @@
       progress::-moz-progress-bar { background: currentColor; }
       #boot.leaving {
         pointer-events: none;
-        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Cpath filter='url(%23n)' opacity='.35' d='M0 0h120v120H0z'/%3E%3C/svg%3E");
         animation: dissolve __design_dissolveMs__ms steps(5) forwards;
       }
       @keyframes appear { from { visibility: hidden } }
       @keyframes expire { to { visibility: hidden } }
-      @keyframes dissolve { to { opacity: 0; background-position: 50% 50% } }
+      @keyframes dissolve { to { clip-path: inset(0 0 100%) } }
     </style>
     <title>PRANAV NAIR</title>
   </head>

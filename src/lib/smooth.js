@@ -6,9 +6,9 @@ import { config, design } from '../config'
 export let lenis
 let locked = false
 
-export function smooth() {
+export function smooth(guard) {
   const { lerp, wheelMultiplier, smoothTouch } = design.scroll
-  const instance = lenis = new Lenis({ lerp, wheelMultiplier, syncTouch: smoothTouch })
+  const instance = lenis = new Lenis({ lerp, wheelMultiplier, syncTouch: smoothTouch, autoResize: false, virtualScroll: guard })
   const unsubscribe = config.subscribe(({ scroll }) => {
     instance.options.lerp = scroll.lerp
     instance.options.syncTouch = scroll.smoothTouch
@@ -37,8 +37,6 @@ export function lock() {
   return () => {
     style.cssText = previous
     locked = false
-    window.scrollTo(0, y)
-    ScrollTrigger.refresh()
     window.scrollTo(0, y)
     lenis?.resize()
     lenis?.start()

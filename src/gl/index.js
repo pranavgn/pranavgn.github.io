@@ -1,3 +1,4 @@
+import { design } from '../config'
 import { capabilities } from './capabilities'
 
 export function startGL() {
@@ -9,6 +10,7 @@ export function startGL() {
     try {
       const { createRenderer } = await import('./renderer')
       if (!disposed && tier.override !== 'c') renderer ??= createRenderer(tier, controls)
+      await renderer?.ready
     } catch (error) {
       console.warn('Renderer unavailable', error)
       tier.available(false)
@@ -25,8 +27,8 @@ export function startGL() {
     return pending
   }
   const shaders = pending = enable()
-  const textures = Promise.all([shaders, document.querySelector('.hero-title').decode(),
-    document.fonts.load('900 1em Deuterium')]).then(() => renderer?.render())
+  const textures = Promise.all([shaders,
+    document.fonts.load(design.hero.displayWeight+' 1em Deuterium')]).then(() => renderer?.render())
 
   let dev = new URLSearchParams(location.search).has('dev')
   try { dev ||= localStorage.dev === '1' } catch {}

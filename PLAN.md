@@ -6,23 +6,23 @@ Work on rebuild. Preserve CNAME for pranavgn.com. Deploy from gh-pages only on e
 
 Keep the existing design. Reveal after Deuterium, Title.svg and the reel cover settle, with a 2.5 second cap and a Fast 4G target below 1.5 seconds. Generate responsive AVIF and WebP variants and blurred placeholders with npm run images from assets-src/work. Subset the variable font, normalize private Vimeo URLs, use stable viewport units and clipped horizontal overflow, add sharing metadata, configurable social links and the Designed by Pranav credit.
 
-## Subsequent stages
+## Revision 1
 
-Keep all content accessible in the DOM. Use GSAP timelines and ScrollTrigger for animation, page pins, scrub and nearest-end snap. Run Lenis and rendering on the GSAP ticker with native touch momentum by default. Pause rendering in hidden tabs. Use passive listeners. Start transition zones at 60% of the desktop screen and 40% on phones.
+Preserve the Stage 6 DOM, accessible viewer, Vimeo facades and tuning panel. The display treatment uses each page's ink and paper, with ordered dithering for media. A single vertical field shifts the mapping down the document. Only the edges of display letters carry overprint grain. Keep the fallback usable with `?tier=c`.
 
-Use one fixed OGL canvas tracking DOM nodes, with Canvas 2D font textures, images and loop video. Hide visual originals only once textures are ready. Composite outgoing and incoming RGBA8 targets with WebGL 1 and 2 compatible shaders. Blend page gradients, increase grain and liquify with velocity and settle at rest. Reduced motion, Save-Data, low memory and slow frames get grain, gradients and short fades. Without WebGL use CSS fades and tiled grain.
+1. Hero fills the screen with the name in Deuterium and leaves through directional liquify. Only the small navigation stays.
+2. Work stacks compressed years and opens the index preview nearest the middle of the screen. Slit distortion erodes the type while Reel rises.
+3. Reel holds for an extra 250% of a screen before the chromatic defocus transition. Use the poster until the local loop is available.
+4. About opens with one screen of FILMMAKER / WRITER / DESIGNER followed by the existing bio and credits. Partial stretch pulls a band of pixels from each line before Contact arrives.
+5. Contact keeps MAIL, profile placeholders and the design credit.
 
-1. Hero stretches Title.svg and squashes into the WORK / ABOUT / CONTACT bar with liquid distortion.
-2. Reel keeps the loop and showreel button. Exit through grainy torn horizontal bands.
-3. Work groups collapsible years from 2025 through 2019. Warp headers on toggle. Exit through chromatic defocus, discs and swirling blur.
-4. About opens with one screen of FILMMAKER / WRITER / DESIGNER followed by bio, portrait, credits and CV. Exit with held blocks, pixel streaks and split channels.
-5. Contact keeps MAIL, profile links and credit.
-
-Keep black, bold Deuterium, uppercase spaced labels and minimal spacing without borders. Phones get smaller type, two columns and a dripping menu wipe with stretched words. Centralize tuning in src/config/design.json via src/config/index.js. Load the tuning panel only in dev mode.
+ScrollTrigger owns pins and scrub. Refresh in document order so every page includes the pin spacing above it. Lenis runs from the GSAP ticker and owns idle settling. Keep native touch momentum by default. Use 180% desktop and 130% mobile transition distances, plus a 40% hold. The build samples the configured CustomEase curve and the editor compiles live changes.
 
 ## Dev mode tool and export
 
 Open `?dev` or press Shift+D. The keyboard shortcut remembers the mode on this device. The panel uses native form controls in a separate Svelte chunk. Normal visits load neither the panel nor its saved overrides.
+
+Enable **Scroll HUD** to inspect frame times, dropped frames and recent direction changes. A warning appears after more than two changes in 300 ms without input.
 
 Choose **All sizes** to edit shared values. **This breakpoint only** writes flat paths starting with `breakpoints.mobile.`, `breakpoints.tablet.` or `breakpoints.desktop.`. More specific values take precedence. Resize to check the result. Reset group clears the selected scope for that group. Reset all clears the working design, notes and bake selections. Undo keeps the last 50 edits in the current session.
 

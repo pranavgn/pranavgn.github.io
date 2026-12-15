@@ -24,7 +24,6 @@
     if (!hasLoop) return
     const media = matchMedia(reduced)
     let close = false, started = window.scrollY > 0
-    // The adjacent Reel is already within one screen at the top of the page.
     // Wait for the first scroll before spending bandwidth on the loop.
     function sync() {
       if (!close || !started || media.matches || document.hidden) {

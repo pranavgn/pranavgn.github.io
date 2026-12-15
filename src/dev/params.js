@@ -23,28 +23,40 @@ function parameters(group, root, ranges) {
   registerParams(group, schema)
 }
 
-parameters('Playback', 'transition', { fade: [0.05,1,0.01], grain: [0,1,0.01], preview: [0.2,5,0.1], blurScale: [0.25,0.5,0.05] })
+parameters('Playback', 'transition', { fade: [0.05,1,0.01], preview: [0.2,5,0.1], blurScale: [0.25,0.5,0.05] })
 parameters('Menu', 'menu', { duration: [0.3,1.5,0.01], cut: [0.1,1,0.01], stagger: [0,0.14,0.01], overshoot: [0,4,0.05] })
 
 const unit = [0, 1, 0.01], frequency = [0.1, 16, 0.1], gain = [0, 0.01, 0.00005]
-parameters('Field', 'bg', { drift: [0, 0.5, 0.005], frequency })
+parameters('Field','gradients',{ minSpan:[2,60,1], amount:[0,.25,.005] })
+parameters('Overprint','overprint',{ edgePx:[0,8,.1], misregistrationPx:[0,3,.1], animateThreshold:[0,5,.01] })
+parameters('Bitonal','bitonal',{ threshold:[.01,.99,.01], dither:unit })
+parameters('Ambient','ambient',{ amount:unit, period:[10,180,1], travel:[0,100,1] })
+parameters('Work','work',{ pinnedYearScaleY:[.03,1,.01], previewHeight:[20,85,1], rowHeight:[3,18,1],
+  labelMinWidth:[768,2560,1],swapDuration:[0,1,.01],shudder:[0,.2,.001],shudderIn:[0,.5,.01],shudderOut:[0,.5,.01] })
+parameters('Navigation','nav',{ transitionAmount:unit })
+parameters('Title','hero',{ margin:[0,10,.1],displayWeight:[100,900,1] })
+parameters('Holds','zones',{ hold:[0,200,1], reelHold:[0,600,1] })
+parameters('Text','textAnim',{ band:unit,height:[.01,1,.01],count:[1,8,1],pull:[-1,1,.01],squash:unit,parallax:[0,40,1],tracking:unit })
+groups.get('Text').mode = {path:'textAnim.mode', type:'select', options:['liquify','partialStretch']}
+parameters('Slit','slit',{ maxY:[0,.4,.01], maxX:[0,.015,.001], dilatePx:[0,10,.1] })
+parameters('Chroma','chroma',{ maxSplit:[0,.2,.001], zoom:[1,1.3,.01], incomingZoom:[1,1.3,.01], slitStrength:unit })
+parameters('HUD','dev',{ frameBudgetMs:[8,50,1], maxDirectionFlips:[1,8,1], directionWindowMs:[100,1000,1] })
 for (const name of Object.keys(design.pages)) {
-  const stops = { stops: 'colors' }
   const page = 'pages.'+name
-  parameters(name, page+'.bg', { ...stops, x: unit, y: unit, radius: [0.1, 2, 0.01], warp: unit })
+  parameters(name, page+'.tones', { ink:'color', paper:'color' })
   const fields = groups.get(name)
   fields['Start open'] = { path: page+'.open', type:'bool' }
   for (const year of Object.keys(design.pages[name].years || {}).reverse()) {
     fields[year+' open'] = { path: page+'.years.'+year, type:'bool' }
   }
 }
-parameters('Grain', 'grain', { fps: [1, 60, 1], size: [0.5, 6, 0.1], amount: [0,1,0.005], velocityGain: gain, shadow: unit })
+parameters('Grain', 'grain', { fps: [1, 60, 1], size: [0.5, 6, 0.1], amount: [0,1,0.005] })
 parameters('Liquify', 'liquify', {
   base: [0, 0.05, 0.001], velocityGain: gain, max: [0, 0.2, 0.001],
   viscosity: [0.01, 0.5, 0.005], bias: unit, frequency, warp: [0, 4, 0.05],
   pointer: 'bool', ripple: [0, 0.05, 0.001], radius: [0.01, 1, 0.01]
 })
-parameters('Stretch', 'stretch', { gain: [0, 0.1, 0.001], max: unit, frequency, smear: unit })
+parameters('Stretch', 'stretch', { gain: [0, 0.1, 0.001], max: unit, frequency })
 
 registerParams('Collapse', {
   duration: { path: 'collapse.duration', type: 'number', min: 0, max: 2, step: 0.01 },
@@ -58,10 +70,12 @@ registerParams('Lenis', {
 })
 registerParams('Scroll', {
   scrub: { path: 'scroll.scrub', type: 'number', min: 0.01, max: 3, step: 0.01 },
-  snapDelay: { path: 'scroll.snap.delay', type: 'number', min: 0.01, max: 2, step: 0.01 },
+  settleDelay: { path:'scroll.idleMs', type:'number', min:50, max:1000, step:1 },
+  zoneStart: { path:'scroll.zoneStart', type:'number', min:0, max:.5, step:.01 },
+  zoneEase: { path:'scroll.zoneEase', type:'bezier', options:design.transition.easeOptions },
+  edgePx: { path:'scroll.edgePx', type:'number', min:0, max:15, step:1 },
   snapMin: { path: 'scroll.snap.duration.min', type: 'number', min: 0.01, max: 2, step: 0.01 },
   snapMax: { path: 'scroll.snap.duration.max', type: 'number', min: 0.01, max: 2, step: 0.01 },
-  barScale: { path: 'hero.barScale', type: 'number', min: 0.05, max: 0.3, step: 0.01 },
   maxVelocity: { path: 'scroll.maxVelocity', type: 'number', min: 10, max: 200, step: 1 },
   smoothing: { path: 'scroll.velocitySmoothing', type: 'number', min: 0.01, max: 1, step: 0.01 }
 })
@@ -88,7 +102,7 @@ for (const size of Object.keys(design.type)) {
   parameters('Type · '+size, 'type.'+size, { small:'clamp', body:'clamp', columns:[1,8,1] })
 }
 
-const modules = import.meta.glob('../gl/transitions/{stretchLiquify,slitDistort,defocusChromatic,datamosh,menuMelt}.js', { eager:true, import:'schema' })
+const modules = import.meta.glob('../gl/transitions/{directionalLiquify,slitDistort,defocusChromatic,partialStretch,menuMelt}.js', { eager:true, import:'schema' })
 export const effects = Object.fromEntries(Object.values(design.transitions).map(zone => [
   zone.name, { schema: modules['../gl/transitions/'+zone.name+'.js'], defaults: {...zone.params} }
 ]))
@@ -99,7 +113,7 @@ export function transitionFields(key, name) {
   if (design.transitions[key].length) {
     schema.effect = { path: root+'.name', type:'select', options:Object.keys(effects) }
     for (const size of ['desktop','mobile']) {
-      schema[size+' %'] = { path:root+'.length.'+size, type:'number', min:10, max:150, step:1 }
+      schema[size+' %'] = { path:root+'.length.'+size, type:'number', min:10, max:400, step:1 }
     }
   }
   schema.easing = { path:root+'.easing', type:'bezier', options:design.transition.easeOptions }
@@ -111,7 +125,7 @@ export function transitionFields(key, name) {
 }
 
 export const sections = {
-  Global: ['Palette','Grain','Liquify','Field','Lenis','Scroll','Images','Renderer','Capabilities',
+  Global: ['HUD','Title','Work','Navigation','Holds','Text','Slit','Chroma','Bitonal','Overprint','Ambient','Palette','Grain','Liquify','Field','Lenis','Scroll','Images','Renderer','Capabilities',
     ...Object.keys(design.type).map(size=>'Type · '+size)],
   Pages: Object.keys(design.pages),
   Transitions: [...Object.keys(design.transitions),'Playback'],

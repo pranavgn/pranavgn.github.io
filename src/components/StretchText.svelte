@@ -1,5 +1,6 @@
 <script>
   import { onMount } from 'svelte'
+  import { config } from '../config'
   export let text
   let box, glyphs
   onMount(() => {
@@ -16,12 +17,17 @@
       const baseline = glyphs.querySelector('i').offsetTop
       glyphs.style.transform = `scale(${x},${y}) translate(${left}px,${ascent-baseline}px)`
     }
+    let weight
+    const stop = config.subscribe(({hero}) => {
+      if (weight === hero.displayWeight) return
+      weight = hero.displayWeight
+      document.fonts.load(weight+' 1em Deuterium').then(fit)
+    })
     const observer = new ResizeObserver(fit)
     observer.observe(box)
     const changes = new MutationObserver(fit)
     changes.observe(glyphs, { subtree: true, characterData: true, childList: true })
-    document.fonts.load('900 1em Deuterium').then(fit)
-    return () => { observer.disconnect(); changes.disconnect() }
+    return () => { stop(); observer.disconnect(); changes.disconnect() }
   })
 </script>
 
@@ -30,7 +36,7 @@
 <style>
   .stretch { display: block; position: relative; width: 100%; height: 100%; }
   .stretch span {
-    position: absolute; left: 0; top: 0; font: 900 var(--measure)/1 Deuterium, sans-serif;
+    position: absolute; left: 0; top: 0; font: var(--weight) var(--measure)/1 Deuterium, sans-serif;
     letter-spacing: 0; white-space: nowrap; transform-origin: top left;
   }
   i { display: inline-block; width: 0; height: 0; vertical-align: baseline; }

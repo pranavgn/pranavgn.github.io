@@ -25,14 +25,8 @@ export function framePages(pages, modal) {
     progress = wipe.progress
     if (progress === 1 && menu) return { list: [modal] }
   } else if (!progress || !zone) return { list: [pages[index]] }
-  const name = tier === 'a' ? zone.name : 'fade'
-  const p = tier === 'a' ? gsap.parseEase(zone.easing)(progress) : progress
-  const params = zone.params
-  return {
-    list: list.filter(Boolean), live,
-    transition: { name, progress: p, params, velocity: state.velocity,
-      bar: !live && !menu && index === 0 ? 1 : design.hero.barScale,
-      grain: (tier === 'a' ? params.grain : design.transition.grain)*Math.sin(Math.PI*p),
-      split: name === 'defocusChromatic' ? params.split*Math.sin(Math.PI*p) : 0 }
-  }
+  const name = tier === 'a' ? zone.name : 'rise'
+  const p = tier === 'a' && (live || menu || wipe.progress) ? gsap.parseEase(zone.easing)(progress) : progress
+  return { list:list.filter(Boolean), live,
+    transition: { name, progress:p, params:zone.params } }
 }

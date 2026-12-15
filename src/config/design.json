@@ -59,8 +59,8 @@
     "iconGap": ".5em"
   },
   "scroll": {
-    "lerp": 0.1,
-    "wheelMultiplier": 1,
+    "lerp": 0.07,
+    "wheelMultiplier": 0.75,
     "smoothTouch": false,
     "scrub": 0.6,
     "velocitySmoothing": 0.24,
@@ -69,22 +69,29 @@
       "duration": {
         "min": 0.15,
         "max": 0.5
-      },
-      "delay": 0.14
-    }
+      }
+    },
+    "zoneStart": 0.1,
+    "zoneEase": [
+      0.65,
+      0,
+      0.15,
+      1
+    ],
+    "idleMs": 150,
+    "edgePx": 3
   },
   "collapse": {
-    "duration": 0.48,
+    "duration": 0.3,
     "squash": 0.55,
-    "peak": 0.32
+    "peak": 0.5
   },
   "hero": {
-    "barScale": 0.15,
-    "navStart": 0.72
+    "margin": 1.5,
+    "displayWeight": 680
   },
   "easings": {
-    "hero": "power3.in",
-    "collapse": "power2.inOut",
+    "collapse": "power3.out",
     "spring": "back.out(1.6)",
     "fade": "power1.inOut"
   },
@@ -128,48 +135,23 @@
   },
   "dev": {
     "slowScale": 0.25,
-    "readoutMs": 300
+    "readoutMs": 300,
+    "directionWindowMs": 300,
+    "maxDirectionFlips": 2,
+    "frameBudgetMs": 20
   },
   "pages": {
     "hero": {
-      "bg": {
-        "stops": [
-          "#281d33",
-          "#0e0b17",
-          "#000000"
-        ],
-        "x": 0.78,
-        "y": 0.68,
-        "radius": 0.83,
-        "warp": 0.25
-      },
-      "open": true
-    },
-    "reel": {
-      "bg": {
-        "stops": [
-          "#182e39",
-          "#080f15",
-          "#000000"
-        ],
-        "x": 0.22,
-        "y": 0.3,
-        "radius": 0.87,
-        "warp": 0.3
+      "tones": {
+        "ink": "#f6f4ec",
+        "paper": "#070707"
       },
       "open": true
     },
     "work": {
-      "bg": {
-        "stops": [
-          "#372020",
-          "#140c10",
-          "#000000"
-        ],
-        "x": 0.72,
-        "y": 0.35,
-        "radius": 0.9,
-        "warp": 0.21
+      "tones": {
+        "ink": "#ff630c",
+        "paper": "#100f0e"
       },
       "open": true,
       "years": {
@@ -182,45 +164,32 @@
         "2019": false
       }
     },
+    "reel": {
+      "tones": {
+        "ink": "#e3f4ff",
+        "paper": "#071019"
+      },
+      "open": true
+    },
     "about": {
-      "bg": {
-        "stops": [
-          "#152d35",
-          "#080e1b",
-          "#000000"
-        ],
-        "x": 0.35,
-        "y": 0.66,
-        "radius": 0.8,
-        "warp": 0.31
+      "tones": {
+        "ink": "#faf4ee",
+        "paper": "#100d18"
       },
       "open": true
     },
     "contact": {
-      "bg": {
-        "stops": [
-          "#301f37",
-          "#110b17",
-          "#000000"
-        ],
-        "x": 0.57,
-        "y": 0.46,
-        "radius": 0.76,
-        "warp": 0.24
+      "tones": {
+        "ink": "#dbff40",
+        "paper": "#080a04"
       },
       "open": true
     }
   },
-  "bg": {
-    "drift": 0.055,
-    "frequency": 2.6
-  },
   "grain": {
+    "amount": 0.32,
     "fps": 24,
-    "size": 1.2,
-    "amount": 0.075,
-    "velocityGain": 0.0007,
-    "shadow": 0.24
+    "size": 1
   },
   "liquify": {
     "base": 0,
@@ -237,12 +206,10 @@
   "stretch": {
     "gain": 0.024,
     "max": 0.18,
-    "frequency": 6,
-    "smear": 0.72
+    "frequency": 6
   },
   "transition": {
     "fade": 0.25,
-    "grain": 0.12,
     "preview": 1.6,
     "blurScale": 0.5,
     "easeOptions": [
@@ -254,79 +221,62 @@
     ]
   },
   "transitions": {
-    "hero-reel": {
-      "name": "stretchLiquify",
+    "hero-work": {
+      "name": "directionalLiquify",
       "params": {
-        "rise": 0.72,
-        "smear": 0.11,
-        "frequency": 5,
-        "grain": 0.24
+        "width": 0.27,
+        "strength": 0.115,
+        "frequency": 4,
+        "speed": 0.16
       },
       "length": {
-        "desktop": 60,
-        "mobile": 40
+        "desktop": 180,
+        "mobile": 130
       },
       "easing": "none"
     },
-    "reel-work": {
+    "work-reel": {
       "name": "slitDistort",
       "params": {
-        "bands": 29,
-        "variation": 0.64,
-        "shift": 0.32,
-        "smear": 0.58,
-        "taps": 10,
-        "feather": 0.09,
-        "tear": 0.045,
-        "brightness": 0.52,
-        "chance": 0.36,
-        "spread": 0.19,
-        "width": 0.13,
-        "grain": 0.38
+        "bands": 24,
+        "strength": 0.8,
+        "erosion": 0.92
       },
       "length": {
-        "desktop": 60,
-        "mobile": 40
+        "desktop": 180,
+        "mobile": 130
       },
-      "easing": "sine.inOut"
+      "easing": "none"
     },
-    "work-about": {
+    "reel-about": {
       "name": "defocusChromatic",
       "params": {
         "taps": 20,
         "radius": 24,
-        "split": 0.028,
         "swirl": 0.27,
         "travel": 0.25,
         "motion": 0.38,
         "bloom": 0.26,
         "threshold": 0.58,
-        "width": 0.14,
-        "grain": 0.08
+        "fadeStart": 0.68
       },
       "length": {
-        "desktop": 60,
-        "mobile": 40
+        "desktop": 180,
+        "mobile": 130
       },
-      "easing": "power1.inOut"
+      "easing": "none"
     },
     "about-contact": {
-      "name": "datamosh",
+      "name": "partialStretch",
       "params": {
-        "block": 18,
-        "rate": 13,
-        "shift": 0.14,
-        "hold": 0.39,
-        "streak": 0.17,
-        "samples": 8,
-        "split": 0.021,
-        "chance": 0.62,
-        "width": 0.15,
-        "grain": 0.14
+        "band": 0.46,
+        "height": 0.2,
+        "count": 1,
+        "pull": 0.35
       },
       "length": {
-        "desktop": 60,
-        "mobile": 40
+        "desktop": 180,
+        "mobile": 130
       },
       "easing": "none"
     },
@@ -336,11 +286,66 @@
         "columns": 38,
         "drip": 0.42,
         "feather": 0.08,
-        "grain": 0.31,
         "warp": 0.09,
         "speed": 1.4
       },
       "easing": "power1.inOut"
     }
+  },
+  "zones": {
+    "hold": 40,
+    "reelHold": 250
+  },
+  "nav": {
+    "transitionAmount": 0.25
+  },
+  "work": {
+    "pinnedYearScaleY": 0.12,
+    "previewHeight": 55,
+    "rowHeight": 8,
+    "labelMinWidth": 1200,
+    "swapDuration": 0.26,
+    "shudder": 0.026,
+    "shudderIn": 0.15,
+    "shudderOut": 0.15
+  },
+  "ambient": {
+    "amount": 0.055,
+    "period": 45,
+    "travel": 24
+  },
+  "textAnim": {
+    "mode": "liquify",
+    "band": 0.44,
+    "height": 0.16,
+    "count": 1,
+    "pull": 0.22,
+    "squash": 0.045,
+    "parallax": 6,
+    "tracking": 0.04
+  },
+  "slit": {
+    "maxY": 0.4,
+    "maxX": 0.015,
+    "dilatePx": 3
+  },
+  "chroma": {
+    "maxSplit": 0.07,
+    "zoom": 1.08,
+    "incomingZoom": 1.04,
+    "slitStrength": 0.2
+  },
+  "bitonal": {
+    "threshold": 0.32,
+    "dither": 0.22
+  },
+  "overprint": {
+    "edgePx": 2,
+    "misregistrationPx": 1.5,
+    "animateThreshold": 0.1
+  },
+  "gradients": {
+    "minSpan": 2,
+    "amount": 0.035
   }
 }

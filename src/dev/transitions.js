@@ -8,12 +8,12 @@ export function transitionControls(pair, update) {
   const fallback = document.createElement('style')
   function previewDOM() {
     if (document.documentElement.dataset.tier !== 'c') return fallback.remove()
-    const rules = ['.page { opacity:0!important; transition:none!important }']
+    const rules = ['.page { visibility:hidden!important }']
     for (const index of new Set([pair.from,pair.to])) {
       const id = pages[index]
       const top = document.getElementById(id).getBoundingClientRect().top
-      const opacity = pair.from === pair.to ? 1 : index === pair.from ? 1-preview.progress : preview.progress
-      rules.push('#'+id+' {opacity:'+opacity+'!important} #'+id+' .page-inner {top:'+(-top)+'px!important}')
+      const visibility = index === (preview.progress < .5 ? pair.from : pair.to) ? 'visible' : 'hidden'
+      rules.push('#'+id+' {visibility:'+visibility+'!important} #'+id+' .page-inner {top:'+(-top)+'px!important}')
     }
     const css = rules.join('\n')
     if (fallback.textContent !== css) fallback.textContent = css

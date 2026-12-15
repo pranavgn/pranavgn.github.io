@@ -8,7 +8,6 @@ export function programs(gl) {
     const shader = gl.createShader(type)
     gl.shaderSource(shader, source)
     gl.compileShader(shader)
-    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(shader))
     return shader
   }
   const vs = compile(gl.VERTEX_SHADER, vertex)
@@ -21,25 +20,40 @@ export function programs(gl) {
     gl.bindAttribLocation(program, 0, 'position')
     gl.linkProgram(program)
     gl.deleteShader(fs)
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program))
+    // Queue all links before any synchronous query. Only look up uniforms
+    // for a pass when it is first used.
     const uniforms = {}
-    for (let i = 0; i < gl.getProgramParameter(program, gl.ACTIVE_UNIFORMS); i++) {
-      const { name } = gl.getActiveUniform(program, i)
-      uniforms[name] = gl.getUniformLocation(program, name)
+    function locate() {
+      const count = gl.getProgramParameter(program, gl.ACTIVE_UNIFORMS)
+      for (let i = 0; i < count; i++) {
+        const { name } = gl.getActiveUniform(program, i)
+        uniforms[name] = gl.getUniformLocation(program, name)
+      }
     }
     return rect => {
+      if (!uniforms.rect) locate()
       gl.useProgram(program)
       gl.uniform4fv(uniforms.rect, rect)
       return uniforms
     }
   }
-  const passes = Object.fromEntries(Object.entries(fragments).map(([name, source]) => [name, link(source)]))
+  const parallel = gl.getExtension('KHR_parallel_shader_compile')
+  const passes = {}
+  for (const [name, source] of Object.entries(fragments)) passes[name] = link(source)
+  passes.rise = passes.slitDistort
   gl.deleteShader(vs)
   gl.enableVertexAttribArray(0)
   gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0)
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
   return {
     ...passes,
+    ready() {
+      if (parallel && compiled.some(p => !gl.getProgramParameter(p, parallel.COMPLETION_STATUS_KHR))) return false
+      for (const program of compiled) {
+        if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program))
+      }
+      return true
+    },
     draw: () => gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4),
     destroy() {
       compiled.forEach(program => gl.deleteProgram(program))

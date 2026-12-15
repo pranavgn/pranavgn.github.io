@@ -1,8 +1,9 @@
 <script>
   import { onMount } from 'svelte'
+  import { gsap } from 'gsap'
   import { startGL } from './gl'
   import { load } from './lib/loader'
-  import { asset } from './data/media'
+  import Ambient from './components/Ambient.svelte'
   import Hero from './components/hero.svelte'
   import Reel from './components/Reel.svelte'
   import Gallery from './components/gallery.svelte'
@@ -15,8 +16,8 @@
   import { setupScroll, refresh, cut, mobile } from './lib/scroll'
   import { installDesign } from './config'
 
-  const pages = ['hero', 'reel', 'work', 'about', 'contact']
-  const links = pages.slice(2)
+  const pages = ['hero', 'work', 'reel', 'about', 'contact']
+  const links = pages.slice(1)
   let menu = false, dialog, cover, viewer
   async function show(items, index) {
     Viewer ??= (await import('./components/Viewer.svelte')).default
@@ -25,25 +26,31 @@
 
   onMount(() => {
     const removeStyles = installDesign()
-    const cleanup = setupScroll()
-    const gl = startGL()
-    const stopLoader = load(gl, refresh)
+    // Let the component tree lay out before measuring the pin spacers.
+    let cleanup, gl, stopLoader
+    function start() {
+      cleanup = setupScroll()
+      gl = startGL()
+      stopLoader = load(gl, refresh)
+      document.fonts.ready.then(refresh)
+    }
+    gsap.ticker.add(start, true)
     const query = matchMedia(mobile)
     const resize = () => { if (!query.matches && menu) dialog.close() }
     query.addEventListener('change', resize)
-    document.fonts.ready.then(refresh)
     return () => {
       query.removeEventListener('change', resize)
-      stopLoader()
-      gl.destroy()
-      cleanup()
+      gsap.ticker.remove(start)
+      stopLoader?.()
+      gl?.destroy()
+      cleanup?.()
       removeStyles()
     }
   })
 </script>
 
 <header class="mast">
-  <a href="#hero" on:click|preventDefault={() => cut('hero', cover)}><img src={asset('/Title.svg')} alt="Pranav Nair" /></a>
+  <a class="home" href="#hero" aria-label="Pranav Nair, home" on:click|preventDefault={() => cut('hero', cover)}>Pranav Nair</a>
   <nav>
     {#each links as id}<a href={'#'+id} on:click|preventDefault={() => cut(id, cover)}>{id}</a>{/each}
   </nav>
@@ -51,10 +58,11 @@
 <button class="hamburger" aria-label="Menu" aria-expanded={menu} aria-haspopup="dialog" on:click={() => menu = true}>
   <span></span><span></span>
 </button>
+<Ambient />
 <main>
   {#each pages as id}
     <div class="page-slot">
-      <section class="page" {id} data-page={id} tabindex="-1" aria-label={id}>
+      <section class="page" {id} data-page={id} inert={id !== 'hero'} tabindex="-1" aria-label={id}>
         <div class="page-inner">
           <Collapse {id} title={id === 'hero' ? 'Pranav Nair' : id}>
             {#if id === 'hero'}<Hero />

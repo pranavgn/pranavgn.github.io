@@ -60,23 +60,22 @@ function scene(canvas) {
     const { list, transition, live } = framePages(pages, modal)
     const visible = list.map(page => ({ page, rect: page.getBoundingClientRect() }))
     const nodes = []
-    const signature = [view.width, view.height, !!modal, !!live, !!transition]
+    const signature = [view.width, view.height, !!modal, !!live, transition?.name, transition?.progress, window.scrollY]
     let animated = false
     for (const item of visible) {
-      const offset = live ? -item.rect.top - (parseFloat(item.page.firstElementChild.style.top) || 0) : 0
-      item.layers = registry.read(item.page, view, renderer.dpr, offset, live)
+      const inner = item.page.firstElementChild
+      const translate = parseFloat(inner.style.translate.split(' ')[1]) || 0
+      const offset = (live ? -item.rect.top - (parseFloat(inner.style.top) || 0) : 0) - translate
+      item.layers = registry.read(item.page, view, renderer.dpr, offset)
       signature.push(item.page.id, ...normalize(item.rect))
       for (const layer of item.layers) {
         nodes.push(layer.node)
-        signature.push(layer.key, ...normalize(layer.rect), layer.top, layer.bottom, layer.opacity, layer.gray)
+        signature.push(layer.key, ...normalize(layer.rect), layer.top, layer.bottom, layer.opacity)
         animated ||= layer.video
       }
     }
-    const effect = fx.update(visible, modal, live ? preview : null)
-    if (transition) {
-      const title = visible[0].layers.find(layer => layer.svg)
-      transition.speed = title && !live && design.stretch.max ? Math.abs(title.stretch)/design.stretch.max : Math.sin(Math.PI*transition.progress)
-    }
+    const effect = fx.update(visible, modal, live ? preview : null, transition)
+    signature.push(effect.seed)
     for (const item of visible) for (const layer of item.layers) signature.push(layer.stretch)
     const key = signature.join('|')
     const redraw = dirty || animated || key !== last || nodes.length !== priorNodes.length ||
@@ -87,15 +86,13 @@ function scene(canvas) {
     last = key
     priorNodes = nodes
     dirty = false
-    if (redraw) drawPages(visible, normalize, view)
+    if (redraw) drawPages(visible, normalize, view, transition, effect.seed)
     const output = mix.run(targets, view, transition)
     renderer.bindFramebuffer()
     renderer.setViewport(canvas.width, canvas.height)
     const u = pass.composite(full)
     output.texture.update(0)
     gl.uniform1i(u.currentPage, 0)
-    gl.uniform1f(u.split, transition?.split ?? 0)
-    gl.uniform1f(u.extraGrain, transition?.grain ?? 0)
     effect.apply(u, view)
     pass.draw()
     canvas.classList.toggle('overlay-pass', !!live || (!modal && !!wipe.progress))
@@ -110,7 +107,7 @@ function scene(canvas) {
     canvas.hidden = false
   }
 
-  function drawPages(visible, normalize, view) {
+  function drawPages(visible, normalize, view, transition, seed) {
     gl.clearColor(0,0,0,0)
     targets.forEach((target, index) => {
       renderer.bindFramebuffer(target)
@@ -127,9 +124,27 @@ function scene(canvas) {
         const u = pass.layer(normalize(layer.rect))
         registry.prepare(layer).update(0)
         gl.uniform1i(u.source, 0)
-        gl.uniform1f(u.gray, Number(layer.gray))
-        gl.uniform1f(u.opacity, layer.opacity)
-        gl.uniform3f(u.stretch, layer.stretch, design.stretch.frequency, design.stretch.smear)
+        gl.uniform1f(u.opacity,layer.opacity)
+        gl.uniform1f(u.isText,Number(!!layer.style))
+        if (layer.style) {
+          const { overprint, grain, textAnim, slit } = design
+          const outgoing = index === 0 && transition
+          const partial = outgoing?.name === 'partialStretch'
+          const bands = partial ? transition.params : textAnim
+          const amount = partial ? Math.sin(Math.PI*transition.progress) :
+            textAnim.mode === 'partialStretch' ? layer.stretch : 0
+          const tearing = outgoing?.name === 'slitDistort'
+          const params = tearing ? transition.params : null
+          gl.uniform2f(u.pixel,1/layer.rect.width,1/layer.rect.height)
+          gl.uniform1f(u.seed,seed)
+          gl.uniform1f(u.strength,grain.amount)
+          gl.uniform3f(u.printEdge,overprint.edgePx,overprint.misregistrationPx,grain.size*factor)
+          gl.uniform3f(u.warp,partial || tearing || amount ? 0 : layer.stretch,design.stretch.frequency,0)
+          gl.uniform4f(u.band,bands.band,bands.height,bands.count,bands.pull*amount)
+          gl.uniform4f(u.slit,tearing ? params.strength*transition.progress : 0,
+            slit.maxX*view.width/layer.rect.width,slit.maxY,params?.bands || 0)
+          gl.uniform3f(u.tear,slit.dilatePx,tearing ? params.erosion*transition.progress : 0,grain.amount)
+        }
         gl.uniform2fv(u.crop, layer.crop)
         pass.draw()
       }
@@ -137,7 +152,7 @@ function scene(canvas) {
       gl.disable(gl.BLEND)
     })
   }
-  return { resize, render, destroy() {
+  return { ready:pass.ready, resize, render, destroy() {
     fx.destroy()
     registry.destroy()
     for (const page of pages) page.removeAttribute('data-gl-page')
@@ -151,19 +166,30 @@ export function createRenderer(tier, controls) {
   canvas.id = 'portfolio-gl'
   canvas.setAttribute('aria-hidden', 'true')
   document.body.prepend(canvas)
-  let current, timer, lastTime
+  let current, timer, lastTime, linked = false, resolve
+  const ready = new Promise(done => { resolve = done })
   const reset = () => {
     clearTimeout(timer)
     gsap.ticker.remove(frame)
     current?.destroy()
     current = null
+    linked = false
+    resolve()
     canvas.hidden = true
     tier.available(false)
   }
   function frame() {
     if (!current || document.hidden || controls.paused) { lastTime = undefined; return }
     try {
+      if (!linked) {
+        if (!current.ready()) return
+        linked = true
+        resize()
+        if (!current) return
+        tier.available(true)
+      }
       current.render()
+      resolve()
       const now = performance.now()
       if (lastTime) tier.sample(now-lastTime)
       lastTime = now
@@ -173,7 +199,7 @@ export function createRenderer(tier, controls) {
     }
   }
   function resize() {
-    if (!current) return
+    if (!current || !linked) return
     try { current.resize() } catch (error) {
       console.warn('WebGL resize failed', error)
       reset()
@@ -188,11 +214,7 @@ export function createRenderer(tier, controls) {
         canvas.remove()
         return
       }
-      resize()
-      if (!current) return
-      tier.available(true)
       gsap.ticker.add(frame)
-      frame()
     } catch (error) {
       console.warn('WebGL unavailable', error)
       reset()
@@ -208,7 +230,7 @@ export function createRenderer(tier, controls) {
   observer.observe(canvas)
   initialize()
   const unsubscribe = config.subscribe(() => { resize(); tier.update() })
-  return { render: frame, destroy() {
+  return { ready, render: frame, destroy() {
     observer.disconnect()
     unsubscribe()
     canvas.removeEventListener('webglcontextlost', lost)

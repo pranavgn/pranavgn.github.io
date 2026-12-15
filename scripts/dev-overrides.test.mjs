@@ -19,20 +19,20 @@ test('flat overrides inherit and omit unchanged defaults',()=>{
 })
 
 test('swapping and resetting global effects preserves scoped uniforms',()=>{
-  const root = 'transitions.reel-work.'
-  const mobile = edit({},'mobile',root+'params.bands',9)
-  const changed = edit(mobile,'',root+'name','datamosh')
+  const root = 'transitions.hero-work.'
+  const mobile = edit({},'mobile',root+'params.width',0.35)
+  const changed = edit(mobile,'',root+'name','slitDistort')
   const values = resolve(changed)
-  assert.equal(values.transitions['reel-work'].params.bands,undefined)
-  assert.equal(resolve(changed,'mobile').transitions['reel-work'].params.bands,9)
-  const reset = resetFields(changed,'','reel-work',values)
+  assert.equal(values.transitions['hero-work'].params.width,undefined)
+  assert.equal(resolve(changed,'mobile').transitions['hero-work'].params.width,0.35)
+  const reset = resetFields(changed,'','hero-work',values)
   assert.deepEqual(validate(file(reset)).overrides,mobile)
 })
 
-test('gradient arrays, easing, notes and bake selections survive JSON',()=>{
-  const overrides = {'pages.about.bg.stops':['#123456','#abcdef','#000000'],
-    'transitions.work-about.easing':[0.7,0,0.2,1]}
-  const data = {overrides,notes:'More movement',bake:['grain','transitions.work-about']}
+test('page tones, easing, notes and bake selections survive JSON',()=>{
+  const overrides = {'pages.work.tones.ink':'#123456',
+    'transitions.work-reel.easing':[0.7,0,0.2,1]}
+  const data = {overrides,notes:'More movement',bake:['grain','transitions.work-reel']}
   assert.deepEqual(validate(JSON.parse(JSON.stringify({schema,...data}))),data)
 })
 
@@ -40,7 +40,25 @@ test('reject invalid files without applying partial edits',()=>{
   for (const overrides of [
     {'__proto__.value':1}, {'grain.amount':-1}, {'breakpoints.unknown.grain.amount':0.2},
     {'transitions.reel-work.params.block':16}, {'scroll.snap.duration.min':1},
-    {'transitions.hero-reel.easing':[1,2]}, {'pages.work.bg.stops':['red','blue']}
+    {'transitions.hero-work.easing':[1,2]}, {'pages.work.tones.paper':'red'}
   ]) assert.throws(()=>validate(file(overrides)))
   assert.throws(()=>validate({...file({}),schema:'unknown'}))
+})
+
+test('revision controls survive export and breakpoint-specific edits', () => {
+  const overrides = {
+    'scroll.zoneEase': [0.5, 0, 0.1, 1],
+    'zones.reelHold': 300,
+    'nav.transitionAmount': 0.1,
+    'textAnim.mode': 'partialStretch',
+    'breakpoints.mobile.work.pinnedYearScaleY': 0.2,
+    'breakpoints.mobile.overprint.edgePx': 1,
+    'breakpoints.mobile.transitions.about-contact.params.band': 0.3
+  }
+  const saved = validate(JSON.parse(JSON.stringify(file(overrides))))
+  assert.deepEqual(saved.overrides, overrides)
+  const phone = resolve(saved.overrides, 'mobile')
+  assert.equal(phone.transitions['about-contact'].params.band, 0.3)
+  assert.equal(phone.work.pinnedYearScaleY, 0.2)
+  assert.equal(resolve(saved.overrides, 'desktop').work.pinnedYearScaleY, base.work.pinnedYearScaleY)
 })

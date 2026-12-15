@@ -5,6 +5,8 @@ import { svelte } from '@sveltejs/vite-plugin-svelte'
 import design from './src/config/design.json'
 import about from './src/data/about.json'
 import sharp from 'sharp'
+import { gsap } from 'gsap/dist/gsap.js'
+import { CustomEase } from 'gsap/dist/CustomEase.js'
 import sources from './src/gl/sources.js'
 import images from './src/data/images.json'
 import { imageDetails } from './src/data/galleryDetails.js'
@@ -39,6 +41,12 @@ export default defineConfig(async ({ command }) => {
     const tiny = await image.resize(design.images.placeholderWidth).blur().webp().toBuffer()
     metadata[url] = { width, height, placeholder: 'data:image/webp;base64,'+tiny.toString('base64') }
   }
+  // Bake the default CustomEase once. The live editor loads its own
+  // curve compiler, so visitors need neither the SVG parser nor another fetch.
+  CustomEase.register(gsap)
+  const zone = design.scroll.zoneEase
+  const ease = Array.isArray(zone) ? CustomEase.create('',zone.join(',')) : gsap.parseEase(zone)
+  const curve = Array.from({ length:513 }, (_,i) => +ease(i/512).toFixed(6))
   const { loading, spacing, palette } = design
   return {
     define: { __DESIGN_HASH__: JSON.stringify(createHash('sha256').update(readFileSync('src/config/design.json')).digest('hex')) },
@@ -63,9 +71,11 @@ export default defineConfig(async ({ command }) => {
         html = html.replace(/\/[\w/-]+\.(?:svg|woff2|jpg|webp)/g, url =>
           hashes[url] ? url.replace(/(\.[^.]+)$/, '-'+hashes[url]+'$1') : url)
         // Keep the media catalogue as data, outside the executable bundle.
-        const media = JSON.stringify({ hashes, images, metadata, imageDetails }).replaceAll('<', '\\u003c')
+        const media = JSON.stringify({ hashes, images, metadata, imageDetails, curve }).replaceAll('<', '\\u003c')
+        const settings = JSON.stringify(design).replaceAll('<', '\\u003c')
         const glsl = JSON.stringify(sources).replaceAll('<', '\\u003c')
         return html.replace('</body>', () => `<script id="media" type="application/json">${media}</script>
+    <script id="design" type="application/json">${settings}</script>
     <script id="glsl" type="application/json">${glsl}</script></body>`)
       }
     }]

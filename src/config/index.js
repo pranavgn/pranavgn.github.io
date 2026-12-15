@@ -1,7 +1,10 @@
 import { writable } from 'svelte/store'
-import design from './design.json' with { type: 'json' }
+import defaults from './design.json' with { type: 'json' }
 
-export { design }
+// Ship configuration alongside the media and shader data. During development
+// keep Vite's JSON module so edits still invalidate the running app.
+export const design = import.meta.env.PROD && !import.meta.env.SSR
+  ? JSON.parse(document.getElementById('design').textContent) : defaults
 export const config = writable(design)
 
 export function installDesign() {
@@ -13,11 +16,14 @@ export function installDesign() {
       const rule = `:root{--columns:${scale.columns};--small:${scale.small};--body:${scale.body};--pad:var(--${key})}`
       return key === 'desktop' ? rule : `@media(max-width:${d.breakpoints[key]}px){${rule}}`
     })
-    const gradients = Object.entries(d.pages).map(([page, { bg }]) =>
-      `[data-page="${page}"]{--gradient:radial-gradient(ellipse ${bg.radius*100}% ${bg.radius*100}% at ${bg.x*100}% ${bg.y*100}%,${bg.stops.join(',')})}`)
+    const tones = Object.entries(d.pages).map(([id, { tones }]) =>
+      `#${id}{--bg:${tones.paper};--fg:${tones.ink}}`)
     style.textContent = [
-      `:root{--pageFade:${d.transition.fade}s;--grain:${d.grain.amount};--grainSize:${64*d.grain.size}px;--bg:${d.palette.bg};--fg:${d.palette.fg};--bar:${100*d.hero.barScale}svh;${variables}}`,
-      ...scales, ...gradients
+      `:root{--bg:${d.palette.bg};--fg:${d.palette.fg};--bar:var(--hit);
+        --edge:${d.hero.margin}vw;--weight:${d.hero.displayWeight};--ambient:${d.ambient.amount};
+        --preview-height:${d.work.previewHeight}svh;--row-height:${d.work.rowHeight}svh;${variables}}`,
+      `@media(max-width:${d.work.labelMinWidth-1}px){.year-label{display:none}}`,
+      ...scales, ...tones
     ].join('\n')
   })
   return () => { unsubscribe(); style.remove() }
