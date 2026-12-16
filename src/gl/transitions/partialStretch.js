@@ -10,6 +10,6 @@ export const schema = {
 }
 export const fragment = `
 vec4 transition(vec2 p) {
-  if (p.y < uProgress) return samplePage(uTo,p+vec2(0.0,1.0-uProgress));
-  return texture2D(uFrom,p);
+  vec4 incoming = texture2D(uTo,p);
+  return incoming + texture2D(uFrom,p)*(1.-incoming.a);
 }`

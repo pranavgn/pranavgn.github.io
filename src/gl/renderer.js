@@ -47,11 +47,11 @@ function scene(canvas) {
         targets.push(pageTarget(gl, width, height))
       }
     }
+    for (const target of targets) target.still = null
     dirty = true
   }
 
   function render() {
-    const mast = document.querySelector('.home').getBoundingClientRect()
     const modal = document.querySelector('dialog[open]')
     const view = canvas.isConnected ? canvas.getBoundingClientRect() :
       { width: document.documentElement.clientWidth, height: window.innerHeight }
@@ -59,15 +59,18 @@ function scene(canvas) {
     const normalize = r => [r.left/view.width, r.top/view.height, r.width/view.width, r.height/view.height]
     // Read every visible box before uploads, DOM mutations or canvas moves.
     const { list, transition, live } = framePages(pages, modal)
+    const mast = transition?.name === 'directionalLiquify' && [
+      document.querySelector('.home').getBoundingClientRect(),
+      document.querySelector(matchMedia(mobile).matches ? '.hamburger span' : '.mast nav').getBoundingClientRect()
+    ]
     const visible = list.map(page => ({ page, rect: page.getBoundingClientRect() }))
     const nodes = []
     const signature = [view.width, view.height, !!modal, !!live, transition?.name, transition?.progress, window.scrollY]
     let animated = false
     for (const item of visible) {
       const inner = item.page.firstElementChild
-      const translate = parseFloat(inner.style.translate.split(' ')[1]) || 0
-      const offset = (live ? -item.rect.top - (parseFloat(inner.style.top) || 0) : 0) - translate
-      item.layers = registry.read(item.page, view, renderer.dpr, offset)
+      const offset = (live ? -item.rect.top - (parseFloat(inner.style.top) || 0) : 0)
+      item.layers = registry.read(item.page, view, renderer.dpr, offset, transition?.name === 'slitDistort')
       signature.push(item.page.id, ...normalize(item.rect))
       for (const layer of item.layers) {
         nodes.push(layer.node)
@@ -111,10 +114,19 @@ function scene(canvas) {
   function drawPages(visible, normalize, view, transition, {seed,ink}) {
     gl.clearColor(0,0,0,0)
     targets.forEach((target, index) => {
+      const item = visible[index]
+      // A transparent second target stays clear until another page uses it.
+      if (!item && target.empty) return
+      // Reuse a stationary poster through all the aperture and RGB passes.
+      const still = item?.layers.length && item.layers.every(l => !l.style && !l.video)
+        ? item.layers.map(l => [l.key,...normalize(l.rect),l.top,l.bottom,l.opacity,...l.crop]).join('|')
+        : null
+      if (still && still === target.still) return
+      target.still = still
+      target.empty = !item
       renderer.bindFramebuffer(target)
       renderer.setViewport(target.width, target.height)
       gl.clear(gl.COLOR_BUFFER_BIT)
-      const item = visible[index]
       if (!item) return
       gl.enable(gl.BLEND)
       gl.enable(gl.SCISSOR_TEST)
@@ -137,7 +149,7 @@ function scene(canvas) {
           const tearing = outgoing?.name === 'slitDistort'
           const params = tearing ? transition.params : null
           gl.uniform2f(u.pixel,1/layer.rect.width,1/layer.rect.height)
-          gl.uniform3fv(u.ink,ink)
+          gl.uniform3fv(u.ink,ink[index])
           gl.uniform1f(u.seed,seed)
           gl.uniform1f(u.strength,grain.amount)
           gl.uniform3f(u.printEdge,overprint.edgePx,overprint.misregistrationPx,grain.size*factor)
@@ -145,7 +157,7 @@ function scene(canvas) {
           gl.uniform4f(u.band,bands.band,bands.height,bands.count,bands.pull*amount)
           gl.uniform4f(u.slit,tearing ? params.strength*Math.sin(Math.PI*transition.progress) : 0,
             slit.maxX*view.width/layer.rect.width,slit.maxY,params?.bands || 0)
-          gl.uniform3f(u.tear,slit.dilatePx,params?.tilt || 0,params?.softness || 0)
+          gl.uniform4f(u.tear,slit.dilatePx,params?.tilt || 0,params?.softness || 0,params?.smear || 0)
         }
         gl.uniform2fv(u.crop, layer.crop)
         pass.draw()

@@ -154,23 +154,23 @@
     "work": {
       "tones": {
         "ink": "#ff630c",
-        "paper": "#100f0e"
+        "paper": "#000000"
       },
       "open": true,
       "years": {
         "2025": true,
-        "2024": false,
-        "2023": false,
-        "2022": false,
-        "2021": false,
-        "2020": false,
-        "2019": false
+        "2024": true,
+        "2023": true,
+        "2022": true,
+        "2021": true,
+        "2020": true,
+        "2019": true
       }
     },
     "reel": {
       "tones": {
-        "ink": "#e3f4ff",
-        "paper": "#071019"
+        "ink": "#071019",
+        "paper": "#e3f4ff"
       },
       "open": true
     },
@@ -183,8 +183,8 @@
     },
     "contact": {
       "tones": {
-        "ink": "#dbff40",
-        "paper": "#080a04"
+        "ink": "#080a04",
+        "paper": "#dbff40"
       },
       "open": true
     }
@@ -221,20 +221,24 @@
       "power2.inOut",
       "sine.inOut",
       "power3.inOut"
-    ]
+    ],
+    "handoff": 0.62,
+    "paperEase": "sine.inOut"
   },
   "transitions": {
     "hero-work": {
       "name": "directionalLiquify",
       "params": {
-        "width": 0.25,
+        "width": 0.35,
         "strength": 0.048,
         "frequency": 5,
         "speed": 0.09,
-        "diffusion": 6,
+        "diffusion": 12,
         "grain": 0.035,
         "driftX": 0.3,
-        "funnel": 0.34
+        "funnel": 1,
+        "verticalBlur": 3.25,
+        "divide": 0.6
       },
       "length": {
         "desktop": 185,
@@ -248,7 +252,8 @@
         "bands": 5,
         "strength": 0.38,
         "tilt": 0.14,
-        "softness": 0.095
+        "softness": 0.35,
+        "smear": 18
       },
       "length": {
         "desktop": 185,
@@ -260,13 +265,13 @@
       "name": "defocusChromatic",
       "params": {
         "taps": 20,
-        "radius": 57,
-        "swirl": 0.07,
-        "travel": 0.12,
+        "radius": 39,
+        "swirl": 0.16,
+        "travel": 0.18,
         "motion": 0.25,
         "bloom": 0.035,
         "threshold": 0.58,
-        "diffusion": 0.85
+        "diffusion": 0.72
       },
       "length": {
         "desktop": 185,
@@ -316,7 +321,8 @@
     "rowGap": 4,
     "shudder": 0.01,
     "shudderIn": 0.15,
-    "shudderOut": 0.15
+    "shudderOut": 0.15,
+    "warp": 1.1
   },
   "textAnim": {
     "mode": "liquify",
@@ -326,7 +332,9 @@
     "pull": 0.12,
     "squash": 0.015,
     "parallax": 3,
-    "tracking": 0.012
+    "tracking": 0.012,
+    "roleWarp": 0.045,
+    "roleStagger": 0.085
   },
   "slit": {
     "maxX": 0.012,
@@ -334,7 +342,7 @@
     "dilatePx": 3
   },
   "chroma": {
-    "maxSplit": 0.045,
+    "maxSplit": 0.065,
     "zoom": 1.04,
     "incomingZoom": 1.015,
     "slitStrength": 0.05

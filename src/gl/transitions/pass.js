@@ -41,7 +41,12 @@ export function transitionPass(renderer, pass) {
     gl.uniform1f(u.uProgress,progress)
     gl.uniform1f(u.uTime,gsap.globalTimeline.time())
     gl.uniform2f(u.uSize,view.width,view.height)
-    if (u.mast) gl.uniform2f(u.mast,(mast.left+mast.width/2)/view.width,mast.bottom/view.height)
+    if (u.poles) {
+      gl.uniform1f(u.uHandoff,design.transition.handoff)
+      const [left,right] = mast
+      gl.uniform4f(u.poles,left.left/view.width,left.right/view.width,right.left/view.width,right.right/view.width)
+      gl.uniform2f(u.tips,left.bottom/view.height,right.bottom/view.height)
+    }
     if (blur) {
       const { zoom, incomingZoom, slitStrength } = design.chroma
       gl.uniform3f(u.chroma,zoom,incomingZoom,slitStrength)

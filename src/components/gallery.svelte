@@ -30,8 +30,7 @@
     function update() {
       if (!index?.offsetHeight || !edge.offsetWidth) return
       const height = stableViewportHeight()
-      const inner = page.firstElementChild.style
-      const top = index.getBoundingClientRect().top - (parseFloat(inner.translate.split(' ')[1]) || 0) - (parseFloat(inner.top) || 0)
+      const top = index.getBoundingClientRect().top
       const center = gsap.utils.clamp(0,index.offsetHeight,height/2-top)
       const active = headings.findLastIndex(el => el.offsetTop <= center)
       const crossing = active > 0 && center < headings[active].offsetTop + headings[active].offsetHeight/2
@@ -62,7 +61,7 @@
             </ImageSlot>
             <button class="project-meta" tabindex="-1" on:click={() => show(items,item.i)}>
               <span>{String(item.i+1).padStart(2,'0')}</span>
-              <span class="project-title">{item.title}</span>
+              <span class="project-title"><span data-caption>{item.title}</span></span>
               <span class="credit">{item.type || (item.vimeo ? 'Film' : 'Print')} / {item.role || (item.vimeo ? 'Cinematography' : 'Design')}</span>
             </button>
           </article>

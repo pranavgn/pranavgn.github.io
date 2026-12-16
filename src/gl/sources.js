@@ -45,7 +45,7 @@ uniform float opacity, isText, seed, strength;
 uniform vec2 crop, pixel;
 uniform vec3 printEdge, warp, ink;
 uniform vec4 band, slit;
-uniform vec3 tear;
+uniform vec4 tear;
 
 float alphaAt(vec2 p) {
   if (any(lessThan(p,vec2(0.0))) || any(greaterThan(p,vec2(1.0)))) return 0.0;
@@ -70,17 +70,27 @@ void main() {
     p.y += band.w*(1.0-smoothstep(0.0,band.y,distanceToBand));
   }
   float mask = 1.0;
+  vec2 smear = vec2(0.);
   float grain = hash(floor(gl_FragCoord.xy/printEdge.z)+seed);
   if (slit.x > 0.0) {
     mask = max(alphaAt(p),rangeAt(p,tear.x).y);
     float line = (p.y + tear.y*p.x)*slit.w;
     float side = hash(vec2(floor(line),slit.w))*2.0-1.0;
-    float tail = 1.0-smoothstep(0.0,tear.z,fract(line));
+    float tail = 1.0-smoothstep(0.0,tear.z,abs(fract(line+.5)-.5));
+    smear = pixel*vec2(side,1.)*tear.w*tail*slit.x;
     vec2 shift = vec2(side*(1.0+tail),side+tail*(grain-.5));
     p += clamp(shift,-1.0,1.0)*slit.yz*slit.x;
     mask = mix(1.0,mask,slit.x);
   }
   float a = alphaAt(p);
+  if (smear.y > 0.) {
+    float sum = a;
+    for(int i=1;i<=6;i++){
+      vec2 d = smear*float(i)/6.;
+      sum += alphaAt(p+d)+alphaAt(p-d);
+    }
+    a = sum/13.;
+  }
   vec2 limits = rangeAt(p,printEdge.x);
   float edge = max(a,limits.y)-min(a,limits.x);
   float shifted = alphaAt(p+vec2(pixel.x*printEdge.y,0.0));
@@ -116,7 +126,8 @@ void main() {
     vec2 ratio = vec2(1.0,1.0/aspect);
     vec2 v = (p-.5)*ratio;
     vec2 radial = v*split/(ratio*sqrt(dot(v,v)+split));
-    vec3 rgb = vec3(texture2D(currentPage,p+radial).r,sampleColor.r,texture2D(currentPage,p-radial).r);
+    vec4 red = texture2D(currentPage,p+radial), blue = texture2D(currentPage,p-radial);
+    vec3 rgb = vec3(red.r+bg.r*(1.-red.a),coverage.g,blue.b+bg.b*(1.-blue.a));
     coverage = mix(coverage,rgb,aberration);
   }
   gl_FragColor = vec4(coverage,1.0);
@@ -124,7 +135,7 @@ void main() {
 
 const common = noise + `
 uniform sampler2D uFrom, uTo;
-uniform float uProgress, uTime;
+uniform float uProgress, uTime, uHandoff;
 uniform vec2 uSize;
 const float TAU = 6.28318530718;
 float envelope;
@@ -141,8 +152,8 @@ uniform vec2 axis;
 void main() {
   vec4 sum = vec4(0.);
   float total = 0.;
-  for (int i=-8; i<=8; ++i) {
-    float x = float(i)/8.;
+  for (int i=-4; i<=4; ++i) {
+    float x = float(i)/4.;
     float weight = exp(-3.*x*x);
     sum += weight*texture2D(source,uv+axis*x);
     total += weight;

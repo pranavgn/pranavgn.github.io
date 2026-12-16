@@ -97,7 +97,16 @@ export function setupScroll() {
     const cleanup = !staticMode && smooth(gesture.wheel)
     let velocity = 0, y = window.scrollY, frame = -1, shown
     let previous = '', lastLayout = '', lastMotion = ''
-    const squash = gsap.quickSetter('.roles .stretch, .mail', 'scaleY')
+    const squash = gsap.quickSetter('.mail', 'scaleY')
+    const roles = Array.from(document.querySelectorAll('.roles .stretch'), node => gsap.quickSetter(node,'scaleY'))
+    const visibleArt = new Set()
+    const observer = new IntersectionObserver(entries => {
+      for (const {target,isIntersecting} of entries) {
+        if (isIntersecting) visibleArt.add(target)
+        else { visibleArt.delete(target); target.style.transform = '' }
+      }
+    })
+    document.querySelectorAll('.projects .slot').forEach(el=>observer.observe(el))
     const shift = gsap.quickSetter('.reel > .slot, .bio .slot', 'y', 'px')
     const tracking = gsap.quickSetter('.heading:not(.year), .mast nav', 'letterSpacing')
     const navScale = gsap.quickSetter(nav, 'scaleY')
@@ -139,31 +148,32 @@ export function setupScroll() {
       const current = pages[i], next = pages[i+1]
       const a = design.pages[current.id].tones
       const b = next ? design.pages[next.id].tones : a
-      const layoutKey = [flow,window.scrollY,tier,a.ink,a.paper,b.ink,b.paper,design.nav.transitionAmount].join()
+      const effect = tier === 'a' ? zonesConfig[i]?.name : 'rise'
+      const {handoff,paperEase} = design.transition
+      const layoutKey = [flow,amount && window.scrollY,tier,effect,handoff,paperEase,a.ink,a.paper,b.ink,b.paper,design.nav.transitionAmount].join()
       if (lastLayout !== layoutKey) {
         lastLayout = layoutKey
         const incomingTop = amount ? next.getBoundingClientRect().top : 0
-        const front = (1-amount)*stableViewportHeight()
-        const effect = tier === 'a' ? zonesConfig[i]?.name : 'rise'
-        const push = effect === 'directionalLiquify'
+        const chromatic = effect === 'defocusChromatic'
+        const melt = effect === 'directionalLiquify'
+        const reveal = value => gsap.parseEase('sine.inOut')(Math.min(1,value/handoff))
         pages.forEach((el,j) => {
           const inner = el.firstElementChild
           const incoming = amount && j === i+1
           const outgoing = amount && j === i
           const active = j === Math.round(flow)
           if (el.inert === active) el.inert = !active
-          const visible = active || incoming || outgoing
-          el.style.visibility = visible ? 'visible' : 'hidden'
-          // Both GL and DOM sample the same aligned boxes. Apply the reveal
-          // to the DOM only, the shader moves its own uncut page textures.
-          const offset = incoming ? -incomingTop : 0
-          inner.style.top = offset+'px'
-          inner.style.clipPath = outgoing && !push ? 'inset(0 0 '+amount*stableViewportHeight()+'px)' : ''
-          inner.style.translate = incoming ? '0 '+front+'px' :
-            outgoing && push ? '0 '+(front-stableViewportHeight())+'px' : ''
+          el.style.visibility = active || incoming || outgoing ? 'visible' : 'hidden'
+          // Align both pages in place. Only their individual elements compress.
+          inner.style.top = (incoming ? -incomingTop : 0)+'px'
+          const phase = incoming ? 1-amount : outgoing ? amount : 0
+          const scale = 1-reveal(phase)
+          inner.style.setProperty('--details',scale)
+          inner.style.setProperty('--art',melt && incoming ? reveal(amount*handoff) : scale)
+          inner.style.setProperty('--display',chromatic || (melt && outgoing) ? 1 : scale)
         })
-        const ink = gsap.utils.interpolate(a.ink,b.ink,amount)
-        const paper = gsap.utils.interpolate(a.paper,b.paper,amount)
+        const ink = amount < .5 ? a.ink : b.ink
+        const paper = gsap.utils.interpolate(a.paper,b.paper,gsap.parseEase(paperEase)(amount))
         root.style.setProperty('--fg',ink)
         root.style.setProperty('--bg',paper)
       }
@@ -186,12 +196,19 @@ export function setupScroll() {
       const speed = staticMode ? 0 : velocity/settings.maxVelocity
       const pulse = staticMode ? 0 : Math.sin(Math.PI*amount)
       const { squash: scale, tracking: spacing, parallax } = design.textAnim
-      const effect = zonesConfig[i]?.name
+      const rolePhase = flow > 2 && flow < 4 ? 1-Math.abs(flow-3) : 1
       const intensity = pulse*design.nav.transitionAmount
-      const motion = [speed,pulse,scale,spacing,parallax,intensity,effect].join()
+      const motion = [speed,pulse,scale,spacing,parallax,intensity,effect,rolePhase,design.textAnim.roleStagger].join()
       if (lastMotion !== motion) {
         const energy = Math.max(Math.abs(speed),pulse)
         squash(1-scale*energy)
+        roles.forEach((set,index) => {
+          const delay = index*design.textAnim.roleStagger
+          const t = gsap.utils.clamp(0,1,(rolePhase-delay)/(1-delay))
+          set((1-scale*energy)*gsap.parseEase('sine.inOut')(t))
+        })
+        const warp = speed*design.work.warp
+        for (const el of visibleArt) el.style.transform = warp ? 'skewY('+warp+'deg)' : ''
         shift(-speed*parallax)
         tracking('calc(var(--tracking) + '+spacing*energy+'em)')
         navScale(1-intensity)
@@ -224,6 +241,7 @@ export function setupScroll() {
     lenis?.resize()
     gsap.ticker.add(publish)
     return () => {
+      observer.disconnect()
       gesture.destroy()
       gsap.ticker.remove(publish)
       if (cleanup) cleanup()

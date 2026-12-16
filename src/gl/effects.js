@@ -40,7 +40,7 @@ export function effects(gl, pages) {
       for (const layer of item.layers) {
         const { node, rect } = layer
         layer.stretch = 0
-        if (!full || !layer.style || item.page.id === 'hero') continue
+        if (!full || !layer.style || !node.dataset.gl || item.page.id === 'hero') continue
         const heading = node.closest('.heading')
         if (heading?.classList.contains('year')) {
           layer.stretch = heading.pulse || 0
@@ -48,6 +48,9 @@ export function effects(gl, pages) {
         }
         if (!heading) {
           layer.stretch = speed/design.scroll.maxVelocity * stretch.max
+          if (node.parentElement.classList.contains('roles')) {
+            layer.stretch += design.textAnim.roleWarp*Math.sin(Math.PI*layer.rect.height/node.clientHeight)
+          }
           continue
         }
         const scale = rect.height / node.clientHeight
@@ -63,7 +66,8 @@ export function effects(gl, pages) {
     const index = Math.floor(flow)
     const first = fields[preview?.from ?? index]
     const next = fields[preview?.to ?? index+1] || first
-    const mix = (a,b) => a + (b-a)*(preview?.progress ?? flow-index)
+    const progress = preview?.progress ?? flow-index
+    const paperMix = gsap.parseEase(design.transition.paperEase)(progress)
     const moving = full && (Math.abs(state.velocity) > design.overprint.animateThreshold ||
       document.querySelector('[data-moving]') || transition && transition.progress !== priorProgress)
     priorProgress = transition?.progress
@@ -72,10 +76,10 @@ export function effects(gl, pages) {
     const position = window.scrollY
     const color = key => {
       const end = rgb(next[key])
-      return rgb(first[key]).map((v,i) => mix(v,end[i]))
+      return rgb(first[key]).map((v,i) => v+(end[i]-v)*(key==='paper' ? paperMix : progress))
     }
     return {
-      ink: color('ink'), seed, flow, active: speed !== 0 || impulse !== 0 || l.base > 0 && full,
+      ink: visible.map(({page}) => rgb(design.pages[page.id]?.tones.ink || first.ink)), seed, flow, active: speed !== 0 || impulse !== 0 || l.base > 0 && full,
       apply(u, view) {
         gl.uniform3fv(u.paper,color('paper'))
         const span = Math.max(docHeight,design.gradients.minSpan*view.height)

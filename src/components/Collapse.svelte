@@ -9,7 +9,7 @@
   export let title
   export let year = false
   export let empty = false
-  const key = 'open:' + id
+  const key = (year ? 'grid-open:' : 'open:') + id
   const path = year ? 'work' : id
   const preferred = pages => year ? pages.work.years[id.slice(5)] : pages[path].open
   let open = preferred(design.pages)

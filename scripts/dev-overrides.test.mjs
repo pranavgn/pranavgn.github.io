@@ -20,11 +20,11 @@ test('flat overrides inherit and omit unchanged defaults',()=>{
 
 test('swapping and resetting global effects preserves scoped uniforms',()=>{
   const root = 'transitions.hero-work.'
-  const mobile = edit({},'mobile',root+'params.width',0.35)
+  const mobile = edit({},'mobile',root+'params.width',0.37)
   const changed = edit(mobile,'',root+'name','slitDistort')
   const values = resolve(changed)
   assert.equal(values.transitions['hero-work'].params.width,undefined)
-  assert.equal(resolve(changed,'mobile').transitions['hero-work'].params.width,0.35)
+  assert.equal(resolve(changed,'mobile').transitions['hero-work'].params.width,0.37)
   const reset = resetFields(changed,'','hero-work',values)
   assert.deepEqual(validate(file(reset)).overrides,mobile)
 })
@@ -49,6 +49,13 @@ test('revision controls survive export and breakpoint-specific edits', () => {
   const overrides = {
     'scroll.zoneEase': [0.5, 0, 0.1, 1],
     'zones.reelHold': 300,
+    'transitions.hero-work.params.verticalBlur': 4,
+    'transitions.hero-work.params.divide': 0.55,
+    'transitions.work-reel.params.smear': 26,
+    'textAnim.roleWarp': 0.06,
+    'textAnim.roleStagger': 0.1,
+    'transition.handoff': 0.6,
+    'work.warp': 1.4,
     'scroll.magnetism': 0.04,
     'nav.transitionAmount': 0.1,
     'textAnim.mode': 'partialStretch',

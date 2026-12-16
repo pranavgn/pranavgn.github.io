@@ -9,12 +9,13 @@ function raster(node, width, height, style) {
   // Use the same ink bounds and baseline as StretchText, independent of line height.
   ctx.font = style.fontWeight + ' ' + style.fontSize + ' ' + style.fontFamily
   if (style.letterSpacing !== 'normal') ctx.letterSpacing = style.letterSpacing
-  const text = node.textContent
+  const caption = node.hasAttribute('data-caption')
+  const text = caption ? node.textContent.toUpperCase() : node.textContent
   const { actualBoundingBoxLeft: left, actualBoundingBoxRight: right,
     actualBoundingBoxAscent: ascent, actualBoundingBoxDescent: descent } = ctx.measureText(text)
-  ctx.scale(width / (left + right), height / (ascent + descent))
-  ctx.fillStyle = style.color
-  ctx.fillText(text, left, ascent)
+  ctx.scale(width / (left + right), height / (caption ? parseFloat(style.fontSize) : ascent + descent))
+  ctx.fillStyle = '#fff'
+  ctx.fillText(text, left, caption ? (parseFloat(style.fontSize)+ascent-descent)/2 : ascent)
   return canvas
 }
 
@@ -25,10 +26,10 @@ export function elements(gl) {
   const fontChanged = () => fonts++
   document.fonts.addEventListener('loadingdone', fontChanged)
 
-  function read(page, viewport, dpr, offset) {
+  function read(page, viewport, dpr, offset, slit) {
     const layers = []
     const folds = new Map()
-    for (const node of page.querySelectorAll('[data-gl]')) {
+    for (const node of page.querySelectorAll(slit ? '[data-gl],[data-caption]' : '[data-gl]')) {
       if (node.closest('[hidden]')) continue
       const rect = node.getBoundingClientRect()
       rect.y += offset
@@ -44,7 +45,9 @@ export function elements(gl) {
       }
       if (rect.top >= bottom || rect.bottom <= top) continue
       const kind = node.dataset.gl
-      const text = kind === 'text'
+      // Preserve native wrapping and interaction outside the short slit pass.
+      if (!kind && node.getClientRects().length !== 1) continue
+      const text = !kind || kind === 'text'
       const video = kind === 'video'
       if (video && (!node.classList.contains('running') || node.readyState < 2)) continue
       if (!video && !text && (!node.complete || !node.naturalWidth)) continue
@@ -54,14 +57,14 @@ export function elements(gl) {
       if (!opacity) continue
       const loop = node.closest('.loop')
       const style = text && getComputedStyle(node.firstElementChild || node)
-      const width = Math.min(max, Math.max(1, Math.round(node.clientWidth * dpr)))
-      const height = Math.min(max, Math.max(1, Math.round(node.clientHeight * dpr)))
+      const width = Math.min(max, Math.max(1, Math.round((node.clientWidth || rect.width) * dpr)))
+      const height = Math.min(max, Math.max(1, Math.round((node.clientHeight || node.offsetHeight) * dpr)))
       const key = text ? [width,height,fonts,node.textContent,style.fontWeight,style.fontFamily,
-        style.fontSize,style.color,style.letterSpacing].join() : node.currentSrc
+        style.fontSize,style.letterSpacing].join() : node.currentSrc
       const aspect = (video ? node.videoWidth / node.videoHeight : node.naturalWidth / node.naturalHeight)
       const ratio = rect.width / rect.height / aspect
       const crop = loop ? [Math.min(1, ratio), Math.min(1, 1/ratio)] : [1,1]
-      if (fading && !loop) {
+      if (fading && !loop && page.id !== 'reel') {
         const w = Math.min(rect.width, rect.height * aspect)
         const h = Math.min(rect.height, rect.width / aspect)
         rect.x += (rect.width-w)/2

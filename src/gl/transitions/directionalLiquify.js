@@ -6,34 +6,46 @@ export const schema = {
   width: { type: 'number', min: 0.01, max: 1, step: 0.01 },
   strength: { type: 'number', min: 0, max: 0.5, step: 0.005 },
   frequency: { type: 'number', min: 1, max: 16, step: 0.1 },
+  verticalBlur: {type:'number', min:1, max:6, step:.05},
+  divide: {type:'number', min:.1, max:.9, step:.01},
   diffusion: { type:'number', min:0, max:24, step:.5 },
   grain: { type:'number', min:0, max:.15, step:.005 },
   driftX: { type:'number', min:0, max:1, step:.01 },
-  funnel: { type:'number', min:0, max:.8, step:.01 },
+  funnel: { type:'number', min:0, max:1, step:.01 },
   speed: { type: 'number', min: 0, max: 2, step: 0.01 }
 }
 export const fragment = `
-uniform vec2 mast;
+uniform vec4 poles;
+uniform vec2 tips;
 vec4 transition(vec2 p) {
-  if (p.y < uProgress) return samplePage(uTo,p+vec2(0.,1.-uProgress));
-  // Compress successive rows into the strip underneath the home link.
-  float depth = max(0.,1.-p.y-mast.y);
-  float reach = min(width,min(uProgress,1.-uProgress));
-  float tip = 1.-smoothstep(0.,max(.0001,reach),depth);
-  vec2 q = p-vec2(0.,uProgress);
-  if (tip <= 0.) return samplePage(uFrom,q);
-  float melt = tip*smoothstep(0.,width,uProgress);
-  q.y += tip*min(uProgress,width);
-  q.x = mast.x+(q.x-mast.x)/(1.-funnel*melt);
-  vec2 flow = curl(vec2(q.x,depth)*frequency+uProgress*speed*frequency);
+  vec4 incoming = texture2D(uTo,p);
+  float t = min(1.,uProgress/uHandoff);
+  if (t >= 1.) return incoming;
+  bool left = p.x < divide;
+  vec2 src = left ? vec2(0.,divide) : vec2(divide,1.);
+  vec2 dst = left ? poles.xy : poles.zw;
+  float top = left ? tips.x : tips.y;
+  float y = 1.-p.y-top;
+  if (y < 0.) return incoming;
+  float reach = max(.0001,min(width,1.-t));
+  float tip = 1.-smoothstep(0.,reach,y);
+  float melt = tip*smoothstep(0.,width,t);
+  // Each half of the name converges to the measured bounds of its link.
+  vec2 edges = mix(src,dst,melt*funnel);
+  float x = (p.x-edges.x)/(edges.y-edges.x);
+  if (x<0. || x>1.) return incoming;
+  vec2 q = vec2(mix(src.x,src.y,x),p.y-t);
+  if (melt<=0.) return incoming+samplePage(uFrom,q)*(1.-incoming.a);
+  q.y += tip*min(t,width)*(1.-t);
+  vec2 flow = curl(vec2(q.x,y)*frequency+t*speed*frequency);
   q += flow*vec2(driftX,1.)*melt*strength;
-  float dust = hash(floor(gl_FragCoord.xy)+floor(uProgress*uSize.y))-.5;
-  vec2 radius = diffusion*melt/uSize;
+  float dust = hash(floor(gl_FragCoord.xy)+floor(t*uSize.y))-.5;
+  vec2 radius = diffusion*melt*vec2(1.,verticalBlur)/uSize;
   vec4 color = samplePage(uFrom,q);
   for(int i=0;i<12;i++){
     float a = float(i)*2.39996323+dust;
     color += samplePage(uFrom,q+radius*vec2(cos(a),sin(a))*sqrt((float(i)+.5)/12.));
   }
-  color /= 13.;
-  return color*(1.+grain*dust*melt);
+  color *= (1.+grain*dust*melt)/13.;
+  return incoming+color*(1.-incoming.a);
 }`
