@@ -1,7 +1,7 @@
 import Lenis from 'lenis'
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
-import { config, design } from '../config'
+import { design } from '../config'
 
 export let lenis
 let locked = false
@@ -9,11 +9,6 @@ let locked = false
 export function smooth(guard) {
   const { lerp, wheelMultiplier, smoothTouch } = design.scroll
   const instance = lenis = new Lenis({ lerp, wheelMultiplier, syncTouch: smoothTouch, autoResize: false, virtualScroll: guard })
-  const unsubscribe = config.subscribe(({ scroll }) => {
-    instance.options.lerp = scroll.lerp
-    instance.options.syncTouch = scroll.smoothTouch
-    instance.virtualScroll.options.wheelMultiplier = scroll.wheelMultiplier
-  })
   if (locked) instance.stop()
   instance.on('scroll', ScrollTrigger.update)
   const frame = seconds => instance.raf(seconds * 1000)
@@ -21,7 +16,6 @@ export function smooth(guard) {
   gsap.ticker.lagSmoothing(0)
   return () => {
     gsap.ticker.remove(frame)
-    unsubscribe()
     instance.destroy()
     lenis = undefined
   }

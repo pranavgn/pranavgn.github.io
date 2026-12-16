@@ -1,16 +1,11 @@
 // Share one observer across slots. Percentage margins are relative to width,
 // so derive the vertical margin from the viewport in pixels instead.
-import { config, design } from '../config'
+import { design } from '../config'
 import { stableViewportHeight } from './viewport'
 import { scroll } from './scroll'
 
 const callbacks = new Map()
-let observedHeight, observer, skipping = false, margin
-config.subscribe(({loading}) => {
-  if (margin === loading.preload) return
-  margin = loading.preload
-  if (callbacks.size) observe()
-})
+let observedHeight, observer, skipping = false
 
 // Resume with fresh intersections, never the set crossed during a flick.
 scroll.subscribe(({ fast, velocity }) => {
@@ -29,7 +24,7 @@ function observe() {
   observer = new IntersectionObserver(entries => {
     if (skipping) return
     for (const entry of entries) callbacks.get(entry.target)?.(entry.isIntersecting)
-  }, { rootMargin: observedHeight*margin + 'px 0px' })
+  }, { rootMargin: observedHeight*design.loading.preload + 'px 0px' })
   callbacks.forEach((_, node) => observer.observe(node))
 }
 

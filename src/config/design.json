@@ -78,6 +78,8 @@
       0.72
     ],
     "idleMs": 160,
+    "workKeyStep": 0.55,
+    "pageKeySeconds": 0.8,
     "edgePx": 3,
     "magnetism": 0.016,
     "minTransitionSeconds": 0.45,

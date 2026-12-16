@@ -8,6 +8,7 @@ import { design } from '../config'
 import { smooth, lenis } from './smooth'
 
 export const zonesConfig = Object.values(design.transitions).filter(t => t.length)
+export const currentSection = writable("hero")
 export const route = { active:false }
 export const wipe = { progress: 0 }
 export const reduced = '(prefers-reduced-motion: reduce)'
@@ -135,6 +136,7 @@ export function setupScroll() {
     const shift = gsap.quickSetter('.social a', 'y', 'px')
     const bio = gsap.quickSetter('.bio > p','x','vw')
     const credits = gsap.quickSetter('.bio > div:last-child','x','vw')
+    const links = [...nav.querySelectorAll('a')]
     const tracking = gsap.quickSetter('.mast nav', 'letterSpacing')
     const navScale = gsap.quickSetter(nav, 'scaleY')
     const navZoom = gsap.quickSetter(nav, 'scaleX')
@@ -229,6 +231,13 @@ export function setupScroll() {
         const front = gsap.parseEase(paperEase)(paper)*(1+sweep)
         const header = front < 1 ? current : next
         root.dataset.section = header.id
+        const midpoint = melt ? handoff : .5
+        currentSection.set(pages[amount < midpoint ? i : jNext].id)
+        const underline = gsap.parseEase('sine.inOut')(amount)
+        links.forEach((link,j) => {
+          const value = j === i ? 1-underline : j === jNext ? underline : 0
+          link.style.setProperty('--active',value)
+        })
         const palette = design.pages[header.id]
         root.style.setProperty('--nav-ink',palette.poster?.warm || palette.tones.ink)
         root.style.setProperty('--fg',front < 1 ? a.ink : b.ink)

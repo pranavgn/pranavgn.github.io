@@ -14,7 +14,7 @@ Use the page palette for type and backgrounds. Work and the viewer retain full c
 2. Work starts with the Operation Ganga poster and camera credit. Empty years stay hidden. The first populated year gets the featured layout. Each year stays behind its artwork and moves away with its last row. Populated years start open. Closing a year opens the compact index. Turn off `work.overview` for individual folds. The index shifts emphasis across four years as you scroll. The desktop sidebar rolls between years at screen centre. The outlined year above the artwork uses the original button and glyphs.
 3. Work liquifies upward as Reel arrives. Adjust the palette, dot size, softness, blur, registration and grain in `src/config/design.json` under `pages.reel`. The chromatic transition starts three quarters through the background sweep.
 4. About fits the role stack, bio and credits on one screen. Upward liquify leads into Contact.
-5. Contact keeps MAIL and the bottom credit. Replace the temporary social platform homepages in `src/data/site.json` with Pranav’s profile links.
+5. Contact keeps MAIL and the bottom credit. Social and reel links live in `src/data/site.json` with Pranav’s profile links.
 
 ScrollTrigger owns pins and scrub. Refresh in document order so every page includes the pin spacing above it. Lenis runs from the GSAP ticker with native touch momentum by default. The build samples the configured CustomEase curve.
 

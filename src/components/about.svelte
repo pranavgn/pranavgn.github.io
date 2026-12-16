@@ -15,7 +15,7 @@
   <div>
     <h3>Selected credits</h3>
     <ul>{#each about.credits as credit}<li>{credit}</li>{/each}</ul>
-    <a target="_blank" rel="noopener" aria-label="Open CV (PDF)" href={about.cv === 'TODO' ? undefined : asset(about.cv)}>CV ↗</a>
+    <a class="cv" target="_blank" rel="noopener" aria-label="Open CV (PDF)" href={asset(about.cv)}>CV ↗</a>
   </div>
 </div>
 </div>

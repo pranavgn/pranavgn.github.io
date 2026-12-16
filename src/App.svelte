@@ -14,7 +14,7 @@
     if (matchMedia(mobile).matches) menu = true
   }
   let Viewer
-  import { setupScroll, refresh, cut, mobile } from './lib/scroll'
+  import { setupScroll, refresh, cut, mobile, currentSection } from './lib/scroll'
   import { installDesign } from './config'
 
   const pages = ['hero', 'work', 'reel', 'about', 'contact']
@@ -52,9 +52,9 @@
 
 <div class="scroll-line" aria-hidden="true"></div>
 <header class="mast">
-  <a class="home" href="#hero" aria-label="Pranav Nair, home" on:click|preventDefault={() => cut('hero')}>Pranav Nair</a>
+  <a class="home" aria-current={$currentSection === "hero" ? "location" : undefined} href="#hero" aria-label="Pranav Nair, home" on:click|preventDefault={() => cut('hero')}>Pranav Nair</a>
   <nav>
-    {#each links as id}<a href={'#'+id} on:click|preventDefault={() => cut(id)}>{id}</a>{/each}
+    {#each links as id}<a aria-current={$currentSection === id ? 'location' : undefined} href={'#'+id} on:click|preventDefault={() => cut(id)}>{id}</a>{/each}
   </nav>
 </header>
 <button class="hamburger" aria-label="Menu" aria-expanded={menu} aria-haspopup="dialog" on:click={openMenu}>

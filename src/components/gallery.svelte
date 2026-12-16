@@ -2,7 +2,7 @@
   import { onMount, flushSync } from 'svelte'
   import { gsap } from 'gsap'
   import { ScrollTrigger } from 'gsap/ScrollTrigger'
-  import { config, design } from '../config'
+  import { design } from '../config'
   import { mobile, reduced, route, reflowWork } from '../lib/scroll'
   import { stableViewportHeight } from '../lib/viewport'
   import { items, first } from '../data/media'
@@ -12,19 +12,10 @@
   export let show
   const years = [...new Set(items.map(item => item.year))]
   const groups = years.map(year => items.filter(item => item.year === year))
-  const key = 'work-index-v2'
-  let defaults = {...design.pages.work.years}
-  let open = {...defaults}
-  try { Object.assign(open,JSON.parse(sessionStorage.getItem(key))) } catch {}
+  let open = Object.fromEntries(years.map(year => [year, true]))
   let redraw
   let edge, index, pinned, control
-  $: overview = !years.some((year,i) => groups[i].length && open[year])
-  $: if (index) sync($config.pages.work.years)
-  function sync(next) {
-    for (const year of years) if (next[year] !== defaults[year]) {
-      defaults[year] = open[year] = next[year]
-    }
-  }
+  $: overview = !years.some(year => open[year])
   function toggle(year) {
     const closing = open[year]
     const button = index.querySelector('.year[aria-controls=year-'+year+'-body]')
@@ -32,7 +23,6 @@
       if (closing && design.work.overview) for (const id of years) open[id] = false
       open[year] = !closing
     })
-    try { sessionStorage.setItem(key,JSON.stringify(open)) } catch {}
     reflowWork(overview ? null : button)
     redraw?.()
     button.focus({preventScroll:true})

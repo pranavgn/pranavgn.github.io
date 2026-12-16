@@ -135,3 +135,32 @@ test('a wheel burst beyond either endpoint skips intermediate pins without locki
     assert.equal(window.scrollY,deltaY>0 ? lenis.limit : 0)
   }
 })
+
+test('paging visits each pin and takes smaller steps through open Work', t => {
+  globalThis.window = new EventTarget()
+  window.scrollY = 0
+  const guard = gestures([{end:1600},{start:2300,end:4000},{end:6200},{end:8300}], () => 0)
+  lenis.scrollTo = (y, options) => {
+    window.scrollY = y
+    options.onComplete()
+  }
+  t.after(() => { guard.destroy(); delete globalThis.window; delete lenis.scrollTo })
+  function press(key, shiftKey = false) {
+    const event = Object.assign(new Event('keydown',{cancelable:true}),{key,shiftKey})
+    window.dispatchEvent(event)
+    assert.equal(event.defaultPrevented,true)
+    return window.scrollY
+  }
+  assert.equal(press(' '),1600)
+  const partial = press('PageDown')
+  assert.ok(partial>1600 && partial<2300)
+  assert.equal(press('PageDown'),2300)
+  assert.equal(press(' '),4000)
+  assert.equal(press('PageDown'),6200)
+  assert.equal(press('PageDown'),8300)
+  assert.equal(press('PageDown'),8300)
+  assert.equal(press(' ',true),6200)
+  assert.equal(press('PageUp'),4000)
+  assert.equal(press('PageUp'),2300)
+  assert.equal(press('PageUp'),3900-partial)
+})
