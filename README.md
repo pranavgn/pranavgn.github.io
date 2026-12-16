@@ -28,6 +28,16 @@ npm run build
 npm run preview
 ```
 
+To check for dropped photos in the 2019 transition, run the browser regression after building. It requires Playwright and Chromium. These commands use an isolated Playwright install and an existing Chrome installation.
+
+```sh
+tools_dir=$(mktemp -d)
+npm install --prefix "$tools_dir" playwright
+NODE_PATH="$tools_dir/node_modules" CHROME_CHANNEL=chrome node scripts/check-gallery.mjs
+```
+
+The test marks each of the eight photos in the final desktop viewport with a different colour inside the test browser. It counts visible pixels from each photo while scrolling in both directions.
+
 Check these interactions on the production preview.
 
 - Hover and press an open and a closed year. Check the blue hover and cyan press through the toggle.

@@ -38,7 +38,7 @@ vec4 transition(vec2 p) {
   float reach = single ? width : max(.0001,min(width,1.-t));
   float tip = 1.-smoothstep(0.,reach,y);
   if (single) tip = mix(tip,1.,t*t);
-  float melt = tip*smoothstep(0.,min(width,uHandoff*.5),t);
+  float melt = tip*smoothstep(0.,single ? 1. : min(width,uHandoff*.5),t);
   // The Hero splits into two link targets. Work has one continuous span.
   vec2 edges = mix(src,dst,melt*funnel);
   float x = (p.x-edges.x)/(edges.y-edges.x);
@@ -47,9 +47,18 @@ vec4 transition(vec2 p) {
   if (melt<=0.) return incoming+samplePage(uFrom,q)*contact*(1.-incoming.a);
   if (!single) q.y += funnel*tip*min(t,width)*(1.-t);
   vec2 flow = curl(vec2(q.x,y)*frequency+t*speed*frequency);
-  q += flow*vec2(driftX,1.)*melt*strength;
+  vec2 displacement = flow*vec2(driftX,1.)*melt*strength;
   float dust = hash(floor(gl_FragCoord.xy)+floor(t*uSize.y))-.5;
   vec2 radius = diffusion*melt*vec2(1.,verticalBlur)/uSize;
+  if (single) {
+    // A partial row may have just a few source pixels at the viewport edge.
+    // Budget the edge distance between the warp and the blur so all taps
+    // stay inside the captured artwork, even on short desktop windows.
+    vec2 limit = min(q,1.-q)*.5;
+    displacement = clamp(displacement,-limit,limit);
+    radius = min(radius,limit);
+  }
+  q += displacement;
   vec4 color = samplePage(uFrom,q);
   for(int i=0;i<12;i++){
     if (float(i)>=samples) break;

@@ -53,7 +53,6 @@ function scene(canvas) {
   }
 
   function render() {
-    registry.warm()
     const modal = document.querySelector('dialog[open]')
     const view = renderer
     if (!view.width || !view.height) return
@@ -72,10 +71,11 @@ function scene(canvas) {
     for (const item of visible) {
       const spent = item === visible[0] && transition?.name === 'directionalLiquify' &&
         transition.progress >= transition.handoff
-      item.layers = (turbo && item.page.id !== 'reel') || spent ? [] : registry.read(item.page, view, renderer.dpr, capture && item === visible[0])
+      item.layers = (turbo && item.page.id !== 'reel') || spent ? [] : registry.read(item.page, view, renderer.dpr, capture && item === visible[0], targets[0].width / view.width)
       signature.push(item.page.id)
       for (const layer of item.layers) {
         nodes.push(layer.node)
+        if (layer.images) for (const image of layer.images) nodes.push(image.node)
         signature.push(layer.key, ...normalize(layer.rect), layer.top, layer.bottom, layer.opacity)
         animated ||= layer.video
       }

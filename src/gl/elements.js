@@ -1,6 +1,5 @@
-import { texture2D } from './textures'
-import { design } from '../config'
 import { near } from '../lib/near'
+import { texture2D } from './textures'
 
 function raster(node, width, height, style) {
   const canvas = document.createElement('canvas')
@@ -22,65 +21,66 @@ function raster(node, width, height, style) {
 
 export function elements(gl) {
   const cache = new Map()
-  // Uploading a decoded AVIF directly can still synchronously decode it
-  // again on the render thread. Prepare only the neighbouring rows.
-  const nearby = new Map()
-  function evict(node) {
-    const entry = cache.get(node)
-    if (!entry) return
-    gl.deleteTexture(entry.texture.texture)
-    cache.delete(node)
-  }
-  const stops = new Map()
-  const pending = new Set()
-  function release(img,entry) {
-    pending.delete(img)
-    entry.bitmap?.close()
-    nearby.delete(img)
-  }
+  // Decode the final drawer off the render path. A missing or stale bitmap
+  // always falls back to its native image, never to an empty texture.
+  const decoded = new Map()
+  const observed = new Map()
+  const selector = '.fold:last-child .projects picture img'
   function observe(img) {
-    // Only the final fold can reach the scroll transition. A direct
-    // navigation cut captures other visible images on demand.
-    if (!img.matches?.('.fold:last-child .projects picture img')) return
-    stops.get(img)?.()
-    stops.set(img,near(img,visible=>{
-      const prior = nearby.get(img)
-      if (prior) {
-        clearTimeout(prior.release)
-        if (!visible) {
-          // Keep the decoded row warm across wheel reversals and pin changes.
-          prior.release = setTimeout(() => {
-            release(img,prior)
-            if (!img.hasAttribute('data-gl-ready')) evict(img)
-          }, design.loading.retainMs)
-          return
-        }
-        if (prior.src === img.currentSrc) return
-        release(img,prior)
-      } else if (!visible) return
+    if (!window.createImageBitmap || !img.matches?.(selector)) return
+    observed.get(img)?.()
+    observed.set(img,near(img,visible => {
+      const old = decoded.get(img)
+      if (visible && old?.src === img.currentSrc) return
+      old?.bitmap?.close()
+      decoded.delete(img)
+      if (!visible) return
       const entry = {src:img.currentSrc}
-      nearby.set(img,entry)
-      if (!window.createImageBitmap) return
-      createImageBitmap(img).then(bitmap=>{
-        if (nearby.get(img)!==entry) return bitmap.close()
-        entry.bitmap = bitmap
-        if (cache.get(img)?.key !== entry.src) pending.add(img)
+      decoded.set(img,entry)
+      createImageBitmap(img).then(bitmap => {
+        if (decoded.get(img) === entry) entry.bitmap = bitmap
+        else bitmap.close()
       }).catch(()=>{})
     }))
   }
-  const loaded = event=>observe(event.target)
-  document.querySelectorAll('.projects picture.ready img').forEach(observe)
+  const loaded = event => observe(event.target)
+  document.querySelectorAll(selector).forEach(observe)
   document.addEventListener('load',loaded,true)
+
+  let presented = new Set()
+  const sheet = document.createElement('canvas')
+  // One texture for the visible artwork, independent of the lazy-load
+  // observer. Reuse it until the layout or decoded image set changes.
+  function galleryLayer(images, view, scale) {
+    const { width, height } = view
+    const w = Math.min(max, Math.round(width*scale))
+    const h = Math.min(max, Math.round(height*scale))
+    const key = [w,h,...images.map(({key,rect:r}) =>
+      [key,r.x,r.y,r.width,r.height].join())].join('|')
+    if (cache.get(sheet)?.key !== key) {
+      sheet.width = w
+      sheet.height = h
+      const ctx = sheet.getContext('2d')
+      ctx.scale(w/width,h/height)
+      for (const {node,rect:r,key:src} of images) {
+        const entry = decoded.get(node)
+        const source = entry?.src === src && entry.bitmap
+        ctx.drawImage(source || node,r.x,r.y,r.width,r.height)
+      }
+    }
+    return { node:sheet, key, images, rect:{left:0,top:0,width,height},
+      top:0, bottom:height, opacity:1, crop:[1,1] }
+  }
   const max = gl.getParameter(gl.MAX_TEXTURE_SIZE)
   let fonts = 0
   const fontChanged = () => fonts++
   document.fonts.addEventListener('loadingdone', fontChanged)
 
-  function read(page, viewport, dpr, captureWork) {
+  function read(page, viewport, dpr, captureWork, scale) {
     const layers = []
     const folds = new Map()
     const nodes = [...page.querySelectorAll('[data-gl]')]
-    const contours = []
+    const contours = [], images = []
     // Scrolling a pinned heading over an image never transfers ownership
     // of that image to the canvas. Only the outgoing shader needs pixels.
     if (captureWork) {
@@ -125,7 +125,7 @@ export function elements(gl) {
       if (!video && !text && (!node.complete || !node.naturalWidth)) continue
       const parent = node.parentElement
       const fading = parent.matches('picture, .base')
-      let opacity = fading ? Number(getComputedStyle(parent).opacity) : 1
+      const opacity = fading && !captureWork ? Number(getComputedStyle(parent).opacity) : 1
       if (!opacity) continue
       const loop = node.closest('.loop')
       const style = text && getComputedStyle(node.firstElementChild || node)
@@ -145,11 +145,17 @@ export function elements(gl) {
         rect.height = h
       }
       const layer = { node, rect, top, bottom, key, opacity, crop, video, width, height, style }
-      layers.push(layer)
+      if (captureWork && !text) images.push(layer)
+      else layers.push(layer)
       if (page.id==='work' && kind==='text') {
         layer.yearInk = style.getPropertyValue('--year-ink').trim()
         contours.push({...layer,outline:true})
       }
+    }
+    if (images.length) {
+      // Captions stay above the artwork, pinned type below it.
+      const index = layers.findIndex(layer => layer.node.hasAttribute('data-caption'))
+      layers.splice(index < 0 ? layers.length : index,0,galleryLayer(images,viewport,scale))
     }
     // Reuse the exact same rect and raster for the contour and the fill.
     layers.push(...contours)
@@ -160,52 +166,36 @@ export function elements(gl) {
     const { node, key, width, height, style, video } = layer
     let entry = cache.get(node)
     if (!entry || entry.key !== key) {
-      const source = nearby.get(node)
-      const bitmap = source?.src === key && source?.bitmap
-      const image = style ? raster(node, width, height, style) : bitmap || node
+      const image = style ? raster(node, width, height, style) : node
       const texture = entry?.texture ?? texture2D(gl, { premultiplyAlpha: true })
       texture.image = image
       texture.needsUpdate = true
-      entry = { texture, key, bitmap:!!bitmap }
+      entry = { texture, key }
       cache.set(node, entry)
     }
-    // WebGL ignores UNPACK_FLIP_Y_WEBGL for ImageBitmap.
-    if (entry.bitmap) layer.crop[1] = -Math.abs(layer.crop[1])
     if (video && !node.paused) entry.texture.needsUpdate = true
     return entry.texture
   }
 
-  // Spread uploads across ticks so a row of four covers does not block
-  // the same animation frame. The near observer releases distant entries.
-  function warm() {
-    const node = pending.values().next().value
-    if (!node) return
-    pending.delete(node)
-    const entry = nearby.get(node)
-    if (!entry || entry.src !== node.currentSrc || cache.get(node)?.key === entry.src) return
-    prepare({node,key:entry.src,crop:[1,1]}).update(0)
-    entry.bitmap.close()
-    entry.bitmap = null
-  }
-
+  // Only hide originals after their complete frame has been drawn.
   function commit(visible) {
-    for (const node of cache.keys()) {
-      if (!visible.has(node)) {
-        // Return presentation to the DOM immediately. The observer owns
-        // texture lifetime, including brief exits during a page transition.
-        if (node.hasAttribute('data-gl-ready')) node.removeAttribute('data-gl-ready')
-        if (!nearby.has(node) || !node.isConnected) evict(node)
-      } else if (!node.hasAttribute('data-gl-ready')) node.setAttribute('data-gl-ready', '')
+    for (const [node,entry] of cache) {
+      if (visible.has(node)) continue
+      gl.deleteTexture(entry.texture.texture)
+      cache.delete(node)
+      if (node === sheet) sheet.width = sheet.height = 0
     }
+    for (const node of presented)
+      if (!visible.has(node)) node.removeAttribute('data-gl-ready')
+    for (const node of visible)
+      if (node !== sheet && !presented.has(node)) node.setAttribute('data-gl-ready','')
+    presented = visible
   }
-  return { read, prepare, commit, warm, destroy() {
-    for (const stop of stops.values()) stop()
+  return { read, prepare, commit, destroy() {
     document.removeEventListener('load',loaded,true)
-    for (const entry of nearby.values()) {
-      clearTimeout(entry.release)
-      entry.bitmap?.close()
-    }
-    nearby.clear()
+    for (const stop of observed.values()) stop()
+    for (const entry of decoded.values()) entry.bitmap?.close()
+    decoded.clear()
     document.fonts.removeEventListener('loadingdone', fontChanged)
     commit(new Set())
   } }

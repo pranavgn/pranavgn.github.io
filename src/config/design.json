@@ -127,7 +127,6 @@
       "shaders": 30
     },
     "preload": 1.6,
-    "retainMs": 1600,
     "resumeSpeed": 12
   },
   "gl": {
