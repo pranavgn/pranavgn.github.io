@@ -8,7 +8,8 @@
     ],
     "placeholderWidth": 16,
     "poster": "/2025/20251.webp",
-    "thumbnailSizes": "(max-width: 768px) 46vw, (max-width: 1024px) 30vw, 23vw"
+    "thumbnailSizes": "(max-width: 768px) 46vw, (max-width: 1024px) 30vw, 23vw",
+    "featuredSizes": "(max-width: 768px) 94vw, 68vw"
   },
   "palette": {
     "bg": "#000",
@@ -42,7 +43,6 @@
     "gap": "clamp(10px, 2vw, 44px)",
     "tracking": ".13em",
     "hit": "44px",
-    "year": "clamp(64px, 13svh, 200px)",
     "preview": "min(24vw, 300px)",
     "mediaHeight": "72svh",
     "mediaWidth": "88vw",
@@ -52,34 +52,37 @@
     "bioWidth": "32ch",
     "loaderWidth": "min(80vw, 300px)",
     "loaderHeight": "2px",
-    "hoverOpacity": 0.25,
     "disabledOpacity": ".5",
     "iconWidth": "2em",
     "iconHeight": "1px",
-    "iconGap": ".5em"
+    "iconGap": ".5em",
+    "underline": ".2em"
   },
   "scroll": {
-    "lerp": 0.07,
-    "wheelMultiplier": 0.75,
+    "lerp": 0.14,
+    "wheelMultiplier": 1,
     "smoothTouch": false,
-    "scrub": 0.6,
+    "scrub": 0.28,
     "velocitySmoothing": 0.24,
     "maxVelocity": 80,
     "snap": {
       "duration": {
-        "min": 0.15,
-        "max": 0.5
+        "min": 0.3,
+        "max": 0.85
       }
     },
-    "zoneStart": 0.1,
+    "zoneStart": 0,
     "zoneEase": [
-      0.65,
-      0,
-      0.15,
-      1
+      0.32,
+      0.28,
+      0.68,
+      0.72
     ],
-    "idleMs": 150,
-    "edgePx": 3
+    "idleMs": 330,
+    "edgePx": 3,
+    "magnetism": 0,
+    "minTransitionSeconds": 1.25,
+    "guardFlicks": true
   },
   "collapse": {
     "duration": 0.3,
@@ -126,7 +129,7 @@
     },
     "effectScale": {
       "desktop": 1,
-      "mobile": 0.6
+      "mobile": 0.9
     },
     "resizeMs": 80,
     "sampleFrames": 60,
@@ -187,14 +190,14 @@
     }
   },
   "grain": {
-    "amount": 0.32,
-    "fps": 24,
+    "amount": 0.105,
+    "fps": 14,
     "size": 1
   },
   "liquify": {
     "base": 0,
-    "velocityGain": 0.00065,
-    "max": 0.048,
+    "velocityGain": 5e-05,
+    "max": 0.003,
     "viscosity": 0.075,
     "bias": 0.68,
     "frequency": 3.2,
@@ -205,7 +208,7 @@
   },
   "stretch": {
     "gain": 0.024,
-    "max": 0.18,
+    "max": 0.011,
     "frequency": 6
   },
   "transition": {
@@ -224,27 +227,32 @@
     "hero-work": {
       "name": "directionalLiquify",
       "params": {
-        "width": 0.27,
-        "strength": 0.115,
-        "frequency": 4,
-        "speed": 0.16
+        "width": 0.25,
+        "strength": 0.048,
+        "frequency": 5,
+        "speed": 0.09,
+        "diffusion": 6,
+        "grain": 0.035,
+        "driftX": 0.3,
+        "funnel": 0.34
       },
       "length": {
-        "desktop": 180,
-        "mobile": 130
+        "desktop": 185,
+        "mobile": 150
       },
       "easing": "none"
     },
     "work-reel": {
       "name": "slitDistort",
       "params": {
-        "bands": 24,
-        "strength": 0.8,
-        "erosion": 0.92
+        "bands": 5,
+        "strength": 0.38,
+        "tilt": 0.14,
+        "softness": 0.095
       },
       "length": {
-        "desktop": 180,
-        "mobile": 130
+        "desktop": 185,
+        "mobile": 150
       },
       "easing": "none"
     },
@@ -252,17 +260,17 @@
       "name": "defocusChromatic",
       "params": {
         "taps": 20,
-        "radius": 24,
-        "swirl": 0.27,
-        "travel": 0.25,
-        "motion": 0.38,
-        "bloom": 0.26,
+        "radius": 57,
+        "swirl": 0.07,
+        "travel": 0.12,
+        "motion": 0.25,
+        "bloom": 0.035,
         "threshold": 0.58,
-        "fadeStart": 0.68
+        "diffusion": 0.85
       },
       "length": {
-        "desktop": 180,
-        "mobile": 130
+        "desktop": 185,
+        "mobile": 150
       },
       "easing": "none"
     },
@@ -272,11 +280,11 @@
         "band": 0.46,
         "height": 0.2,
         "count": 1,
-        "pull": 0.35
+        "pull": 0.12
       },
       "length": {
-        "desktop": 180,
-        "mobile": 130
+        "desktop": 185,
+        "mobile": 150
       },
       "easing": "none"
     },
@@ -293,59 +301,51 @@
     }
   },
   "zones": {
-    "hold": 40,
-    "reelHold": 250
+    "hold": 8,
+    "reelHold": 85
   },
   "nav": {
-    "transitionAmount": 0.25
+    "transitionAmount": 0.07
   },
   "work": {
-    "pinnedYearScaleY": 0.12,
-    "previewHeight": 55,
-    "rowHeight": 8,
-    "labelMinWidth": 1200,
-    "swapDuration": 0.26,
-    "shudder": 0.026,
+    "yearHeight": 21,
+    "labelMinWidth": 769,
+    "labelSize": 18,
+    "artHeight": 55,
+    "mobileArt": 25,
+    "rowGap": 4,
+    "shudder": 0.01,
     "shudderIn": 0.15,
     "shudderOut": 0.15
-  },
-  "ambient": {
-    "amount": 0.055,
-    "period": 45,
-    "travel": 24
   },
   "textAnim": {
     "mode": "liquify",
     "band": 0.44,
     "height": 0.16,
     "count": 1,
-    "pull": 0.22,
-    "squash": 0.045,
-    "parallax": 6,
-    "tracking": 0.04
+    "pull": 0.12,
+    "squash": 0.015,
+    "parallax": 3,
+    "tracking": 0.012
   },
   "slit": {
-    "maxY": 0.4,
-    "maxX": 0.015,
+    "maxX": 0.012,
+    "maxY": 0.125,
     "dilatePx": 3
   },
   "chroma": {
-    "maxSplit": 0.07,
-    "zoom": 1.08,
-    "incomingZoom": 1.04,
-    "slitStrength": 0.2
-  },
-  "bitonal": {
-    "threshold": 0.32,
-    "dither": 0.22
+    "maxSplit": 0.045,
+    "zoom": 1.04,
+    "incomingZoom": 1.015,
+    "slitStrength": 0.05
   },
   "overprint": {
-    "edgePx": 2,
-    "misregistrationPx": 1.5,
-    "animateThreshold": 0.1
+    "edgePx": 1.1,
+    "misregistrationPx": 0.65,
+    "animateThreshold": 0.6
   },
   "gradients": {
     "minSpan": 2,
-    "amount": 0.035
+    "amount": 0.012
   }
 }

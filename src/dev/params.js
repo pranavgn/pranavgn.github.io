@@ -29,10 +29,9 @@ parameters('Menu', 'menu', { duration: [0.3,1.5,0.01], cut: [0.1,1,0.01], stagge
 const unit = [0, 1, 0.01], frequency = [0.1, 16, 0.1], gain = [0, 0.01, 0.00005]
 parameters('Field','gradients',{ minSpan:[2,60,1], amount:[0,.25,.005] })
 parameters('Overprint','overprint',{ edgePx:[0,8,.1], misregistrationPx:[0,3,.1], animateThreshold:[0,5,.01] })
-parameters('Bitonal','bitonal',{ threshold:[.01,.99,.01], dither:unit })
-parameters('Ambient','ambient',{ amount:unit, period:[10,180,1], travel:[0,100,1] })
-parameters('Work','work',{ pinnedYearScaleY:[.03,1,.01], previewHeight:[20,85,1], rowHeight:[3,18,1],
-  labelMinWidth:[768,2560,1],swapDuration:[0,1,.01],shudder:[0,.2,.001],shudderIn:[0,.5,.01],shudderOut:[0,.5,.01] })
+parameters('Work','work',{ yearHeight:[10,50,1], labelMinWidth:[768,2560,1], labelSize:[12,34,1],
+  artHeight:[25,95,1], mobileArt:[15,70,1],rowGap:[0,12,.5],
+  shudder:[0,.2,.001],shudderIn:[0,.5,.01],shudderOut:[0,.5,.01] })
 parameters('Navigation','nav',{ transitionAmount:unit })
 parameters('Title','hero',{ margin:[0,10,.1],displayWeight:[100,900,1] })
 parameters('Holds','zones',{ hold:[0,200,1], reelHold:[0,600,1] })
@@ -69,6 +68,9 @@ registerParams('Lenis', {
   smoothTouch: { path: 'scroll.smoothTouch', type: 'bool' }
 })
 registerParams('Scroll', {
+  magnetism: { path:'scroll.magnetism', type:'number', min:0, max:.5, step:.01 },
+  guardFlicks: { path:'scroll.guardFlicks', type:'bool' },
+  minTransitionSeconds: { path:'scroll.minTransitionSeconds', type:'number', min:0, max:4, step:.05 },
   scrub: { path: 'scroll.scrub', type: 'number', min: 0.01, max: 3, step: 0.01 },
   settleDelay: { path:'scroll.idleMs', type:'number', min:50, max:1000, step:1 },
   zoneStart: { path:'scroll.zoneStart', type:'number', min:0, max:.5, step:.01 },
@@ -80,7 +82,6 @@ registerParams('Scroll', {
   smoothing: { path: 'scroll.velocitySmoothing', type: 'number', min: 0.01, max: 1, step: 0.01 }
 })
 registerParams('Images', {
-  hover: { path: 'spacing.hoverOpacity', type: 'number', min: 0, max: 1, step: 0.01 },
   fade: { path: 'loading.fadeMs', type: 'number', min: 0, max: 1000, step: 10 },
   delay: { path: 'loading.delay', type: 'number', min: 0, max: 500, step: 10 },
   size: { path: 'loading.size', type: 'number', min: 8, max: 48, step: 1 },
@@ -125,7 +126,7 @@ export function transitionFields(key, name) {
 }
 
 export const sections = {
-  Global: ['HUD','Title','Work','Navigation','Holds','Text','Slit','Chroma','Bitonal','Overprint','Ambient','Palette','Grain','Liquify','Field','Lenis','Scroll','Images','Renderer','Capabilities',
+  Global: ['HUD','Title','Work','Navigation','Holds','Text','Slit','Chroma','Overprint','Palette','Grain','Liquify','Field','Lenis','Scroll','Images','Renderer','Capabilities',
     ...Object.keys(design.type).map(size=>'Type · '+size)],
   Pages: Object.keys(design.pages),
   Transitions: [...Object.keys(design.transitions),'Playback'],

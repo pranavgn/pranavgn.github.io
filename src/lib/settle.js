@@ -21,9 +21,10 @@ export function gestures(zones, start) {
       const y = window.scrollY
       const before = zones.findLast(zone => zone.end < y-scroll.edgePx)
       const after = zones.find(zone => zone.end > y+scroll.edgePx)
-      min = before?.end ?? 0
-      max = after?.end ?? Infinity
+      min = scroll.guardFlicks ? before?.end ?? 0 : 0
+      max = scroll.guardFlicks ? after?.end ?? Infinity : Infinity
     }
+    settling = false
     last = now
     schedule()
   }
@@ -54,7 +55,10 @@ export function gestures(zones, start) {
     if (index < 0) return reset()
     const a = start(index), b = zones[index].end
     const target = Math.round(y-a < b-y ? a : b)
-    if (Math.abs(target-y) < 1) return reset()
+    // Only attract an endpoint within the configured fraction of the
+    // zone. Zero leaves even very small, isolated wheel steps untouched.
+    const distance = Math.abs(target-y)
+    if (distance < 1 || distance > scroll.magnetism*(b-a)) return reset()
     const { min: shortest, max: longest } = scroll.snap.duration
     const duration = gsap.utils.clamp(shortest,longest,Math.abs(target-window.scrollY)/stableViewportHeight()*longest)
     move(target,duration)
@@ -62,7 +66,7 @@ export function gestures(zones, start) {
   function move(target,duration) {
     if (!lenis) return window.scrollTo(0,target)
     settling = true
-    lenis.scrollTo(target,{ duration, easing:gsap.parseEase(design.easings.collapse), lock:true, onComplete:reset })
+    lenis.scrollTo(target,{ duration, easing:gsap.parseEase(design.easings.collapse), lock:false, onComplete:reset })
   }
   function nativeScroll() {
     if (settling || !Number.isFinite(last) || document.body.style.position === 'fixed') return
@@ -85,13 +89,10 @@ export function gestures(zones, start) {
           !['PageDown','PageUp','ArrowDown','ArrowUp',' ','Home','End'].includes(e.key)) return
       begin()
       if (!['PageDown','PageUp',' '].includes(e.key)) return
-      // A single PageDown is shorter than the first half of a desktop
-      // zone. Let it advance through a zone instead of endlessly rewinding.
       const forward = e.key === 'PageDown' || (e.key === ' ' && !e.shiftKey)
       const y = window.scrollY + (forward ? 1 : -1)*stableViewportHeight()
-      const i = zones.findIndex((z,i) => y >= start(i) && y <= z.end)
       e.preventDefault()
-      if (!settling) move(i < 0 ? gsap.utils.clamp(min,max,y) : forward ? zones[i].end : start(i),scroll.snap.duration.max)
+      move(gsap.utils.clamp(min,max,y),scroll.snap.duration.max)
     }
   }
   for (const [name,fn] of Object.entries(listeners)) window.addEventListener(name,fn,{passive:name !== 'keydown'})

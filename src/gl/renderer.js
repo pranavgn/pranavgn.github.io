@@ -51,6 +51,7 @@ function scene(canvas) {
   }
 
   function render() {
+    const mast = document.querySelector('.home').getBoundingClientRect()
     const modal = document.querySelector('dialog[open]')
     const view = canvas.isConnected ? canvas.getBoundingClientRect() :
       { width: document.documentElement.clientWidth, height: window.innerHeight }
@@ -75,19 +76,19 @@ function scene(canvas) {
       }
     }
     const effect = fx.update(visible, modal, live ? preview : null, transition)
-    signature.push(effect.seed)
+    signature.push(effect.seed,...effect.ink)
     for (const item of visible) for (const layer of item.layers) signature.push(layer.stretch)
     const key = signature.join('|')
     const redraw = dirty || animated || key !== last || nodes.length !== priorNodes.length ||
       nodes.some((node, i) => node !== priorNodes[i])
-    if (!redraw && !transition && !effect.active && lastSeed === effect.seed && lastFlow === effect.flow) return
+    if (!redraw && transition?.name !== 'menuMelt' && !effect.active && lastSeed === effect.seed && lastFlow === effect.flow) return
     lastSeed = effect.seed
     lastFlow = effect.flow
     last = key
     priorNodes = nodes
     dirty = false
-    if (redraw) drawPages(visible, normalize, view, transition, effect.seed)
-    const output = mix.run(targets, view, transition)
+    if (redraw) drawPages(visible, normalize, view, transition, effect)
+    const output = mix.run(targets, view, transition, mast)
     renderer.bindFramebuffer()
     renderer.setViewport(canvas.width, canvas.height)
     const u = pass.composite(full)
@@ -107,7 +108,7 @@ function scene(canvas) {
     canvas.hidden = false
   }
 
-  function drawPages(visible, normalize, view, transition, seed) {
+  function drawPages(visible, normalize, view, transition, {seed,ink}) {
     gl.clearColor(0,0,0,0)
     targets.forEach((target, index) => {
       renderer.bindFramebuffer(target)
@@ -136,14 +137,15 @@ function scene(canvas) {
           const tearing = outgoing?.name === 'slitDistort'
           const params = tearing ? transition.params : null
           gl.uniform2f(u.pixel,1/layer.rect.width,1/layer.rect.height)
+          gl.uniform3fv(u.ink,ink)
           gl.uniform1f(u.seed,seed)
           gl.uniform1f(u.strength,grain.amount)
           gl.uniform3f(u.printEdge,overprint.edgePx,overprint.misregistrationPx,grain.size*factor)
           gl.uniform3f(u.warp,partial || tearing || amount ? 0 : layer.stretch,design.stretch.frequency,0)
           gl.uniform4f(u.band,bands.band,bands.height,bands.count,bands.pull*amount)
-          gl.uniform4f(u.slit,tearing ? params.strength*transition.progress : 0,
+          gl.uniform4f(u.slit,tearing ? params.strength*Math.sin(Math.PI*transition.progress) : 0,
             slit.maxX*view.width/layer.rect.width,slit.maxY,params?.bands || 0)
-          gl.uniform3f(u.tear,slit.dilatePx,tearing ? params.erosion*transition.progress : 0,grain.amount)
+          gl.uniform3f(u.tear,slit.dilatePx,params?.tilt || 0,params?.softness || 0)
         }
         gl.uniform2fv(u.crop, layer.crop)
         pass.draw()

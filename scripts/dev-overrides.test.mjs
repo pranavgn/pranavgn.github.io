@@ -49,9 +49,10 @@ test('revision controls survive export and breakpoint-specific edits', () => {
   const overrides = {
     'scroll.zoneEase': [0.5, 0, 0.1, 1],
     'zones.reelHold': 300,
+    'scroll.magnetism': 0.04,
     'nav.transitionAmount': 0.1,
     'textAnim.mode': 'partialStretch',
-    'breakpoints.mobile.work.pinnedYearScaleY': 0.2,
+    'breakpoints.mobile.work.rowGap': 2,
     'breakpoints.mobile.overprint.edgePx': 1,
     'breakpoints.mobile.transitions.about-contact.params.band': 0.3
   }
@@ -59,6 +60,6 @@ test('revision controls survive export and breakpoint-specific edits', () => {
   assert.deepEqual(saved.overrides, overrides)
   const phone = resolve(saved.overrides, 'mobile')
   assert.equal(phone.transitions['about-contact'].params.band, 0.3)
-  assert.equal(phone.work.pinnedYearScaleY, 0.2)
-  assert.equal(resolve(saved.overrides, 'desktop').work.pinnedYearScaleY, base.work.pinnedYearScaleY)
+  assert.equal(phone.work.rowGap, 2)
+  assert.equal(resolve(saved.overrides, 'desktop').work.rowGap, base.work.rowGap)
 })

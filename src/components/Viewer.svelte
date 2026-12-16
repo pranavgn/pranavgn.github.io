@@ -1,5 +1,6 @@
 <script>
   import Dialog from './Dialog.svelte'
+  import { asset } from '../data/media'
   import { design } from '../config'
   import ImageSlot from './ImageSlot.svelte'
   import VimeoFacade from './VimeoFacade.svelte'
@@ -29,7 +30,10 @@
       {#if item.vimeo}
         <VimeoFacade {...item.vimeo} poster={item.id} title={item.title} playing={item.autoplay ?? false} />
       {:else}
-        <ImageSlot src={item.id} alt={item.title} large sizes={design.spacing.mediaWidth} />
+        <ImageSlot src={item.id} alt={item.title} large sizes={design.spacing.mediaWidth}>
+          <a class="original" href={asset('/assets-src/work'+item.id)} target="_blank"
+            rel="noopener" aria-label={'Open full-resolution '+item.title}></a>
+        </ImageSlot>
       {/if}
     {/key}
     <div class="caption">

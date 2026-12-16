@@ -3,7 +3,6 @@
   import { gsap } from 'gsap'
   import { startGL } from './gl'
   import { load } from './lib/loader'
-  import Ambient from './components/Ambient.svelte'
   import Hero from './components/hero.svelte'
   import Reel from './components/Reel.svelte'
   import Gallery from './components/gallery.svelte'
@@ -58,7 +57,6 @@
 <button class="hamburger" aria-label="Menu" aria-expanded={menu} aria-haspopup="dialog" on:click={() => menu = true}>
   <span></span><span></span>
 </button>
-<Ambient />
 <main>
   {#each pages as id}
     <div class="page-slot">

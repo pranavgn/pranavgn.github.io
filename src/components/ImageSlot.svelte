@@ -12,11 +12,13 @@
   export let src
   export let alt = ''
   export let large = false
+  export let gl = false
   export let sizes = design.images.thumbnailSizes
   const { width = 1, height = 1, placeholder } = metadata[src] ?? {}
   const preview = large && previews.get(src) || placeholder
   const responsive = src in images
-  const size = large ? design.images.widths.at(-1) : design.images.widths[0]
+  const url = large && responsive ? asset('/assets-src/work'+src)
+    : responsive ? imageUrl(src) : asset(src)
   let box, image, timer, disposed = false
   let state = 'idle', waiting = false
 
@@ -54,16 +56,16 @@
   style:--alpha={$config.loading.opacity} style:--stroke={$config.loading.stroke+'px'}
   style:--cycle={$config.loading.cycleMs+'ms'} style:--fade={$config.loading.fadeMs+'ms'}>
   <div class="base" class:gone={state === 'ready'}>
-    {#if preview}<img data-gl="image" src={preview} alt="" decoding="async" />{/if}
+    {#if preview}<img data-gl={gl ? 'image' : undefined} src={preview} alt="" decoding="async" />{/if}
   </div>
   {#if state === 'loading' || state === 'ready'}
     <picture class:ready={state === 'ready'}>
-      {#if responsive}
-        <source type="image/avif" srcset={large ? imageUrl(src, size, 'avif') : candidates(src, 'avif')} {sizes} />
+      {#if responsive && !large}
+        <source type="image/avif" srcset={candidates(src, 'avif')} {sizes} />
       {/if}
-      <img data-gl="image" bind:this={image} {alt} {width} {height} decoding="async"
+      <img data-gl={gl ? 'image' : undefined} bind:this={image} {alt} {width} {height} decoding="async"
         srcset={responsive && !large ? candidates(src, 'webp') : undefined} {sizes}
-        src={responsive ? imageUrl(src, size) : asset(src)} />
+        src={url} />
     </picture>
   {/if}
   <slot />

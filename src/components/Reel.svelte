@@ -12,13 +12,7 @@
   const poster = design.images.poster
   const reel = imageDetails[poster]
   const still = '/video/loop-poster.webp'
-  const fine = matchMedia('(hover: hover) and (pointer: fine)')
-  let container, cursor, video, running = false
-  function follow(e) {
-    if (!fine.matches) return
-    const rect = container.getBoundingClientRect()
-    cursor.style.transform = `translate(${e.clientX-rect.left}px,${e.clientY-rect.top}px) translate(-50%,-50%)`
-  }
+  let container, video, running = false
 
   onMount(() => {
     if (!hasLoop) return
@@ -55,10 +49,10 @@
   })
 </script>
 
-<div class="reel" bind:this={container} on:pointermove={follow}>
+<div class="reel" bind:this={container}>
   {#if hasLoop}
     <div class="loop">
-      <ImageSlot src={still} />
+      <ImageSlot gl src={still} />
       <video data-gl="video" bind:this={video} class:running muted playsinline loop preload="none" poster={asset(still)}
         on:playing={() => running = true} aria-hidden="true">
         <source src={asset('/video/loop-720.webm')} type="video/webm" />
@@ -68,5 +62,4 @@
   {/if}
   <VimeoFacade {...reel.vimeo} {poster} title="Showreel"
     launch={() => show([{ ...reel, id: poster, autoplay: true }], 0)} />
-  <span class="play" aria-hidden="true" bind:this={cursor}>Play</span>
 </div>

@@ -21,7 +21,7 @@
 {#if playing}
   <iframe src={playerUrl({ id, h })} {title} allow="autoplay; fullscreen; picture-in-picture"></iframe>
 {:else}
-  <ImageSlot src={poster} sizes={design.spacing.mediaWidth}>
+  <ImageSlot gl={!!launch} large={!launch} src={poster} sizes={design.spacing.mediaWidth}>
     <button class="play-video" aria-label={'Play '+title} on:pointerenter={connect} on:focus={connect}
       on:click={() => launch ? launch() : playing = true}>
       <span aria-hidden="true">▶</span>

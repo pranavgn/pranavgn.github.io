@@ -43,7 +43,7 @@ const layer = noise + `
 uniform sampler2D source;
 uniform float opacity, isText, seed, strength;
 uniform vec2 crop, pixel;
-uniform vec3 printEdge, warp;
+uniform vec3 printEdge, warp, ink;
 uniform vec4 band, slit;
 uniform vec3 tear;
 
@@ -61,8 +61,7 @@ void main() {
   vec2 p = (uv-.5)*crop+.5;
   if (isText < .5) {
     vec4 color = texture2D(source,p);
-    float value = dot(color.rgb,vec3(.2126,.7152,.0722));
-    gl_FragColor = vec4(vec3(value),color.a)*opacity;
+    gl_FragColor = color*opacity;
     return;
   }
   if (warp.x != 0.0) p += curl(p*warp.y+warp.z)*warp.x;
@@ -74,32 +73,29 @@ void main() {
   float grain = hash(floor(gl_FragCoord.xy/printEdge.z)+seed);
   if (slit.x > 0.0) {
     mask = max(alphaAt(p),rangeAt(p,tear.x).y);
-    vec2 stripe = vec2(p.x*slit.w, floor(p.y*slit.w));
-    vec2 delta = vec2(lattice(stripe.yx),lattice(stripe))*2.0;
-    p += delta*slit.yz*slit.x;
-    float threshold = lattice(stripe+slit.x)+.5;
-    mask *= step(tear.y,threshold+(grain-.5)*tear.z);
+    float line = (p.y + tear.y*p.x)*slit.w;
+    float side = hash(vec2(floor(line),slit.w))*2.0-1.0;
+    float tail = 1.0-smoothstep(0.0,tear.z,fract(line));
+    vec2 shift = vec2(side*(1.0+tail),side+tail*(grain-.5));
+    p += clamp(shift,-1.0,1.0)*slit.yz*slit.x;
+    mask = mix(1.0,mask,slit.x);
   }
   float a = alphaAt(p);
   vec2 limits = rangeAt(p,printEdge.x);
   float edge = max(a,limits.y)-min(a,limits.x);
   float shifted = alphaAt(p+vec2(pixel.x*printEdge.y,0.0));
-  float coverage = mix(a,shifted,edge*step(1.0-strength,grain));
-  gl_FragColor = vec4(step(.5,coverage)*mask*opacity);
+  float coverage = mix(a,shifted,edge*strength*grain);
+  gl_FragColor = vec4(ink,1.0)*(coverage*mask*opacity);
 }`
 
 const composite = noise + `
 uniform sampler2D currentPage;
-uniform vec3 ink, paper;
+uniform vec3 paper;
 uniform vec3 field;
-uniform vec2 tone;
+
 uniform vec4 liquid, pointer;
 uniform float aspect, split, aberration;
 
-float bayer(vec2 p) {
-  vec2 q = mod(floor(p),2.0);
-  return 2.0*mod(q.x+q.y,2.0)+q.y;
-}
 void main() {
   vec2 p = uv;
   if (liquid.x > 0.0) {
@@ -113,19 +109,17 @@ void main() {
     p += pointer.w*delta*(1.0-smoothstep(0.0,1.0,length(delta)))/vec2(aspect,1.0);
   }
   vec4 sampleColor = texture2D(currentPage,p);
-  vec2 cell = gl_FragCoord.xy;
-  float order = (16.0*bayer(cell)+4.0*bayer(cell*.5)+bayer(cell*.25)+.5)/64.0;
   float documentY = field.x+(1.0-uv.y)*field.y;
-  float threshold = tone.x + field.z*(documentY-.5);
-  float value = step(threshold+tone.y*(order-.5),sampleColor.r);
-  vec3 coverage = vec3(value*sampleColor.a);
-  if (aberration > 0.0) {
+  vec3 bg = paper*(1.0+field.z*(documentY-.5));
+  vec3 coverage = sampleColor.rgb+bg*(1.0-sampleColor.a);
+  if (aberration > 0.0 && split > 0.0) {
     vec2 ratio = vec2(1.0,1.0/aspect);
-    vec2 radial = normalize((p-.5)*ratio+vec2(.00001))*split/ratio;
+    vec2 v = (p-.5)*ratio;
+    vec2 radial = v*split/(ratio*sqrt(dot(v,v)+split));
     vec3 rgb = vec3(texture2D(currentPage,p+radial).r,sampleColor.r,texture2D(currentPage,p-radial).r);
     coverage = mix(coverage,rgb,aberration);
   }
-  gl_FragColor = vec4(mix(paper,ink,coverage),1.0);
+  gl_FragColor = vec4(coverage,1.0);
 }`
 
 const common = noise + `
@@ -139,7 +133,23 @@ vec4 samplePage(sampler2D page, vec2 p) {
   return texture2D(page,p);
 }
 `
-const fragments = { layer, composite }
+// Separable Gaussian softens the individual aperture samples before
+// splitting the channels. Both passes use the smaller transition targets.
+const diffuse = noise + `
+uniform sampler2D source;
+uniform vec2 axis;
+void main() {
+  vec4 sum = vec4(0.);
+  float total = 0.;
+  for (int i=-8; i<=8; ++i) {
+    float x = float(i)/8.;
+    float weight = exp(-3.*x*x);
+    sum += weight*texture2D(source,uv+axis*x);
+    total += weight;
+  }
+  gl_FragColor = sum/total;
+}`
+const fragments = { layer, composite, diffuse }
 for (const { name, fragment, schema } of Object.values(catalog)) {
   const params = Object.keys(schema).map(key => `uniform float ${key};`).join('\n')
   fragments[name] = common + params + fragment + `

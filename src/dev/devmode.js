@@ -20,12 +20,12 @@ gsap.registerPlugin(CustomEase)
 const bezier = values => CustomEase.create('',values.join(','))
 
 function layout(d) {
-  return [d.type,d.hero,d.work,d.zones,d.scroll.snap,d.scroll.scrub,...Object.values(d.transitions).map(t=>t.length)]
+  return [d.type,d.hero,d.work,d.zones,d.scroll.scrub,...Object.values(d.transitions).map(t=>t.length)]
 }
 let frame, rebuild = false
 function apply(values) {
   const changed = !equal(layout(design),layout(values))
-  rebuild ||= !equal(design.scroll.snap,values.scroll.snap) || design.scroll.scrub !== values.scroll.scrub
+  rebuild ||= design.scroll.scrub !== values.scroll.scrub
   if (!equal(design.scroll.zoneEase,values.scroll.zoneEase)) {
     const curve = values.scroll.zoneEase
     zoneEase(Array.isArray(curve) ? bezier(curve) : gsap.parseEase(curve))

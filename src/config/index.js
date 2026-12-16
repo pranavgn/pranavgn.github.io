@@ -3,7 +3,7 @@ import defaults from './design.json' with { type: 'json' }
 
 // Ship configuration alongside the media and shader data. During development
 // keep Vite's JSON module so edits still invalidate the running app.
-export const design = import.meta.env.PROD && !import.meta.env.SSR
+export const design = import.meta.env?.PROD && !import.meta.env.SSR
   ? JSON.parse(document.getElementById('design').textContent) : defaults
 export const config = writable(design)
 
@@ -20,8 +20,9 @@ export function installDesign() {
       `#${id}{--bg:${tones.paper};--fg:${tones.ink}}`)
     style.textContent = [
       `:root{--bg:${d.palette.bg};--fg:${d.palette.fg};--bar:var(--hit);
-        --edge:${d.hero.margin}vw;--weight:${d.hero.displayWeight};--ambient:${d.ambient.amount};
-        --preview-height:${d.work.previewHeight}svh;--row-height:${d.work.rowHeight}svh;${variables}}`,
+        --edge:${d.hero.margin}vw;--weight:${d.hero.displayWeight};
+        --year-height:${d.work.yearHeight}svh;--label-size:${d.work.labelSize}px;
+        --art-height:${d.work.artHeight}svh;--mobile-art:${d.work.mobileArt}svh;--row-gap:${d.work.rowGap}svh;${variables}}`,
       `@media(max-width:${d.work.labelMinWidth-1}px){.year-label{display:none}}`,
       ...scales, ...tones
     ].join('\n')

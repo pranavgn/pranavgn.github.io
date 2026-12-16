@@ -28,15 +28,13 @@ export function elements(gl) {
   function read(page, viewport, dpr, offset) {
     const layers = []
     const folds = new Map()
-    const index = page.querySelector('.project-index')
-    const stack = index?.stack || 0
     for (const node of page.querySelectorAll('[data-gl]')) {
       if (node.closest('[hidden]')) continue
       const rect = node.getBoundingClientRect()
       rect.y += offset
       if (!rect.width || !rect.height || rect.bottom <= 0 || rect.top >= viewport.height ||
         rect.left >= viewport.width || rect.right <= 0) continue
-      let top = stack && node.closest('.project-row') ? stack : 0
+      let top = 0
       let bottom = viewport.height
       for (let fold = node.closest('.fold'); fold; fold = fold.parentElement.closest('.fold')) {
         if (!folds.has(fold)) folds.set(fold, fold.getBoundingClientRect())

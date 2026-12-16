@@ -95,9 +95,9 @@ export function setupScroll() {
     const start = i => zones[i].start + stableViewportHeight()*hold(i)/100
     gesture = gestures(zones,start)
     const cleanup = !staticMode && smooth(gesture.wheel)
-    let velocity = 0, y = window.scrollY, frame = -1
+    let velocity = 0, y = window.scrollY, frame = -1, shown
     let previous = '', lastLayout = '', lastMotion = ''
-    const squash = gsap.quickSetter('.roles .stretch, .mail, .project-title', 'scaleY')
+    const squash = gsap.quickSetter('.roles .stretch, .mail', 'scaleY')
     const shift = gsap.quickSetter('.reel > .slot, .bio .slot', 'y', 'px')
     const tracking = gsap.quickSetter('.heading:not(.year), .mast nav', 'letterSpacing')
     const navScale = gsap.quickSetter(nav, 'scaleY')
@@ -107,8 +107,8 @@ export function setupScroll() {
     function publish() {
       if (!zones.length || document.hidden || document.body.style.position === 'fixed') return
       const tier = root.dataset.tier
-      const active = zones.findIndex(st => st.isActive)
-      const page = active >= 0 ? active : zones.filter(st => st.progress === 1).length
+      let active = zones.findIndex(st => st.isActive)
+      let page = active >= 0 ? active : zones.filter(st => st.progress === 1).length
       const zone = zones[active]
       let progress = 0
       if (zone) {
@@ -119,8 +119,23 @@ export function setupScroll() {
         progress = staticMode ? Math.round(raw) : tier === 'a' ?
           gsap.utils.clamp(0,1,gsap.parseEase(zonesConfig[active].easing)(easedZone)) : easedZone
       }
-      const flow = page + progress
+      // A flick can reach the pin boundary before the scrub catches up.
+      // Limit visual travel per second, without delaying document scroll
+      // or snapping the user to another position. Cuts bypass this limit.
+      const target = page + progress
+      const limit = settings.minTransitionSeconds
+      if (staticMode || !limit || jump?.isActive() || shown == null || Math.abs(target-shown)>1) {
+        shown = target
+      } else {
+        const step = gsap.ticker.deltaRatio(1)/limit
+        shown = gsap.utils.clamp(shown-step,shown+step,target)
+      }
+      const flow = shown
       const i = Math.floor(flow), amount = flow-i
+      if (flow !== target) {
+        page = active = i
+        progress = amount
+      }
       const current = pages[i], next = pages[i+1]
       const a = design.pages[current.id].tones
       const b = next ? design.pages[next.id].tones : a
@@ -130,7 +145,6 @@ export function setupScroll() {
         const incomingTop = amount ? next.getBoundingClientRect().top : 0
         const front = (1-amount)*stableViewportHeight()
         const effect = tier === 'a' ? zonesConfig[i]?.name : 'rise'
-        const rise = effect !== 'defocusChromatic'
         const push = effect === 'directionalLiquify'
         pages.forEach((el,j) => {
           const inner = el.firstElementChild
@@ -138,14 +152,14 @@ export function setupScroll() {
           const outgoing = amount && j === i
           const active = j === Math.round(flow)
           if (el.inert === active) el.inert = !active
-          const visible = active || (rise && (incoming || outgoing))
+          const visible = active || incoming || outgoing
           el.style.visibility = visible ? 'visible' : 'hidden'
           // Both GL and DOM sample the same aligned boxes. Apply the reveal
           // to the DOM only, the shader moves its own uncut page textures.
           const offset = incoming ? -incomingTop : 0
           inner.style.top = offset+'px'
-          inner.style.clipPath = outgoing && rise && !push ? 'inset(0 0 '+amount*stableViewportHeight()+'px)' : ''
-          inner.style.translate = incoming && rise ? '0 '+front+'px' :
+          inner.style.clipPath = outgoing && !push ? 'inset(0 0 '+amount*stableViewportHeight()+'px)' : ''
+          inner.style.translate = incoming ? '0 '+front+'px' :
             outgoing && push ? '0 '+(front-stableViewportHeight())+'px' : ''
         })
         const ink = gsap.utils.interpolate(a.ink,b.ink,amount)

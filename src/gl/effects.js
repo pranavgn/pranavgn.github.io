@@ -9,7 +9,7 @@ function rgb(hex) {
 
 export function effects(gl, pages) {
   const fields = pages.map(page => design.pages[page.id].tones)
-  let seed = 0
+  let seed = 0, priorProgress
   const history = new WeakMap()
   const desktop = matchMedia(`not all and ${mobile}`)
   let state, last = 0, speed = 0, impulse = 0, x = 0, y = 0
@@ -35,12 +35,12 @@ export function effects(gl, pages) {
     impulse = full && l.pointer && !modal ? impulse*decay : 0
     if (Math.abs(speed) < 0.001) speed = 0
     if (impulse < 0.001) impulse = 0
-    const amplitude = full && !transition && design.textAnim.mode === 'liquify' ? Math.min(l.max, l.base + l.velocityGain*Math.abs(speed)) : 0
+    const amplitude = full && !modal && !transition && state.page !== 0 && design.textAnim.mode === 'liquify' ? Math.min(l.max, l.base + l.velocityGain*Math.abs(speed)) : 0
     for (const item of visible) {
       for (const layer of item.layers) {
         const { node, rect } = layer
         layer.stretch = 0
-        if (!full || !layer.style) continue
+        if (!full || !layer.style || item.page.id === 'hero') continue
         const heading = node.closest('.heading')
         if (heading?.classList.contains('year')) {
           layer.stretch = heading.pulse || 0
@@ -65,20 +65,21 @@ export function effects(gl, pages) {
     const next = fields[preview?.to ?? index+1] || first
     const mix = (a,b) => a + (b-a)*(preview?.progress ?? flow-index)
     const moving = full && (Math.abs(state.velocity) > design.overprint.animateThreshold ||
-      document.querySelector('[data-moving]') || transition && transition.progress > 0 && transition.progress < 1)
+      document.querySelector('[data-moving]') || transition && transition.progress !== priorProgress)
+    priorProgress = transition?.progress
     if (moving) seed = Math.floor(time*grain.fps) % 4096
     const docHeight = document.documentElement.scrollHeight
     const position = window.scrollY
+    const color = key => {
+      const end = rgb(next[key])
+      return rgb(first[key]).map((v,i) => mix(v,end[i]))
+    }
     return {
-      seed, flow, active: speed !== 0 || impulse !== 0 || l.base > 0 && full,
+      ink: color('ink'), seed, flow, active: speed !== 0 || impulse !== 0 || l.base > 0 && full,
       apply(u, view) {
-        for (const key of ['ink','paper']) {
-          const end = rgb(next[key])
-          gl.uniform3fv(u[key],rgb(first[key]).map((v,i) => mix(v,end[i])))
-        }
+        gl.uniform3fv(u.paper,color('paper'))
         const span = Math.max(docHeight,design.gradients.minSpan*view.height)
         gl.uniform3f(u.field,position/span,view.height/span,design.gradients.amount)
-        gl.uniform2f(u.tone,design.bitonal.threshold,design.bitonal.dither)
         const peak = transition?.name === 'defocusChromatic' ? Math.sin(Math.PI*transition.progress) : 0
         gl.uniform1f(u.split,design.chroma.maxSplit*peak)
         gl.uniform1f(u.aberration,peak)

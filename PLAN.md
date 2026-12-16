@@ -6,17 +6,19 @@ Work on rebuild. Preserve CNAME for pranavgn.com. Deploy from gh-pages only on e
 
 Keep the existing design. Reveal after Deuterium, Title.svg and the reel cover settle, with a 2.5 second cap and a Fast 4G target below 1.5 seconds. Generate responsive AVIF and WebP variants and blurred placeholders with npm run images from assets-src/work. Subset the variable font, normalize private Vimeo URLs, use stable viewport units and clipped horizontal overflow, add sharing metadata, configurable social links and the Designed by Pranav credit.
 
-## Revision 1
+## Artwork and scroll revision
 
-Preserve the Stage 6 DOM, accessible viewer, Vimeo facades and tuning panel. The display treatment uses each page's ink and paper, with ordered dithering for media. A single vertical field shifts the mapping down the document. Only the edges of display letters carry overprint grain. Keep the fallback usable with `?tier=c`.
+Use the page palette for type and backgrounds. Work, the viewer and posters retain full colour. The responsive grid loads previews near the viewport. Opening a project requests the fingerprinted source WebP. Selecting the open still lets the visitor inspect the original in a separate tab.
 
-1. Hero fills the screen with the name in Deuterium and leaves through directional liquify. Only the small navigation stays.
-2. Work stacks compressed years and opens the index preview nearest the middle of the screen. Slit distortion erodes the type while Reel rises.
-3. Reel holds for an extra 250% of a screen before the chromatic defocus transition. Use the poster until the local loop is available.
-4. About opens with one screen of FILMMAKER / WRITER / DESIGNER followed by the existing bio and credits. Partial stretch pulls a band of pixels from each line before Contact arrives.
+1. The Hero letters move into a narrow strip beneath the home link. Compression, diffusion and light grain apply there while Work rises.
+2. The first Work screen features 2025. Closed years scroll up in document order. The desktop sidebar follows the year at screen centre. The slit effect shears the type as Reel arrives.
+3. Reel uses the local poster until the loop is supplied. The About page rises through a moving aperture with separable blur and radial channel separation.
+4. About retains the role stack, bio and credits. A subtle partial stretch leads into Contact.
 5. Contact keeps MAIL, profile placeholders and the design credit.
 
-ScrollTrigger owns pins and scrub. Refresh in document order so every page includes the pin spacing above it. Lenis runs from the GSAP ticker and owns idle settling. Keep native touch momentum by default. Use 180% desktop and 130% mobile transition distances, plus a 40% hold. The build samples the configured CustomEase curve and the editor compiles live changes.
+ScrollTrigger owns pins and scrub. Refresh in document order so every page includes the pin spacing above it. Lenis runs from the GSAP ticker with native touch momentum by default. The build samples the configured CustomEase curve and the editor compiles live changes.
+
+Under **Global → Scroll**, magnetism sets the fraction of a transition near each endpoint that attracts idle scroll. Zero disables snapping. For example, 0.05 attracts only the outer 5% on either side. The guardFlicks switch limits a single gesture to one page boundary. The minTransitionSeconds control limits the visual speed of fast transitions. Use **Global → Lenis** for wheel response.
 
 ## Dev mode tool and export
 

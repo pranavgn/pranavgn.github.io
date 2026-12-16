@@ -5,7 +5,8 @@ export const defaults = design.transitions['work-reel'].params
 export const schema = {
   bands: { type: 'number', min: 2, max: 100, step: 1 },
   strength: { type: 'number', min: 0, max: 1, step: 0.01 },
-  erosion: { type: 'number', min: 0, max: 1, step: 0.01 }
+  tilt: { type:'number', min:-.5, max:.5, step:.01 },
+  softness: { type:'number', min:.01, max:.4, step:.005 }
 }
 export const fragment = `
 vec4 transition(vec2 p) {

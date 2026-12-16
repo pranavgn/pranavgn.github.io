@@ -19,9 +19,12 @@ export default defineConfig(async ({ command }) => {
     .filter(entry => entry.isFile() && (entry.name === '.nojekyll' || !entry.name.startsWith('.')))
   const hashes = {}
   const output = []
-  for (const file of files) {
-    const path = file.parentPath + '/' + file.name
-    const url = path.slice('public'.length)
+  // Serve the source WebP only when its viewer is opened. Do not re-encode
+  // the original or put it in the thumbnail candidate list.
+  const mediaPaths = files.map(file => file.parentPath + '/' + file.name)
+  for (const id of Object.keys(images)) mediaPaths.push('assets-src/work'+id)
+  for (const path of mediaPaths) {
+    const url = path.startsWith('public/') ? path.slice('public'.length) : '/'+path
     if (!build) {
       hashes[url] = ''
       continue
