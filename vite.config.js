@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto'
 import { readFileSync, readdirSync } from 'node:fs'
 import { defineConfig } from 'vite'
 import { svelte } from '@sveltejs/vite-plugin-svelte'
+import { designStyles } from './src/config/styles.js'
 import design from './src/config/design.json'
 import about from './src/data/about.json'
 import sharp from 'sharp'
@@ -61,6 +62,7 @@ export default defineConfig(async ({ command }) => {
         if (build) for (const asset of output) this.emitFile(asset)
       },
       transformIndexHtml(html) {
+        html = html.replace('</head>', () => '<style>'+designStyles(design)+'</style></head>')
         const tokens = {
           ...spacing, ...loading, ...palette, timeout: design.loaderTimeoutMs,
           total: Object.values(loading.weights).reduce((a, b) => a + b)

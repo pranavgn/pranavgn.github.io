@@ -1,7 +1,7 @@
 import { Renderer } from 'ogl'
 import { pageTarget } from './textures'
 import { gsap } from 'gsap'
-import { config, design } from '../config'
+import { design } from '../config'
 import { mobile } from '../lib/scroll'
 import { elements } from './elements'
 import { effects, rgb } from './effects'
@@ -52,6 +52,7 @@ function scene(canvas) {
   }
 
   function render() {
+    registry.warm()
     const modal = document.querySelector('dialog[open]')
     const view = renderer
     if (!view.width || !view.height) return
@@ -64,7 +65,7 @@ function scene(canvas) {
     ]
     const visible = list.map(page => ({ page }))
     const nodes = []
-    const signature = [view.width, view.height, !!modal, transition?.name, transition?.progress, window.scrollY]
+    const signature = [view.width, view.height, !!modal, transition?.name, transition?.progress, transition?.fast, window.scrollY]
     let animated = false
     for (const item of visible) {
       const spent = item === visible[0] && transition?.name === 'directionalLiquify' &&
@@ -79,7 +80,7 @@ function scene(canvas) {
     }
     const effect = fx.update(visible, modal, transition)
     signature.push(effect.paperMix,effect.seed,...effect.ink)
-    for (const item of visible) for (const layer of item.layers) signature.push(layer.stretch,layer.impact,layer.outline,layer.solid)
+    for (const item of visible) for (const layer of item.layers) signature.push(layer.stretch,layer.impact,layer.outline,layer.solid,layer.fold)
     const key = signature.join('|')
     const redraw = dirty || animated || key !== last || nodes.length !== priorNodes.length ||
       nodes.some((node, i) => node !== priorNodes[i])
@@ -155,6 +156,8 @@ function scene(canvas) {
           gl.uniform2f(u.pixel,1/layer.rect.width,1/layer.rect.height)
           const year = item.page.id==='work' && layer.node.dataset.gl==='text'
           gl.uniform3fv(u.ink,year && !layer.outline && !layer.solid ? rgb(design.pages.work.tones.display) : ink[index])
+          const melt = design.transitions['hero-work'].params
+          gl.uniform4f(u.fold,layer.fold || 0,design.work.foldStrength,design.work.foldSpread,melt.diffusion)
           gl.uniform1f(u.fringe,overprint.fringePx)
           gl.uniform1f(u.seed,seed)
           gl.uniform1f(u.strength,grain.amount)
@@ -246,10 +249,8 @@ export function createRenderer(tier) {
   })
   observer.observe(canvas)
   initialize()
-  const unsubscribe = config.subscribe(() => { resize(); tier.update() })
   return { ready, render: frame, destroy() {
     observer.disconnect()
-    unsubscribe()
     canvas.removeEventListener('webglcontextlost', lost)
     canvas.removeEventListener('webglcontextrestored', initialize)
     reset()

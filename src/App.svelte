@@ -15,7 +15,6 @@
   }
   let Viewer
   import { setupScroll, refresh, cut, mobile, currentSection } from './lib/scroll'
-  import { installDesign } from './config'
 
   const pages = ['hero', 'work', 'reel', 'about', 'contact']
   const links = pages.slice(1)
@@ -25,7 +24,6 @@
     viewer = { items, index }
   }
 
-  const removeStyles = installDesign()
   onMount(() => {
     // Let the component tree lay out before measuring the pin spacers.
     let cleanup, gl, stopLoader
@@ -45,7 +43,6 @@
       stopLoader?.()
       gl?.destroy()
       cleanup?.()
-      removeStyles()
     }
   })
 </script>

@@ -32,11 +32,13 @@ export function elements(gl) {
     cache.delete(node)
   }
   const stops = new Map()
+  const pending = new Set()
   function observe(img) {
     if (!img.matches?.('.projects picture img')) return
     stops.get(img)?.()
     stops.set(img,near(img,visible=>{
       if (visible && nearby.get(img)?.src===img.currentSrc) return
+      pending.delete(img)
       nearby.get(img)?.bitmap?.close()
       nearby.delete(img)
       if (!visible) {
@@ -47,8 +49,9 @@ export function elements(gl) {
       nearby.set(img,entry)
       if (!window.createImageBitmap) return
       createImageBitmap(img).then(bitmap=>{
-        if (nearby.get(img)===entry) entry.bitmap = bitmap
-        else bitmap.close()
+        if (nearby.get(img)!==entry) return bitmap.close()
+        entry.bitmap = bitmap
+        if (cache.get(img)?.key !== entry.src) pending.add(img)
       }).catch(()=>{})
     }))
   }
@@ -89,7 +92,7 @@ export function elements(gl) {
       if (!captureWork && !node.dataset.gl && (!front || rect.bottom<=front.rect.top || rect.top>=front.rect.bottom)) continue
       if (!rect.width || !rect.height || rect.bottom <= 0 || rect.top >= viewport.height ||
         rect.left >= viewport.width || rect.right <= 0) continue
-      let top = 0
+      let top = page.navInset || 0
       let bottom = viewport.height
       for (let fold = node.closest('.fold'); fold; fold = fold.parentElement.closest('.fold')) {
         if (!folds.has(fold)) folds.set(fold, fold.getBoundingClientRect())
@@ -160,6 +163,19 @@ export function elements(gl) {
     return entry.texture
   }
 
+  // Spread uploads across ticks so a row of four covers does not block
+  // the same animation frame. The near observer releases distant entries.
+  function warm() {
+    const node = pending.values().next().value
+    if (!node) return
+    pending.delete(node)
+    const entry = nearby.get(node)
+    if (!entry || entry.src !== node.currentSrc || cache.get(node)?.key === entry.src) return
+    prepare({node,key:entry.src,crop:[1,1]}).update(0)
+    entry.bitmap.close()
+    entry.bitmap = null
+  }
+
   function commit(visible) {
     for (const node of cache.keys()) {
       if (!visible.has(node)) {
@@ -170,7 +186,7 @@ export function elements(gl) {
       } else if (!node.hasAttribute('data-gl-ready')) node.setAttribute('data-gl-ready', '')
     }
   }
-  return { read, prepare, commit, destroy() {
+  return { read, prepare, commit, warm, destroy() {
     for (const stop of stops.values()) stop()
     document.removeEventListener('load',loaded,true)
     for (const entry of nearby.values()) entry.bitmap?.close()

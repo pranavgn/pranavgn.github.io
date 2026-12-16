@@ -4,7 +4,7 @@
 
 <script>
   import { onMount, tick } from 'svelte'
-  import { config, design } from '../config'
+  import { design } from '../config'
   import { asset, candidates, imageUrl, metadata } from '../data/media'
   import { images } from '../data/media'
   import { near } from '../lib/near'
@@ -25,7 +25,7 @@
   async function start() {
     waiting = false
     state = 'loading'
-    timer = setTimeout(() => waiting = true, $config.loading.delay)
+    timer = setTimeout(() => waiting = true, design.loading.delay)
     await tick()
     if (disposed) return
     try {
@@ -52,9 +52,7 @@
   })
 </script>
 
-<div class="slot" class:pending={state === "idle" || waiting} aria-busy={state === 'loading'} bind:this={box} style:--ratio={width/height} style:--size={$config.loading.size+'px'}
-  style:--alpha={$config.loading.opacity} style:--stroke={$config.loading.stroke+'px'}
-  style:--cycle={$config.loading.cycleMs+'ms'} style:--fade={$config.loading.fadeMs+'ms'}>
+<div class="slot" class:pending={state === "idle" || waiting} aria-busy={state === 'loading'} bind:this={box} style:--ratio={width/height}>
   <div class="base" class:gone={state === 'ready'}>
     {#if preview}<img data-gl={gl ? 'image' : undefined} src={preview} alt="" loading="lazy" decoding="async" />{/if}
   </div>
@@ -72,7 +70,7 @@
   {#if state === 'error'}
     <button class="retry" aria-label={'Retry '+(alt || 'image')} on:click={start}>↻</button>
   {:else if waiting}
-    <span class="indicator" class:dots={$config.loading.style === 'dots'} role="status" aria-label={alt ? "Loading "+alt : "Loading image"}></span>
+    <span class="indicator" class:dots={design.loading.style === 'dots'} role="status" aria-label={alt ? "Loading "+alt : "Loading image"}></span>
   {/if}
 </div>
 

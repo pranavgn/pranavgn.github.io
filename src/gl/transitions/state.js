@@ -27,5 +27,5 @@ export function framePages(pages, modal) {
   const name = tier === 'a' ? zone.name : 'rise'
   const p = tier === 'a' && menu ? gsap.parseEase(zone.easing)(progress) : progress
   return { list,
-    transition: { name, progress:p, params:zone.params, cut:route.active } }
+    transition: { name, progress:p, params:zone.params, fast:state.fast && !route.active && !modal, cut:route.active } }
 }

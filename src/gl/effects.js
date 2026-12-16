@@ -1,6 +1,6 @@
 import { gsap } from 'gsap'
 import { design } from '../config'
-import { mobile, scroll, route } from '../lib/scroll'
+import { mobile, scroll, route, yearPulse } from '../lib/scroll'
 
 export function rgb(hex) {
   const value = hex.length === 4 ? hex.slice(1).split('').map(c => c+c).join('') : hex.slice(1)
@@ -39,6 +39,8 @@ export function effects(gl, pages) {
         layer.stretch = 0
         if (!full || !layer.style || !node.dataset.gl) continue
         if (item.page.id === 'hero' || item.page.id === 'work') {
+          if (yearPulse.value && yearPulse.button === node.parentElement.parentElement)
+            layer.fold = yearPulse.value
           const pinned = node.closest('.held')
           if (pinned || item.page.id==='hero') {
             layer.impact = Math.min(1,Math.abs(speed-state.velocity)*design.work.warp/design.scroll.maxVelocity)

@@ -8,7 +8,7 @@
     <span class="wide"><StretchText text="PRANAV NAIR" /></span>
     <span class="narrow"><StretchText text="PRANAV" /><StretchText text="NAIR" /></span>
   </h1>
-  <a href="#work" on:click|preventDefault={() => cut('work')}>Scroll ↓</a>
+  <a href="#work" on:click|preventDefault={() => cut('work')}>Scroll <svg aria-hidden="true" viewBox="0 0 16 16"><path d="M8 1v14M2 9l6 6 6-6"/></svg></a>
 </div>
 
 <style>

@@ -44,7 +44,7 @@ uniform sampler2D source;
 uniform float opacity, isText, seed, strength;
 uniform vec2 crop, pixel;
 uniform vec3 printEdge, warp, ink;
-uniform vec4 band;
+uniform vec4 band, fold;
 uniform vec3 warm, light, printSettings, screenSettings;
 uniform vec3 posterSize;
 uniform float fringe;
@@ -93,6 +93,13 @@ void main() {
     gl_FragColor = color*opacity;
     return;
   }
+  // The entire top edge acts as the pole. Both contour and fill use
+  // identical coordinates, including the grain on the softened edges.
+  if (fold.x > 0.) {
+    float pull = fold.x*(1.-smoothstep(fold.x,1.01,1.-p.y));
+    p.y -= (1.-p.y)*fold.z*pull;
+    p += curl(p*warp.y+fold.x)*pull*fold.y*vec2(min(1.,pixel.x/pixel.y),1.);
+  }
   if (warp.x != 0.0) p += curl(p*warp.y+warp.z)*warp.x;
   if (band.w != 0.0) {
     float distanceToBand = abs(fract(p.y*band.z)-band.x);
@@ -105,6 +112,12 @@ void main() {
   float shifted = alphaAt(p+vec2(pixel.x*printEdge.y,0.0));
   float coverage = mix(a,shifted,edge*strength*grain);
   if (isText>1.5) coverage = edge;
+  if (fold.x > 0.) {
+    vec2 dy = pixel*fold.w*fold.x*vec2(grain-.5,1.);
+    float blur = alphaAt(p+dy)+alphaAt(p-dy)+alphaAt(p+dy*.5)+alphaAt(p-dy*.5);
+    if (isText<1.5) coverage = mix(coverage,blur*.25,fold.x);
+    coverage *= 1.-grain*strength*fold.x;
+  }
   vec3 rgb = ink*coverage;
   if (warp.z>0. && edge>0.) {
     // Only the moving glyph contour contributes a colour fringe.

@@ -139,6 +139,8 @@
       "mobile": 0.9
     },
     "resizeMs": 80,
+    "samples": 12,
+    "fastSamples": 5,
     "sampleFrames": 60,
     "slowMs": 24,
     "memoryGB": 2
@@ -171,7 +173,7 @@
     },
     "reel": {
       "tones": {
-        "paper": "#1555d9",
+        "paper": "#116961",
         "ink": "#fff6e7"
       },
       "open": true,
@@ -260,6 +262,7 @@
       "params": {
         "width": 0.74,
         "strength": 0.075,
+        "sidePoles": 1,
         "frequency": 5,
         "speed": 0.09,
         "diffusion": 23,
@@ -341,6 +344,7 @@
     "mailGap": 2,
     "mailStroke": 0.75,
     "cutStrength": 0.6,
+    "mobilePlayHeight": "clamp(24px, 5svh, 52px)",
     "playSize": "clamp(32px, 5vw, 88px)"
   },
   "work": {
@@ -356,8 +360,12 @@
     "overview": true,
     "focusYears": 4,
     "compressed": 0.27,
-    "labelTravel": 30,
+    "labelTravel": 100,
     "outlinePx": 1.35,
+    "controlOutline": 1,
+    "entranceParallax": 0.08,
+    "foldStrength": 0.085,
+    "foldSpread": 0.24,
     "controlSize": 32,
     "release": 0.36
   },

@@ -1,4 +1,5 @@
 <script>
+  import StretchText from './StretchText.svelte'
   import ImageSlot from './ImageSlot.svelte'
   import { design } from '../config'
   export let poster, title, launch
@@ -26,5 +27,8 @@
 </ImageSlot>
 {#if reel}
   <a class="showreel-link" href={"https://vimeo.com/"+vimeo.id+(vimeo.h ? "/"+vimeo.h : "")} on:click|preventDefault={launch}
-    on:pointerenter={connect} on:focus={connect}>Play showreel</a>
+    on:pointerenter={connect} on:focus={connect}>
+    <span class="desktop-play">Play showreel</span>
+    <span class="mobile-play"><StretchText gl={false} text="PLAY SHOWREEL" /></span>
+  </a>
 {/if}

@@ -10,6 +10,7 @@ import { smooth, lenis } from './smooth'
 export const zonesConfig = Object.values(design.transitions).filter(t => t.length)
 export const currentSection = writable("hero")
 export const route = { active:false }
+export const yearPulse = { button:null, value:0 }
 export const wipe = { progress: 0 }
 export const reduced = '(prefers-reduced-motion: reduce)'
 export const mobile = `(max-width: ${design.breakpoints.mobile}px)`
@@ -20,7 +21,7 @@ let timer, lastScroll = -Infinity, gesture, jump
 export function refresh() {
   clearTimeout(timer)
   const wait = design.scroll.idleMs - (performance.now()-lastScroll)
-  if (wait > 0 || lenis?.isAnimating || document.body.style.position === 'fixed') {
+  if (wait > 0 || lenis?.isScrolling || document.body.style.position === 'fixed') {
     timer = setTimeout(refresh, wait > 0 ? wait : design.scroll.idleMs)
     return
   }
@@ -39,7 +40,7 @@ export function reflowWork(heading) {
   window.scrollTo(0,Math.min(work.start,y))
   lenis?.resize()
   ScrollTrigger.update()
-  work.getTween()?.progress(1)
+  work.getTween()?.progress?.(1)
   window.dispatchEvent(new Event('cut'))
 }
 
@@ -117,7 +118,7 @@ export function setupScroll() {
     const shortPages = pages.filter(page => page.id !== 'work').map(page => page.firstElementChild)
     const centre = gsap.quickTo(shortPages,'y',{duration:design.transition.viewportSeconds,ease:'power2.out'})
     function fitChrome() {
-      if (!viewport || viewport.scale !== 1) return
+      if (!viewport || viewport.scale !== 1 || document.body.style.position === 'fixed') return
       const y = Math.max(0,viewport.height-stableViewportHeight())/2
       if (staticMode) gsap.set(shortPages,{y})
       else centre(y)
@@ -155,12 +156,12 @@ export function setupScroll() {
       // Flush just the current scrub on landing, including in-zone reversals.
       if (wasFast && !fast) {
         ScrollTrigger.update()
-        zones[active]?.getTween()?.progress(1)
+        zones[active]?.getTween()?.progress?.(1)
         shown = undefined
       }
       wasFast = fast
       const turbo = gesture.turbo()
-      const tier = turbo && root.dataset.tier === 'a' ? 'fast' : root.dataset.tier
+      const tier = turbo && !phone && root.dataset.tier === 'a' ? 'fast' : root.dataset.tier
       let page = active >= 0 ? active : zones.filter(st => st.progress === 1).length
       const zone = zones[active]
       let progress = 0
@@ -177,7 +178,7 @@ export function setupScroll() {
       // or snapping the user to another position. Cuts bypass this limit.
       const target = page + progress
       const limit = settings.minTransitionSeconds
-      if (fast || staticMode || !limit || jump?.isActive() || shown == null || Math.abs(target-shown)>1) {
+      if (phone || fast || staticMode || !limit || jump?.isActive() || shown == null || Math.abs(target-shown)>1) {
         shown = target
       } else {
         const step = gsap.ticker.deltaRatio(1)/limit
@@ -207,7 +208,9 @@ export function setupScroll() {
       const layoutKey = [i,jNext,paper,amount,amount && window.scrollY,tier,effect,handoff,paperEase,a.ink,a.paper,b.ink,b.paper,sweep].join()
       if (lastLayout !== layoutKey) {
         lastLayout = layoutKey
-        const incomingTop = amount ? next.getBoundingClientRect().top : 0
+        const reverse = route.active && route.reverse
+        const incomingTop = amount && !reverse ? next.getBoundingClientRect().top : 0
+        const outgoingTop = reverse ? current.getBoundingClientRect().top : 0
         const height = amount ? stableViewportHeight() : 0
         const melt = effect === 'directionalLiquify'
         const reveal = value => gsap.parseEase('sine.inOut')(Math.min(1,value/handoff))
@@ -221,7 +224,13 @@ export function setupScroll() {
           // Move the entering content independently of the paper colour.
           const travel = reveal(amount*handoff)
           const enter = melt || tier !== 'a' ? 1-travel : 0
-          const offset = incoming ? enter*height-incomingTop : outgoing && tier !== 'a' ? -travel*height : 0
+          const offset = incoming ? enter*height-incomingTop :
+            j === i ? -outgoingTop - (tier !== 'a' ? travel*height : 0) : 0
+          if (el.id === 'work') {
+            const lag = incoming && i === 0 && !staticMode && !turbo ?
+              Math.sin(Math.PI*amount)*design.work.entranceParallax*height : 0
+            inner.style.setProperty('--year-lag',lag+'px')
+          }
           inner.style.translate = offset ? '0 '+offset+'px' : ''
           const phase = incoming && !melt ? 1-amount : outgoing ? amount : 0
           const size = tier === 'a' ? 1-reveal(melt ? phase/handoff : phase) : 1
@@ -278,7 +287,7 @@ export function setupScroll() {
         lastMotion = motion
       }
       const key = [active,velocity,flow,paper,amount,fast,turbo,route.active].join()
-      if (previous !== key) scroll.set({ page, zone: active, progress, velocity, flow, paper, subject:amount, fast, turbo })
+      if (previous !== key) scroll.set({ page, zone: active, progress, velocity, flow, paper, subject:amount, fast, turbo:turbo && !phone })
       previous = key
     }
     pages.slice(0, -1).forEach((page, index) => {
@@ -290,7 +299,7 @@ export function setupScroll() {
           pinSpacing: true, force3D: true, invalidateOnRefresh: true,
           start: () => 'top+=' + Math.max(0,page.offsetHeight-stableViewportHeight()) + ' top',
           end: () => '+=' + stableViewportHeight()*(hold(index)+zonesConfig[index].length[size]+design.transition.extraScroll)/100,
-          scrub: staticMode || settings.scrub
+          scrub: phone || staticMode || settings.scrub
         }
       })
       zones.push(timeline.scrollTrigger)
@@ -341,7 +350,12 @@ export function cut(id) {
     window.dispatchEvent(new CustomEvent('cut',{detail:{id}}))
   }
   if (from<0 || from===to || matchMedia(reduced).matches) return arrive()
-  Object.assign(route,{active:true,from,to,subject:0,progress:0,zone:zonesConfig[Math.max(0,to-1)]})
+  // Keep the same page targets and shader for both directions.
+  const reverse = from > to
+  const progress = reverse ? 1 : 0
+  const high = Math.max(from,to)
+  Object.assign(route,{active:true,from:Math.min(from,to),to:high,destination:to,
+    reverse,subject:progress,progress,zone:zonesConfig[high-1]})
   window.dispatchEvent(new Event('routechange'))
-  jump = gsap.to(route,{progress:1,duration:design.menu.cut,ease:design.easings.fade,onComplete:arrive})
+  jump = gsap.to(route,{progress:reverse ? 0 : 1,duration:design.menu.cut,ease:design.easings.fade,onComplete:arrive})
 }

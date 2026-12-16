@@ -4,8 +4,9 @@
 </script>
 <script>
   import { onMount } from 'svelte'
-  import { config } from '../config'
+  import { design } from '../config'
   export let text
+  export let gl = true
   let box, glyphs
   onMount(() => {
     ctx ??= document.createElement('canvas').getContext('2d')
@@ -21,19 +22,14 @@
       const baseline = glyphs.querySelector('i').offsetTop
       glyphs.style.transform = `scale(${x},${y}) translate(${left}px,${ascent-baseline}px)`
     }
-    let weight
-    const stop = config.subscribe(({hero}) => {
-      if (weight === hero.displayWeight) return
-      weight = hero.displayWeight
-      document.fonts.load(weight+' 1em Deuterium').then(fit)
-    })
+    document.fonts.load(design.hero.displayWeight+' 1em Deuterium').then(fit)
     const observer = new ResizeObserver(fit)
     observer.observe(box)
-    return () => { stop(); observer.disconnect() }
+    return () => { observer.disconnect() }
   })
 </script>
 
-<span class="stretch" bind:this={box} data-gl="text"><span bind:this={glyphs}>{text}<i></i></span></span>
+<span class="stretch" bind:this={box} data-gl={gl ? 'text' : undefined}><span bind:this={glyphs}>{text}<i></i></span></span>
 
 <style>
   .stretch { display: block; position: relative; width: 100%; height: 100%; }

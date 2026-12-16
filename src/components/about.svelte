@@ -15,7 +15,7 @@
   <div>
     <h3>Selected credits</h3>
     <ul>{#each about.credits as credit}<li>{credit}</li>{/each}</ul>
-    <a class="cv" target="_blank" rel="noopener" aria-label="Open CV (PDF)" href={asset(about.cv)}>CV ↗</a>
+    <a class="cv" target="_blank" rel="noopener" aria-label="Open CV (PDF)" href={asset(about.cv)}>CV <svg aria-hidden="true" viewBox="0 0 16 16"><path d="M2 14 14 2M3 2h11v11"/></svg></a>
   </div>
 </div>
 </div>

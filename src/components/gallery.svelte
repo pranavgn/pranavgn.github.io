@@ -3,7 +3,7 @@
   import { gsap } from 'gsap'
   import { ScrollTrigger } from 'gsap/ScrollTrigger'
   import { design } from '../config'
-  import { mobile, reduced, route, reflowWork } from '../lib/scroll'
+  import { mobile, reduced, route, reflowWork, yearPulse } from '../lib/scroll'
   import { stableViewportHeight } from '../lib/viewport'
   import { items, first } from '../data/media'
   import ImageSlot from './ImageSlot.svelte'
@@ -16,9 +16,25 @@
   let redraw
   let edge, index, pinned, control
   $: overview = !years.some(year => open[year])
+  let pulse
   function toggle(year) {
+    pulse?.kill()
+    const control = index.querySelector('.year[aria-controls=year-'+year+'-body]')
+    yearPulse.button = control
+    const {duration,peak} = design.collapse
+    if (matchMedia(reduced).matches) return change(year,control)
+    const glyph = control.firstElementChild
+    const fallback = document.documentElement.dataset.tier !== 'a'
+    const target = fallback ? glyph : yearPulse
+    const prop = fallback ? 'scaleY' : 'value'
+    const rest = fallback ? 1 : 0
+    pulse = gsap.timeline({onInterrupt:() => gsap.set(target,{[prop]:rest})})
+      .to(target,{[prop]:fallback ? design.collapse.squash : 1,duration:duration*peak,ease:'power2.in'})
+      .call(change,[year,control])
+      .to(target,{[prop]:rest,duration:duration*(1-peak),ease:design.easings.collapse})
+  }
+  function change(year,button) {
     const closing = open[year]
-    const button = index.querySelector('.year[aria-controls=year-'+year+'-body]')
     flushSync(() => {
       if (closing && design.work.overview) for (const id of years) open[id] = false
       open[year] = !closing
@@ -33,7 +49,7 @@
     const slot = page.parentElement
     const headings = [...index.querySelectorAll('.year')]
     const moveLabel = gsap.quickSetter(edge,'y','px')
-    const roll = gsap.quickSetter(edge.firstElementChild,'yPercent')
+    const labels = Array.from(edge.querySelectorAll('span'),el=>gsap.quickSetter(el,'y','px'))
     const moveControl = gsap.quickSetter(control,'y','px')
     const setters = headings.map(h => [gsap.quickSetter(h,'y','px'),gsap.quickSetter(h,'scaleY')])
     const mm = gsap.matchMedia()
@@ -43,6 +59,7 @@
         height = stableViewportHeight()
         extent = height + height*design.work.yearHeight/100
         inset = parseFloat(getComputedStyle(page).paddingTop)
+        page.navInset = inset
         room = height - inset - parseFloat(getComputedStyle(page).paddingBottom)
         total = index.offsetHeight
         rows = headings.map(h => ({ top:h.offsetTop, h:h.offsetHeight, travel:h.nextElementSibling.offsetHeight }))
@@ -52,13 +69,22 @@
         if (!rows || !total) return
         // Ignore transient transforms applied by the preceding transition.
         const work = ScrollTrigger.getById('work')
-        const top = route.active && route.to === 1 ? inset : inset + Math.min(0,slot.offsetTop - Math.min(window.scrollY,work?.start ?? Infinity))
+        const top = route.active && route.destination === 1 ? inset : inset + Math.min(0,slot.offsetTop - Math.min(window.scrollY,work?.start ?? Infinity))
+        // Clip native captions and thumbnails at the same edge as the GL scissor.
+        const clip = Math.max(0,inset-top)
+        if (page.clipTop !== clip) {
+          page.clipTop = clip
+          index.style.clipPath = clip ? 'inset('+clip+'px -100% 0)' : ''
+        }
         const center = gsap.utils.clamp(0,total,height/2-top)
         const span = height*design.work.labelTravel/100
         const active = Math.max(0,rows.findLastIndex(r=>r.top<=center+span/2))
         const part = gsap.utils.clamp(0,1,(rows[active].top-center)/span+.5)
-        roll(-(active-(active ? gsap.parseEase('sine.inOut')(part) : 0))*100/years.length)
-        moveLabel(center)
+        if (!conditions.mobile && !overview) {
+          const position = active-(active ? gsap.parseEase('sine.inOut')(part) : 0)
+          labels.forEach((set,i) => set(gsap.utils.clamp(-1,1,position-i)*height))
+          moveLabel(center)
+        }
         const {compressed,yearScale,compressAt} = design.work
         const focusYears = Math.min(years.length,design.work.focusYears)
         const offset = gsap.utils.clamp(0,total-room,inset-top)
@@ -106,7 +132,7 @@
     })
     function syncRoute() { redraw?.() }
     window.addEventListener('routechange',syncRoute)
-    return () => { window.removeEventListener('routechange',syncRoute); mm.revert() }
+    return () => { pulse?.kill(); window.removeEventListener('routechange',syncRoute); mm.revert() }
   })
 </script>
 
@@ -156,9 +182,10 @@
     position:absolute; top:0; right:0; z-index:3; min-width:var(--hit); height:var(--hit);
     font-size:var(--label-size); font-weight:var(--mast-weight); color:var(--blue);
   }
-  .year { color:var(--gold); }
+  .year.heading { color:var(--gold); scale:none; }
   .year :global(.stretch:not([data-gl-ready]) > span) { -webkit-text-stroke:var(--outline) var(--blue); }
-  .year > span:last-child { font-size:var(--label-size); font-weight:var(--mast-weight); }
+  .year > span:first-child { translate:0 var(--year-lag,0px); }
+  .year > span:last-child { -webkit-text-stroke:var(--control-outline) var(--blue); font-size:var(--label-size); font-weight:var(--mast-weight); }
   @media(min-width:769px) {
     .pin-toggle { display:none; }
     .year > span:last-child { font-size:var(--control-size); }
@@ -188,9 +215,9 @@
   .project-index:not(.overview) .year:last-of-type[aria-expanded=false] { margin-bottom:calc(var(--room) - var(--year-height)); }
   .year-label {
     position:absolute; top:0; left:calc(-1 * var(--pad)); translate:0 -50%;
-    height:5em; width:1.4em; overflow:clip; pointer-events:none; font-size:var(--label-size); font-weight:var(--weight);
+    height:100svh; width:1.4em; overflow:clip; pointer-events:none; font-size:var(--label-size); font-weight:300;
   }
-  .year-label span { display:grid; place-items:center; height:5em; width:100%; writing-mode:vertical-rl; transform:rotate(180deg); }
+  .year-label span { position:absolute; inset:0; display:grid; place-items:center; height:100svh; width:100%; writing-mode:vertical-rl; transform:rotate(180deg); }
   .projects {
     display:grid; grid-template-columns:repeat(var(--columns),minmax(0,1fr));
     gap:var(--row-gap) var(--gap); padding-block:var(--gap) var(--row-gap);

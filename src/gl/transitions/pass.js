@@ -51,6 +51,10 @@ export function transitionPass(renderer, pass) {
       const button = document.querySelector('dialog .menu') && document.querySelector('.hamburger')
       gl.uniform2f(u.origin,button ? 1-button.offsetWidth/(2*view.width) : 0,button ? 1-button.offsetHeight/(2*view.height) : 0)
     }
+    if (u.sidePoles) {
+      gl.uniform1f(u.sidePoles,params.sidePoles || 0)
+      gl.uniform1f(u.samples,transition.fast ? design.gl.fastSamples : design.gl.samples)
+    }
     if (u.fringe) gl.uniform1f(u.fringe,params === design.transitions['hero-work'].params ? design.hero.fringePx : 0)
     if (mast) {
       const [left,right] = mast
@@ -63,7 +67,9 @@ export function transitionPass(renderer, pass) {
     }
     for (const key in params) if (u[key]) {
       const softenCut = transition.cut && ['strength','motion','swirl','radius'].includes(key)
-      gl.uniform1f(u[key],params[key]*(softenCut ? design.nav.cutStrength : 1))
+      if (key==='sidePoles') continue
+      const value = key==='taps' && transition.fast ? design.gl.fastSamples : params[key]
+      gl.uniform1f(u[key],value*(softenCut ? design.nav.cutStrength : 1))
     }
     pass.draw()
     if (blur && params.diffusion) {
