@@ -66,7 +66,7 @@ p, h3 { margin: 0; }
   .bio { display:block; line-height:1.2; }
   .about-layout .bio p { font-size:var(--small); margin-bottom:var(--small); }
 }
-.page-inner :is(.heading,.feature .project-meta,.pin-toggle,.marks,.bio,.play-video,.showreel-link,.social,footer > span,.intro > a,.year-label) {
+.page-inner :is(.heading,.feature .project-meta,.pin-toggle,.marks,.play-video,.showreel-link,.social,footer > span,.intro > a,.year-label) {
   scale:1 var(--details,1);
 }
 .heading.year, .year > span:first-child { transform-origin: center top; }
@@ -79,13 +79,10 @@ p, h3 { margin: 0; }
 .bio p { font-size: var(--body); max-width: var(--bioWidth); }
 .bio .slot { width: var(--preview); }
 footer { align-items:center; justify-content:center; gap:var(--hit); position:relative; }
-#contact { padding-bottom:max(var(--small),env(safe-area-inset-bottom)); }
+#contact { min-height:100dvh; padding-bottom:max(var(--small),env(safe-area-inset-bottom)); }
 #contact footer { height:calc(var(--room) + var(--pad) - max(var(--small),env(safe-area-inset-bottom))); }
 footer > span { position:absolute; bottom:0; }
 #work .slot, #work .project-meta, #work article { background:transparent; }
-html[data-section="work"] :is(.mast,.hamburger) { mix-blend-mode:normal; }
-html[data-section="work"] .mast a, html[data-section="work"] .hamburger { color:var(--blue); font-weight:var(--mast-weight); }
-html[data-section="work"] .mast .home { color:var(--gold); }
 .mail, .menu a { position:relative; }
 .mail:is(:hover,:focus-visible)::after, .menu a:is(:hover,:focus-visible)::after {
   content:''; position:absolute; inset:calc(100% + var(--mail-gap)) 0 auto;
@@ -143,7 +140,7 @@ dialog::backdrop { background: transparent; }
 }
 
 #portfolio-gl {
-  position: fixed; inset: 0; width: 100% !important; height: 100% !important;
+  position: fixed; inset: 0; width: 100% !important; height: 100lvh !important;
   z-index: -1; pointer-events: none;
 }
 [data-gl-page], .slot:has([data-gl-ready]) { background: transparent !important; }
@@ -157,7 +154,6 @@ html[data-tier="c"] .page { background:transparent; }
 html[data-tier="c"] { background:var(--sweep,var(--bg)) fixed; }
 .mast nav a { letter-spacing:inherit; }
 .page[inert] { pointer-events: none; }
-#portfolio-gl.overlay-pass { z-index: 11; }
 .page[inert] { visibility: hidden; }
 dialog .menu { grid-template-rows: repeat(4,minmax(0,1fr)); gap:calc(2 * var(--small)); padding-bottom:var(--small); }
 dialog .menu a[href] { text-decoration:none; }
@@ -165,13 +161,12 @@ dialog .menu a:is(:hover,:active,:focus-visible)::after {
   content:""; position:absolute; inset:calc(100% + var(--small) / 2) 0 auto;
   height:calc(2 * var(--iconHeight)); background:currentColor;
 }
-.mast .home, .hamburger { color:white; }
-.mast, .hamburger { mix-blend-mode:difference; }
-.mast nav a { color:white; }
+.mast a, .hamburger { color:var(--nav-ink,var(--fg)); }
+.mast nav a { font-weight:300; }
 .marks {
   position:absolute; inset:var(--small); display:grid; grid-template:repeat(3,1fr) / repeat(3,1fr); place-items:center;
   pointer-events:none; z-index:1; font-size:var(--label-size); font-weight:300; line-height:1; letter-spacing:0;
-  color:white; mix-blend-mode:difference;
+  color:var(--fg);
 }
 .marks span:nth-child(5) { visibility:hidden; }
 @media(max-width:768px) {

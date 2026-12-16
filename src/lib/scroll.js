@@ -8,7 +8,6 @@ import { design } from '../config'
 import { smooth, lenis } from './smooth'
 
 export const zonesConfig = Object.values(design.transitions).filter(t => t.length)
-export const preview = { active:false }
 export const route = { active:false }
 export const wipe = { progress: 0 }
 export const reduced = '(prefers-reduced-motion: reduce)'
@@ -43,9 +42,7 @@ export function reflowWork(heading) {
   window.dispatchEvent(new Event('cut'))
 }
 
-const baked = gsap.utils.interpolate(curve)
-let ease = baked
-export function zoneEase(fn = baked) { ease = fn }
+const ease = gsap.utils.interpolate(curve)
 function eased(p) {
   const { zoneStart } = design.scroll
   return gsap.utils.clamp(0,1,ease(gsap.utils.clamp(0,1,(p-zoneStart)/(1-zoneStart))))
@@ -58,7 +55,14 @@ export function setupScroll() {
   const nav = document.querySelector('.mast')
   const root = document.documentElement
   let y = window.scrollY
+  let width = innerWidth, height = stableViewportHeight()
   function resize() {
+    // Browser chrome changes the visual viewport, not the pin geometry.
+    const h = stableViewportHeight()
+    if (width === innerWidth && h === height) return
+    width = innerWidth
+    height = h
+    cancel()
     clearTimeout(timer)
     timer = setTimeout(refresh,settings.idleMs)
   }
@@ -68,7 +72,7 @@ export function setupScroll() {
     route.active = false
     window.dispatchEvent(new Event('routechange'))
   }
-  const interrupts = ['wheel','touchstart','keydown','resize']
+  const interrupts = ['wheel','touchstart','keydown']
   interrupts.forEach(event => window.addEventListener(event,cancel,{passive:true}))
   window.addEventListener('resize',resize,{passive:true})
   // A breakpoint rebuild temporarily removes all pin spacing. Keep the
@@ -107,6 +111,18 @@ export function setupScroll() {
   mm.add({ mobile, desktop: `not all and ${mobile}`, reduced }, context => {
     const { mobile: phone, reduced: staticMode } = context.conditions
     const zones = []
+    // Centre short pages without resizing the pin spacers or text textures.
+    const viewport = window.visualViewport
+    const shortPages = pages.filter(page => page.id !== 'work').map(page => page.firstElementChild)
+    const centre = gsap.quickTo(shortPages,'y',{duration:design.transition.viewportSeconds,ease:'power2.out'})
+    function fitChrome() {
+      if (!viewport || viewport.scale !== 1) return
+      const y = Math.max(0,viewport.height-stableViewportHeight())/2
+      if (staticMode) gsap.set(shortPages,{y})
+      else centre(y)
+    }
+    fitChrome()
+    viewport?.addEventListener('resize',fitChrome,{passive:true})
     const size = phone ? 'mobile' : 'desktop'
     const hold = i => (phone ? design.zones.mobileHold : design.zones.hold) + (design.zones[pages[i].id+'Hold'] || 0)
     const start = i => zones[i].start + stableViewportHeight()*hold(i)/100
@@ -116,7 +132,9 @@ export function setupScroll() {
     let previous = '', lastLayout = '', lastMotion = ''
     const squash = gsap.quickSetter('.mail', 'scaleY')
     const roles = Array.from(document.querySelectorAll('.roles .stretch'), node => gsap.quickSetter(node,'scaleY'))
-    const shift = gsap.quickSetter('.bio > *, .social a', 'y', 'px')
+    const shift = gsap.quickSetter('.social a', 'y', 'px')
+    const bio = gsap.quickSetter('.bio > p','x','vw')
+    const credits = gsap.quickSetter('.bio > div:last-child','x','vw')
     const tracking = gsap.quickSetter('.mast nav', 'letterSpacing')
     const navScale = gsap.quickSetter(nav, 'scaleY')
     const navZoom = gsap.quickSetter(nav, 'scaleX')
@@ -143,11 +161,10 @@ export function setupScroll() {
       const tier = turbo && root.dataset.tier === 'a' ? 'fast' : root.dataset.tier
       let page = active >= 0 ? active : zones.filter(st => st.progress === 1).length
       const zone = zones[active]
-      let progress = 0, depth = 0
+      let progress = 0
       if (zone) {
         const from = start(active)
         const point = fast ? window.scrollY : zone.start + zone.animation.progress() * (zone.end-zone.start)
-        if (active > 0 && !staticMode && from > zone.start) depth = Math.min(1,(point-zone.start)/(from-zone.start))
         const raw = zone.end-point < settings.edgePx ? 1 : gsap.utils.clamp(0,1,(point-from)/(zone.end-from))
         const easedZone = eased(raw)
         progress = staticMode ? Math.round(raw) : tier === 'a' ?
@@ -167,31 +184,38 @@ export function setupScroll() {
       const flow = shown
       const i = route.active ? route.from : Math.floor(flow)
       const jNext = route.active ? route.to : i+1
-      const amount = route.active ? route.progress : flow-i
+      const phase = route.active ? route.progress : flow-i
       if (flow !== target) {
         page = active = i
-        progress = amount
+        progress = phase
       }
       const current = pages[i], next = pages[jNext]
       const a = design.pages[current.id].tones
       const b = next ? design.pages[next.id].tones : a
       const effect = tier === 'a' ? (route.active ? route.zone : zonesConfig[i])?.name : 'rise'
-      const {handoff,paperEase,sweep} = design.transition
-      const layoutKey = [i,jNext,amount,amount && window.scrollY,tier,effect,handoff,paperEase,a.ink,a.paper,b.ink,b.paper,sweep].join()
+      const {handoff,paperEase,sweep,extraScroll,chromaStart} = design.transition
+      const chromatic = effect === 'defocusChromatic'
+      // Keep the original subject travel after the paper-only lead.
+      const length = zonesConfig[i]?.length[size] || 0
+      const span = chromatic && !route.active ? extraScroll/(length+extraScroll) : 1
+      const paper = Math.min(1,phase/span)
+      const lead = chromatic ? span*chromaStart : 0
+      const amount = Math.max(0,(phase-lead)/(1-lead))
+      if (route.active) route.subject = amount
+      const layoutKey = [i,jNext,paper,amount,amount && window.scrollY,tier,effect,handoff,paperEase,a.ink,a.paper,b.ink,b.paper,sweep].join()
       if (lastLayout !== layoutKey) {
         lastLayout = layoutKey
         const incomingTop = amount ? next.getBoundingClientRect().top : 0
         const height = amount ? stableViewportHeight() : 0
-        const chromatic = effect === 'defocusChromatic'
         const melt = effect === 'directionalLiquify'
         const reveal = value => gsap.parseEase('sine.inOut')(Math.min(1,value/handoff))
         pages.forEach((el,j) => {
           const inner = el.firstElementChild
           const incoming = amount && j === jNext
           const outgoing = amount && j === i
-          const active = j === (amount < .5 ? i : jNext)
+          const active = j === (amount < (melt ? handoff : .5) ? i : jNext)
           if (el.inert === active) el.inert = !active
-          el.style.visibility = active || incoming || outgoing ? 'visible' : 'hidden'
+          el.style.visibility = active || incoming || (outgoing && (!melt || amount < handoff)) ? 'visible' : 'hidden'
           // Move the entering content independently of the paper colour.
           const travel = reveal(amount*handoff)
           const enter = melt || tier !== 'a' ? 1-travel : 0
@@ -202,9 +226,11 @@ export function setupScroll() {
           inner.style.setProperty('--details',size)
           inner.style.setProperty('--display',chromatic || melt && outgoing ? 1 : size)
         })
-        const front = gsap.parseEase(paperEase)(amount)*(1+sweep)
+        const front = gsap.parseEase(paperEase)(paper)*(1+sweep)
         const header = front < 1 ? current : next
         root.dataset.section = header.id
+        const palette = design.pages[header.id]
+        root.style.setProperty('--nav-ink',palette.poster?.warm || palette.tones.ink)
         root.style.setProperty('--fg',front < 1 ? a.ink : b.ink)
         root.style.setProperty('--bg',a.paper)
         if (tier === 'c') root.style.setProperty('--sweep',
@@ -219,9 +245,12 @@ export function setupScroll() {
       const speed = staticMode || fast || !amount ? 0 : velocity/settings.maxVelocity
       const pulse = staticMode || fast ? 0 : Math.sin(Math.PI*amount)
       const { squash: scale, tracking: spacing, parallax } = design.textAnim
-      const rolePhase = !turbo && jNext === 3 && amount ? amount : 1
+      const rolePhase = !turbo && jNext === 3 ? amount : 1
+      const slide = staticMode || turbo ? 0 : design.textAnim.bioTravel *
+        (jNext === 3 ? 1-gsap.parseEase('sine.inOut')(amount) :
+         i === 3 ? gsap.parseEase('sine.inOut')(Math.min(1,amount/handoff)) : 0)
       const intensity = pulse*design.nav.transitionAmount
-      const motion = [speed,pulse,scale,spacing,parallax,intensity,effect,rolePhase,design.textAnim.roleStagger].join()
+      const motion = [slide,speed,pulse,scale,spacing,parallax,intensity,effect,rolePhase,design.textAnim.roleStagger].join()
       if (lastMotion !== motion) {
         const energy = pulse
         squash(1-scale*energy)
@@ -230,6 +259,8 @@ export function setupScroll() {
           const t = gsap.utils.clamp(0,1,(rolePhase-delay)/(1-delay))
           set((1-scale*energy)*gsap.parseEase('sine.inOut')(t))
         })
+        bio(-slide)
+        credits(slide)
         shift(-parallax*(speed+pulse))
         tracking('calc(var(--tracking) + '+spacing*energy+'em)')
         navScale(1-intensity)
@@ -237,8 +268,8 @@ export function setupScroll() {
         navShift(effect === 'directionalLiquify' ? -intensity*parallax : 0)
         lastMotion = motion
       }
-      const key = [active,velocity,flow,depth,fast,turbo].join()
-      if (previous !== key) scroll.set({ page, zone: active, progress, velocity, flow, depth, fast, turbo })
+      const key = [active,velocity,flow,paper,amount,fast,turbo,route.active].join()
+      if (previous !== key) scroll.set({ page, zone: active, progress, velocity, flow, paper, subject:amount, fast, turbo })
       previous = key
     }
     pages.slice(0, -1).forEach((page, index) => {
@@ -249,7 +280,7 @@ export function setupScroll() {
           id: page.id, trigger: page, pin: true, pinSpacer: page.parentElement,
           pinSpacing: true, force3D: true, invalidateOnRefresh: true,
           start: () => 'top+=' + Math.max(0,page.offsetHeight-stableViewportHeight()) + ' top',
-          end: () => '+=' + stableViewportHeight()*(hold(index)+zonesConfig[index].length[size])/100,
+          end: () => '+=' + stableViewportHeight()*(hold(index)+zonesConfig[index].length[size]+design.transition.extraScroll)/100,
           scrub: staticMode || settings.scrub
         }
       })
@@ -264,6 +295,7 @@ export function setupScroll() {
     lenis?.resize()
     gsap.ticker.add(publish)
     return () => {
+      viewport?.removeEventListener('resize',fitChrome)
       gesture.destroy()
       gsap.ticker.remove(publish)
       if (cleanup) cleanup()
@@ -300,7 +332,7 @@ export function cut(id) {
     window.dispatchEvent(new CustomEvent('cut',{detail:{id}}))
   }
   if (from<0 || from===to || matchMedia(reduced).matches) return arrive()
-  Object.assign(route,{active:true,from,to,progress:0,zone:zonesConfig[Math.max(0,to-1)]})
+  Object.assign(route,{active:true,from,to,subject:0,progress:0,zone:zonesConfig[Math.max(0,to-1)]})
   window.dispatchEvent(new Event('routechange'))
   jump = gsap.to(route,{progress:1,duration:design.menu.cut,ease:design.easings.fade,onComplete:arrive})
 }

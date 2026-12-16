@@ -1,10 +1,11 @@
 // Share one observer across slots. Percentage margins are relative to width,
 // so derive the vertical margin from the viewport in pixels instead.
 import { config, design } from '../config'
+import { stableViewportHeight } from './viewport'
 import { scroll } from './scroll'
 
 const callbacks = new Map()
-let observer, skipping = false, margin
+let observedHeight, observer, skipping = false, margin
 config.subscribe(({loading}) => {
   if (margin === loading.preload) return
   margin = loading.preload
@@ -19,19 +20,23 @@ scroll.subscribe(({ fast, velocity }) => {
   skipping = fast
 })
 
+function resize() {
+  if (stableViewportHeight() !== observedHeight) observe()
+}
 function observe() {
+  observedHeight = stableViewportHeight()
   observer?.disconnect()
   observer = new IntersectionObserver(entries => {
     if (skipping) return
     for (const entry of entries) callbacks.get(entry.target)?.(entry.isIntersecting)
-  }, { rootMargin: window.innerHeight*margin + 'px 0px' })
+  }, { rootMargin: observedHeight*margin + 'px 0px' })
   callbacks.forEach((_, node) => observer.observe(node))
 }
 
 export function near(node, update) {
   if (!callbacks.size) {
     observe()
-    window.addEventListener('resize', observe, { passive: true })
+    window.addEventListener('resize', resize, { passive: true })
   }
   callbacks.set(node, update)
   observer.observe(node)
@@ -40,7 +45,7 @@ export function near(node, update) {
     observer.unobserve(node)
     if (!callbacks.size) {
       observer.disconnect()
-      window.removeEventListener('resize', observe)
+      window.removeEventListener('resize', resize)
     }
   }
 }

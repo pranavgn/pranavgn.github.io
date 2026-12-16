@@ -44,8 +44,7 @@ export default defineConfig(async ({ command }) => {
     const tiny = await image.resize(design.images.placeholderWidth).blur().webp().toBuffer()
     metadata[url] = { width, height, placeholder: 'data:image/webp;base64,'+tiny.toString('base64') }
   }
-  // Bake the default CustomEase once. The live editor loads its own
-  // curve compiler, so visitors need neither the SVG parser nor another fetch.
+  // Bake CustomEase so visitors do not need the SVG parser.
   CustomEase.register(gsap)
   const zone = design.scroll.zoneEase
   const ease = Array.isArray(zone) ? CustomEase.create('',zone.join(',')) : gsap.parseEase(zone)
@@ -81,8 +80,7 @@ export default defineConfig(async ({ command }) => {
           .map((id,i) => ({ id,i,year:id.slice(1,5),title:id.split('/').pop().split('.')[0],...imageDetails[id] }))
         const groups = Object.keys(design.pages.work.years).reverse().map(year=>items.filter(item=>item.year===year))
         const first = groups.findIndex(group=>group.length)
-        const featured = groups[first]?.map(({id})=>'minmax(0,'+images[id].width/images[id].height+'fr)').join(' ')
-        const media = JSON.stringify({ hashes, images, metadata, items, first, featured, curve }).replaceAll('<', '\\u003c')
+        const media = JSON.stringify({ hashes, images, metadata, items, first, curve }).replaceAll('<', '\\u003c')
         const settings = JSON.stringify(design).replaceAll('<', '\\u003c')
         const glsl = JSON.stringify(sources).replaceAll('<', '\\u003c')
         return html.replace('</body>', () => `<script id="media" type="application/json">${media}</script>

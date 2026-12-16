@@ -21,7 +21,7 @@ export function effects(gl, pages) {
   }
   window.addEventListener('pointermove', move, { passive: true })
 
-  function update(visible, modal, preview, transition) {
+  function update(visible, modal, transition) {
     const { grain, liquify: l, stretch } = design
     const time = gsap.globalTimeline.time()
     const dt = Math.max(0, time-last)
@@ -53,10 +53,10 @@ export function effects(gl, pages) {
     }
     const flow = Math.min(fields.length-1, Math.max(0,state.flow))
     const index = Math.floor(flow)
-    if (route.active) preview = route
-    const first = modal ? fields[0] : fields[preview?.from ?? index]
-    const next = modal ? first : fields[preview?.to ?? index+1] || first
-    const progress = preview?.progress ?? flow-index
+    const jump = route.active ? route : null
+    const first = modal ? fields[0] : fields[jump?.from ?? index]
+    const next = modal ? first : fields[jump?.to ?? index+1] || first
+    const progress = state.paper ?? flow-index
     const paperMix = gsap.parseEase(design.transition.paperEase)(progress)
     const moving = full && !visible.some(item=>item.page.id==='hero') && (Math.abs(state.velocity) > design.overprint.animateThreshold ||
       transition && transition.progress !== priorProgress)
@@ -65,14 +65,13 @@ export function effects(gl, pages) {
     const docHeight = document.documentElement.scrollHeight
     const position = window.scrollY
     return {
-      ink: visible.map(({page}) => rgb(design.pages[page.id]?.tones.ink || first.ink)), seed, flow, active: speed !== 0 || impulse !== 0,
+      ink: visible.map(({page}) => rgb(design.pages[page.id]?.tones.ink || first.ink)), seed, flow, paperMix, active: speed !== 0 || impulse !== 0,
       apply(u, view) {
         gl.uniform3fv(u.paper,rgb(first.paper))
         gl.uniform3fv(u.nextPaper,rgb(next.paper))
         gl.uniform2f(u.sweep,paperMix,design.transition.sweep)
         gl.uniform1f(u.paperGrain,first.paper === next.paper ? 0 : design.transition.paperGrain*Math.sin(Math.PI*paperMix))
         const span = Math.max(docHeight,design.gradients.minSpan*view.height)
-        gl.uniform2f(u.depth,state.depth || 0,design.gradients.depth)
         gl.uniform3f(u.field,position/span,view.height/span,design.gradients.amount)
         const peak = transition?.name === 'defocusChromatic' ? Math.sin(Math.PI*transition.progress) : 0
         gl.uniform1f(u.split,design.chroma.maxSplit*peak*(transition?.cut ? design.nav.cutStrength : 1))

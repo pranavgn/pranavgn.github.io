@@ -2,7 +2,7 @@ import { Renderer } from 'ogl'
 import { pageTarget } from './textures'
 import { gsap } from 'gsap'
 import { config, design } from '../config'
-import { mobile, preview } from '../lib/scroll'
+import { mobile } from '../lib/scroll'
 import { elements } from './elements'
 import { effects, rgb } from './effects'
 import { framePages } from './transitions/state'
@@ -57,19 +57,19 @@ function scene(canvas) {
     if (!view.width || !view.height) return
     const normalize = r => [r.left/view.width, r.top/view.height, r.width/view.width, r.height/view.height]
     // Read every visible box before uploads, DOM mutations or canvas moves.
-    const { list, transition, live, turbo } = framePages(pages, modal)
+    const { list, transition, turbo } = framePages(pages, modal)
     const mast = transition?.params.funnel && [
       document.querySelector('.home').getBoundingClientRect(),
       document.querySelector(matchMedia(mobile).matches ? '.hamburger span' : '.mast nav').getBoundingClientRect()
     ]
     const visible = list.map(page => ({ page }))
     const nodes = []
-    const signature = [view.width, view.height, !!modal, !!live, transition?.name, transition?.progress, window.scrollY]
+    const signature = [view.width, view.height, !!modal, transition?.name, transition?.progress, window.scrollY]
     let animated = false
     for (const item of visible) {
-      const inner = item.page.firstElementChild
-      const offset = (live ? -item.page.getBoundingClientRect().top - (parseFloat(inner.style.translate.split(' ')[1]) || 0) : 0)
-      item.layers = turbo ? [] : registry.read(item.page, view, renderer.dpr, offset, item.page.id === 'work' && item === visible[0] && (transition?.cut || transition?.name === 'directionalLiquify'))
+      const spent = item === visible[0] && transition?.name === 'directionalLiquify' &&
+        transition.progress >= design.transition.handoff
+      item.layers = turbo || spent ? [] : registry.read(item.page, view, renderer.dpr, item.page.id === 'work' && item === visible[0] && (transition?.cut || transition?.name === 'directionalLiquify'))
       signature.push(item.page.id)
       for (const layer of item.layers) {
         nodes.push(layer.node)
@@ -77,9 +77,9 @@ function scene(canvas) {
         animated ||= layer.video
       }
     }
-    const effect = fx.update(visible, modal, live ? preview : null, transition)
-    signature.push(effect.seed,...effect.ink)
-    for (const item of visible) for (const layer of item.layers) signature.push(layer.stretch,layer.impact,layer.outline)
+    const effect = fx.update(visible, modal, transition)
+    signature.push(effect.paperMix,effect.seed,...effect.ink)
+    for (const item of visible) for (const layer of item.layers) signature.push(layer.stretch,layer.impact,layer.outline,layer.solid)
     const key = signature.join('|')
     const redraw = dirty || animated || key !== last || nodes.length !== priorNodes.length ||
       nodes.some((node, i) => node !== priorNodes[i])
@@ -97,7 +97,6 @@ function scene(canvas) {
     gl.uniform1i(u.currentPage, 0)
     effect.apply(u, view)
     pass.draw()
-    canvas.classList.toggle('overlay-pass', !!live)
     if (!redraw) return
     const host = modal || document.body
     if (canvas.parentElement !== host) host.prepend(canvas)
@@ -116,8 +115,9 @@ function scene(canvas) {
       // A transparent second target stays clear until another page uses it.
       if (!item && target.empty) return
       // Reuse a stationary poster through all the aperture and RGB passes.
-      const still = item?.layers.length && item.layers.every(l => !l.style && !l.video || item.page.id==='hero' && !l.impact)
-        ? item.layers.map(l => [l.key,...normalize(l.rect),l.top,l.bottom,l.opacity,...l.crop]).join('|')
+      const still = item?.layers.length && item.layers.every(l => !l.style && !l.video || item.page.id==='hero' && !l.impact ||
+        item.page.id==='work' && l.node.hasAttribute('data-caption'))
+        ? item.layers.map(l => [l.key,...normalize(l.rect),l.top,l.bottom,l.opacity,...l.crop.map(Math.abs)]).join('|')
         : null
       if (still && still === target.still) return
       target.still = still
@@ -154,7 +154,7 @@ function scene(canvas) {
             textAnim.mode === 'partialStretch' ? layer.stretch : 0
           gl.uniform2f(u.pixel,1/layer.rect.width,1/layer.rect.height)
           const year = item.page.id==='work' && layer.node.dataset.gl==='text'
-          gl.uniform3fv(u.ink,year && !layer.outline ? rgb(design.pages.work.tones.display) : ink[index])
+          gl.uniform3fv(u.ink,year && !layer.outline && !layer.solid ? rgb(design.pages.work.tones.display) : ink[index])
           gl.uniform1f(u.fringe,overprint.fringePx)
           gl.uniform1f(u.seed,seed)
           gl.uniform1f(u.strength,grain.amount)
@@ -178,7 +178,7 @@ function scene(canvas) {
   } }
 }
 
-export function createRenderer(tier, controls) {
+export function createRenderer(tier) {
   const canvas = document.createElement('canvas')
   canvas.id = 'portfolio-gl'
   canvas.setAttribute('aria-hidden', 'true')
@@ -196,7 +196,7 @@ export function createRenderer(tier, controls) {
     tier.available(false)
   }
   function frame() {
-    if (!current || document.hidden || controls.paused) { lastTime = undefined; return }
+    if (!current || document.hidden) { lastTime = undefined; return }
     try {
       if (!linked) {
         if (!current.ready()) return

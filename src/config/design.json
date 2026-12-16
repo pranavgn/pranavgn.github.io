@@ -9,7 +9,7 @@
     "placeholderWidth": 16,
     "poster": "/2025/20251.webp",
     "thumbnailSizes": "(max-width: 768px) 46vw, (max-width: 1024px) 30vw, 23vw",
-    "featuredSizes": "(max-width: 768px) 94vw, 68vw"
+    "featuredSizes": "(max-width: 768px) 46vw, 48vw"
   },
   "palette": {
     "bg": "#000",
@@ -141,13 +141,6 @@
     "slowMs": 24,
     "memoryGB": 2
   },
-  "dev": {
-    "slowScale": 0.25,
-    "readoutMs": 300,
-    "directionWindowMs": 300,
-    "maxDirectionFlips": 2,
-    "frameBudgetMs": 20
-  },
   "pages": {
     "hero": {
       "tones": {
@@ -158,9 +151,9 @@
     },
     "work": {
       "tones": {
-        "ink": "#2147ac",
+        "ink": "#273f87",
         "paper": "#ffe8ef",
-        "display": "#c58c00"
+        "display": "#daa000"
       },
       "open": true,
       "years": {
@@ -230,19 +223,14 @@
   },
   "transition": {
     "fade": 0.25,
-    "preview": 1.6,
     "blurScale": 0.5,
-    "easeOptions": [
-      "none",
-      "power1.inOut",
-      "power2.inOut",
-      "sine.inOut",
-      "power3.inOut"
-    ],
     "handoff": 0.62,
     "paperEase": "sine.inOut",
     "paperGrain": 0.085,
-    "sweep": 0.28
+    "sweep": 0.64,
+    "extraScroll": 35,
+    "viewportSeconds": 0.18,
+    "chromaStart": 0.75
   },
   "transitions": {
     "hero-work": {
@@ -380,6 +368,7 @@
     "squash": 0.015,
     "parallax": 9,
     "tracking": 0.012,
+    "bioTravel": 100,
     "roleWarp": 0.045,
     "roleStagger": 0.085
   },
@@ -397,8 +386,7 @@
   },
   "gradients": {
     "minSpan": 2,
-    "amount": 0.012,
-    "depth": 0.12
+    "amount": 0.012
   },
   "partialStretch": {
     "band": 0.46,

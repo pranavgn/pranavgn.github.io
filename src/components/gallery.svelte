@@ -5,7 +5,7 @@
   import { config, design } from '../config'
   import { mobile, reduced, route, reflowWork } from '../lib/scroll'
   import { stableViewportHeight } from '../lib/viewport'
-  import { items, first, featured } from '../data/media'
+  import { items, first } from '../data/media'
   import ImageSlot from './ImageSlot.svelte'
   import StretchText from './StretchText.svelte'
 
@@ -48,20 +48,22 @@
     const setters = headings.map(h => [gsap.quickSetter(h,'y','px'),gsap.quickSetter(h,'scaleY')])
     const mm = gsap.matchMedia()
     mm.add({ mobile, desktop: 'not all and '+mobile, reduced }, ({conditions}) => {
-      let rows, height, inset, room
+      let rows, height, inset, room, total, extent
       function measure() {
         height = stableViewportHeight()
+        extent = height + height*design.work.yearHeight/100
         inset = parseFloat(getComputedStyle(page).paddingTop)
         room = height - inset - parseFloat(getComputedStyle(page).paddingBottom)
+        total = index.offsetHeight
         rows = headings.map(h => ({ top:h.offsetTop, h:h.offsetHeight, travel:h.nextElementSibling.offsetHeight }))
         update()
       }
       function update() {
-        if (!rows || !index.offsetHeight) return
+        if (!rows || !total) return
         // Ignore transient transforms applied by the preceding transition.
         const work = ScrollTrigger.getById('work')
         const top = route.active && route.to === 1 ? inset : inset + Math.min(0,slot.offsetTop - Math.min(window.scrollY,work?.start ?? Infinity))
-        const center = gsap.utils.clamp(0,index.offsetHeight,height/2-top)
+        const center = gsap.utils.clamp(0,total,height/2-top)
         const span = height*design.work.labelTravel/100
         const active = Math.max(0,rows.findLastIndex(r=>r.top<=center+span/2))
         const part = gsap.utils.clamp(0,1,(rows[active].top-center)/span+.5)
@@ -69,8 +71,8 @@
         moveLabel(center)
         const {compressed,yearScale,compressAt} = design.work
         const focusYears = Math.min(years.length,design.work.focusYears)
-        const offset = gsap.utils.clamp(0,index.offsetHeight-room,inset-top)
-        const focus = offset/Math.max(1,index.offsetHeight-room)*(years.length-focusYears)
+        const offset = gsap.utils.clamp(0,total-room,inset-top)
+        const focus = offset/Math.max(1,total-room)*(years.length-focusYears)
         let y = offset, selected
         rows.forEach((row,i) => {
           const {top:start,h,travel} = row
@@ -86,7 +88,7 @@
           } else {
             const distance = inset-top-start
             // Let the final heading leave with the last row before the page pins.
-            const limit = i===rows.length-1 ? Math.max(0,index.offsetHeight-start-room-height*design.work.release) : travel
+            const limit = i===rows.length-1 ? Math.max(0,total-start-room-height*design.work.release) : travel
             if (travel && distance>=0 && distance<limit) selected = years[i]
             if (travel) {
               shift = gsap.utils.clamp(0,limit,distance)
@@ -94,7 +96,9 @@
             }
           }
           const yTop = top+start+shift
-          headings[i].inFrame = overview || yTop+scale*h>=0 && yTop<=height
+          headings[i].inFrame = overview || yTop+scale*h>=0 && yTop<=extent
+          const foldTop = top+start+h
+          headings[i].nextElementSibling.inFrame = foldTop<=extent && foldTop+travel>=0
           if (row.shift === shift && row.scale === scale) return
           row.shift = shift
           row.scale = scale
@@ -126,10 +130,10 @@
     <button class="heading year" class:held={pinned===year} aria-expanded={!!open[year]}
       aria-controls={'year-'+year+'-body'} on:click={() => toggle(year)}>
       <span><StretchText text={year} /></span>
-      <span aria-hidden="true">{open[year] ? '−' : '+'}</span>
+      <span data-caption aria-hidden="true">{open[year] ? '−' : '+'}</span>
     </button>
     <div class="fold" id={'year-'+year+'-body'} hidden={!open[year]}>
-      <div class="projects" class:featured={n===first} style:--featured={featured}>
+      <div class="projects" class:featured={n===first}>
         {#each groups[n] as item}
           <article class:feature={!!item.dates}>
             <ImageSlot src={item.id} alt={item.title}
@@ -163,6 +167,7 @@
     font-size:var(--label-size); font-weight:var(--mast-weight); color:var(--blue);
   }
   .year { color:var(--gold); }
+  .year :global(.stretch:not([data-gl-ready]) > span) { -webkit-text-stroke:var(--outline) var(--blue); }
   .year > span:last-child { font-size:var(--label-size); font-weight:var(--mast-weight); }
   @media(min-width:769px) {
     .pin-toggle { display:none; }
@@ -175,16 +180,20 @@
     .held > span:last-child { visibility:hidden; }
   }
   .feature {
-    grid-column:1/-1; display:grid; grid-template-columns:repeat(2,minmax(0,1fr));
-    gap:var(--pad); align-items:center;
+    grid-column:1/-1; display:grid; grid-template-columns:repeat(var(--columns),minmax(0,1fr));
+    gap:var(--gap); align-items:center;
   }
+  .feature :global(.slot) { grid-column:1 / span 2; }
+  @media(min-width:1025px) { .feature .project-meta { grid-column:span 2; } }
+  @media(max-width:768px) { .feature :global(.slot) { grid-column:1; } }
   .feature .project-meta { display:flex; flex-direction:column; gap:var(--gap); padding:var(--gap); }
   .feature .project-title { font-size:min(8vw,2 * var(--body)); line-height:1.1; letter-spacing:0; }
   .feature .project-meta span:last-child { font-size:var(--body); letter-spacing:normal; }
   @media(max-width:768px) and (orientation:portrait) {
     .feature .project-meta { padding:0; }
-    .feature { grid-template-columns:1fr; gap:var(--small); }
-    .featured .feature :global(.slot) { max-height:calc(var(--mobile-art) + var(--gap)); }
+    .feature .project-title { font-size:5vw; }
+    .feature .project-meta span:last-child { font-size:var(--small); }
+    .featured .feature :global(.slot) { max-height:var(--art-height); }
   }
   .project-index:not(.overview) .year:last-of-type[aria-expanded=false] { margin-bottom:calc(var(--room) - var(--year-height)); }
   .year-label {
@@ -197,7 +206,7 @@
     gap:var(--row-gap) var(--gap); padding-block:var(--gap) var(--row-gap);
   }
   .featured {
-    grid-template-columns:var(--featured); align-content:center;
+    align-content:center;
     min-height:calc(100svh - var(--inset) - var(--pad) - var(--year-height));
   }
   .projects :global(.slot) { width:100%; max-height:var(--art-height); }
@@ -219,7 +228,7 @@
   .credit { grid-column:2; }
   article:focus-within .project-title, article:hover .project-title { text-decoration:underline; text-underline-offset:var(--underline); }
   @media(max-width:768px) and (orientation:portrait) {
-    .featured { grid-template-columns:1fr; row-gap:var(--small); }
+    .featured { row-gap:var(--small); }
     .featured :global(.slot) { max-height:var(--mobile-art); }
   }
 </style>

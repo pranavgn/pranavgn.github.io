@@ -119,7 +119,7 @@ void main() {
 const composite = noise + `
 uniform sampler2D currentPage;
 uniform vec3 paper, nextPaper;
-uniform vec2 sweep, depth;
+uniform vec2 sweep;
 uniform vec3 field;
 uniform float paperGrain;
 
@@ -137,9 +137,6 @@ void main() {
   float front = sweep.x*(1.+sweep.y);
   float fill = 1.-smoothstep(front-sweep.y,front,uv.y);
   vec3 bg = mix(paper,nextPaper,fill)*(1.0+field.z*(documentY-.5));
-  // A soft band crosses the paper during the hold, before the subject moves.
-  float band = 1.-smoothstep(0.,.5,abs(uv.y-(2.*depth.x-.5)));
-  bg += (max(bg.r,max(bg.g,bg.b))>.5 ? -bg : 1.-bg)*band*depth.y;
   if (paperGrain>0.) bg += 4.*fill*(1.-fill)*paperGrain*(hash(floor(gl_FragCoord.xy))-.5);
   vec3 coverage = sampleColor.rgb+bg*(1.0-sampleColor.a);
   if (aberration > 0.0 && split > 0.0) {

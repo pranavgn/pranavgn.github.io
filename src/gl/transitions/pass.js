@@ -24,7 +24,7 @@ export function transitionPass(renderer, pass) {
     if (!transition) return from
     const { name, params, progress } = transition
     if (progress <= 0) return from
-    if (progress >= 1) return to
+    if (progress >= 1 || (name === 'directionalLiquify' && progress >= design.transition.handoff)) return to
     const blur = name === 'defocusChromatic'
     const scale = blur ? design.transition.blurScale : 1
     const w = Math.max(1,Math.round(from.width*scale))

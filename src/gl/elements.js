@@ -25,17 +25,27 @@ export function elements(gl) {
   // Uploading a decoded AVIF directly can still synchronously decode it
   // again on the render thread. Prepare only the neighbouring rows.
   const nearby = new Map()
+  function evict(node) {
+    const entry = cache.get(node)
+    if (!entry) return
+    gl.deleteTexture(entry.texture.texture)
+    cache.delete(node)
+  }
   const stops = new Map()
   function observe(img) {
-    if (!img.matches?.('.projects picture img') || !window.createImageBitmap) return
+    if (!img.matches?.('.projects picture img')) return
     stops.get(img)?.()
     stops.set(img,near(img,visible=>{
       if (visible && nearby.get(img)?.src===img.currentSrc) return
       nearby.get(img)?.bitmap?.close()
       nearby.delete(img)
-      if (!visible) return
+      if (!visible) {
+        if (!img.hasAttribute('data-gl-ready')) evict(img)
+        return
+      }
       const entry = {src:img.currentSrc}
       nearby.set(img,entry)
+      if (!window.createImageBitmap) return
       createImageBitmap(img).then(bitmap=>{
         if (nearby.get(img)===entry) entry.bitmap = bitmap
         else bitmap.close()
@@ -50,24 +60,32 @@ export function elements(gl) {
   const fontChanged = () => fonts++
   document.fonts.addEventListener('loadingdone', fontChanged)
 
-  function read(page, viewport, dpr, offset, captureWork) {
+  function read(page, viewport, dpr, captureWork) {
     const layers = []
     const folds = new Map()
     const nodes = [...page.querySelectorAll('[data-gl]')]
-    const held = page.id==='work' && viewport.width>design.breakpoints.mobile && page.querySelector('.held')
+    const held = page.id==='work' && page.querySelector('.held')
+    const contours = []
     let front
     // Only artwork crossing the held glyphs needs to enter the layer stack.
     if (held && !captureWork) nodes.push(...held.nextElementSibling.querySelectorAll('picture.ready img'))
-    if (captureWork) for (const group of page.querySelectorAll('.projects')) {
-      const r = group.getBoundingClientRect()
-      if (r.bottom+offset > 0 && r.top+offset < viewport.height)
-        nodes.push(...group.querySelectorAll('[data-caption],picture.ready img'))
+    if (captureWork) {
+      // Reuse the fold positions already measured for pinning.
+      for (const heading of page.querySelectorAll('.year')) {
+        if (heading.inFrame !== false) nodes.push(heading.lastElementChild)
+        const fold = heading.nextElementSibling
+        if (fold.inFrame === false || fold.hidden) continue
+        for (const article of fold.querySelectorAll('article')) {
+          const box = article.getBoundingClientRect()
+          if (box.bottom > 0 && box.top < viewport.height)
+            nodes.push(...article.querySelectorAll('[data-caption],picture.ready img'))
+        }
+      }
     }
     for (const node of nodes) {
       if (node.parentElement.parentElement?.inFrame === false || node.closest('[hidden]')) continue
       if (node.parentElement.classList.contains('gone')) continue
       const rect = node.getBoundingClientRect()
-      rect.y += offset
       if (!captureWork && !node.dataset.gl && (!front || rect.bottom<=front.rect.top || rect.top>=front.rect.bottom)) continue
       if (!rect.width || !rect.height || rect.bottom <= 0 || rect.top >= viewport.height ||
         rect.left >= viewport.width || rect.right <= 0) continue
@@ -76,8 +94,8 @@ export function elements(gl) {
       for (let fold = node.closest('.fold'); fold; fold = fold.parentElement.closest('.fold')) {
         if (!folds.has(fold)) folds.set(fold, fold.getBoundingClientRect())
         const bounds = folds.get(fold)
-        top = Math.max(top, bounds.top+offset)
-        bottom = Math.min(bottom, bounds.bottom+offset)
+        top = Math.max(top, bounds.top)
+        bottom = Math.min(bottom, bounds.bottom)
       }
       if (rect.top >= bottom || rect.bottom <= top) continue
       const kind = node.dataset.gl
@@ -110,12 +128,17 @@ export function elements(gl) {
       }
       const layer = { node, rect, top, bottom, key, opacity, crop, video, width, height, style }
       layers.push(layer)
-      if (held && node.parentElement.parentElement===held) {
-        front = {...layer,outline:!held.matches(':hover,:active,:focus-visible')}
+      if (page.id==='work' && kind==='text') {
+        if (held && node.parentElement.parentElement===held) {
+          front = layer
+          if (viewport.width>design.breakpoints.mobile && held.matches(':hover,:active,:focus-visible'))
+            contours.push({...layer,solid:true})
+        }
+        contours.push({...layer,outline:true})
       }
     }
     // Reuse the exact same rect and raster for the contour and the fill.
-    if (front) layers.push(front)
+    layers.push(...contours)
     return layers
   }
 
@@ -138,11 +161,12 @@ export function elements(gl) {
   }
 
   function commit(visible) {
-    for (const [node, entry] of cache) {
+    for (const node of cache.keys()) {
       if (!visible.has(node)) {
-        gl.deleteTexture(entry.texture.texture)
-        cache.delete(node)
-        node.removeAttribute('data-gl-ready')
+        // Return presentation to the DOM immediately. The observer owns
+        // texture lifetime, including brief exits during a page transition.
+        if (node.hasAttribute('data-gl-ready')) node.removeAttribute('data-gl-ready')
+        if (!nearby.has(node) || !node.isConnected) evict(node)
       } else if (!node.hasAttribute('data-gl-ready')) node.setAttribute('data-gl-ready', '')
     }
   }
