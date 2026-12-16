@@ -9,6 +9,7 @@ import { smooth, lenis } from './smooth'
 
 export const zonesConfig = Object.values(design.transitions).filter(t => t.length)
 export const preview = { active:false }
+export const route = { active:false }
 export const wipe = { progress: 0 }
 export const reduced = '(prefers-reduced-motion: reduce)'
 export const mobile = `(max-width: ${design.breakpoints.mobile}px)`
@@ -34,7 +35,7 @@ export function reflowWork(heading) {
   lenis?.reset()
   ScrollTrigger.refresh()
   const work = ScrollTrigger.getById('work')
-  const y = work.trigger.parentElement.offsetTop + (heading ? heading.offsetTop + work.trigger.querySelector('.heading').offsetHeight : 0)
+  const y = work.trigger.parentElement.offsetTop + (heading ? heading.offsetTop : 0)
   window.scrollTo(0,Math.min(work.start,y))
   lenis?.resize()
   ScrollTrigger.update()
@@ -61,6 +62,14 @@ export function setupScroll() {
     clearTimeout(timer)
     timer = setTimeout(refresh,settings.idleMs)
   }
+  function cancel() {
+    if (!route.active) return
+    jump.kill()
+    route.active = false
+    window.dispatchEvent(new Event('routechange'))
+  }
+  const interrupts = ['wheel','touchstart','keydown','resize']
+  interrupts.forEach(event => window.addEventListener(event,cancel,{passive:true}))
   window.addEventListener('resize',resize,{passive:true})
   // A breakpoint rebuild temporarily removes all pin spacing. Keep the
   // reader in the same page slot even when the new zones are shorter.
@@ -99,15 +108,15 @@ export function setupScroll() {
     const { mobile: phone, reduced: staticMode } = context.conditions
     const zones = []
     const size = phone ? 'mobile' : 'desktop'
-    const hold = i => (phone ? design.zones.mobileHold : design.zones.hold) + (pages[i].id === 'reel' ? design.zones.reelHold : 0)
+    const hold = i => (phone ? design.zones.mobileHold : design.zones.hold) + (design.zones[pages[i].id+'Hold'] || 0)
     const start = i => zones[i].start + stableViewportHeight()*hold(i)/100
     gesture = gestures(zones,start,phone)
     const cleanup = !staticMode && smooth(gesture.wheel)
-    let velocity = 0, shown, wasFast
+    let velocity = 0, shown, wasFast, navigating
     let previous = '', lastLayout = '', lastMotion = ''
     const squash = gsap.quickSetter('.mail', 'scaleY')
     const roles = Array.from(document.querySelectorAll('.roles .stretch'), node => gsap.quickSetter(node,'scaleY'))
-    const shift = gsap.quickSetter('.reel > .slot, .bio > *, .social a, .hero-title > span', 'y', 'px')
+    const shift = gsap.quickSetter('.bio > *, .social a', 'y', 'px')
     const tracking = gsap.quickSetter('.mast nav', 'letterSpacing')
     const navScale = gsap.quickSetter(nav, 'scaleY')
     const navZoom = gsap.quickSetter(nav, 'scaleX')
@@ -115,6 +124,12 @@ export function setupScroll() {
     gsap.set(nav,{ transformOrigin:'top', force3D:true })
     function publish() {
       if (!zones.length || document.hidden || document.body.style.position === 'fixed') return
+      if (navigating && !route.active) {
+        shown = undefined
+        y = window.scrollY
+        velocity = 0
+      }
+      navigating = route.active
       let active = zones.findIndex(st => st.isActive)
       const fast = gesture.sample((window.scrollY-y)/gsap.ticker.deltaRatio(1))
       // Flush just the current scrub on landing, including in-zone reversals.
@@ -125,14 +140,14 @@ export function setupScroll() {
       }
       wasFast = fast
       const turbo = gesture.turbo()
-      const tier = fast && root.dataset.tier === 'a' ? 'fast' : root.dataset.tier
+      const tier = turbo && root.dataset.tier === 'a' ? 'fast' : root.dataset.tier
       let page = active >= 0 ? active : zones.filter(st => st.progress === 1).length
       const zone = zones[active]
       let progress = 0, depth = 0
       if (zone) {
         const from = start(active)
         const point = fast ? window.scrollY : zone.start + zone.animation.progress() * (zone.end-zone.start)
-        if (!staticMode && from > zone.start) depth = Math.min(1,(point-zone.start)/(from-zone.start))
+        if (active > 0 && !staticMode && from > zone.start) depth = Math.min(1,(point-zone.start)/(from-zone.start))
         const raw = zone.end-point < settings.edgePx ? 1 : gsap.utils.clamp(0,1,(point-from)/(zone.end-from))
         const easedZone = eased(raw)
         progress = staticMode ? Math.round(raw) : tier === 'a' ?
@@ -150,17 +165,19 @@ export function setupScroll() {
         shown = gsap.utils.clamp(shown-step,shown+step,target)
       }
       const flow = shown
-      const i = Math.floor(flow), amount = flow-i
+      const i = route.active ? route.from : Math.floor(flow)
+      const jNext = route.active ? route.to : i+1
+      const amount = route.active ? route.progress : flow-i
       if (flow !== target) {
         page = active = i
         progress = amount
       }
-      const current = pages[i], next = pages[i+1]
+      const current = pages[i], next = pages[jNext]
       const a = design.pages[current.id].tones
       const b = next ? design.pages[next.id].tones : a
-      const effect = tier === 'a' ? zonesConfig[i]?.name : 'rise'
+      const effect = tier === 'a' ? (route.active ? route.zone : zonesConfig[i])?.name : 'rise'
       const {handoff,paperEase,sweep} = design.transition
-      const layoutKey = [flow,amount && window.scrollY,tier,effect,handoff,paperEase,a.ink,a.paper,b.ink,b.paper,sweep].join()
+      const layoutKey = [i,jNext,amount,amount && window.scrollY,tier,effect,handoff,paperEase,a.ink,a.paper,b.ink,b.paper,sweep].join()
       if (lastLayout !== layoutKey) {
         lastLayout = layoutKey
         const incomingTop = amount ? next.getBoundingClientRect().top : 0
@@ -170,9 +187,9 @@ export function setupScroll() {
         const reveal = value => gsap.parseEase('sine.inOut')(Math.min(1,value/handoff))
         pages.forEach((el,j) => {
           const inner = el.firstElementChild
-          const incoming = amount && j === i+1
+          const incoming = amount && j === jNext
           const outgoing = amount && j === i
-          const active = j === Math.round(flow)
+          const active = j === (amount < .5 ? i : jNext)
           if (el.inert === active) el.inert = !active
           el.style.visibility = active || incoming || outgoing ? 'visible' : 'hidden'
           // Move the entering content independently of the paper colour.
@@ -200,7 +217,7 @@ export function setupScroll() {
       const speed = staticMode || fast || !amount ? 0 : velocity/settings.maxVelocity
       const pulse = staticMode || fast ? 0 : Math.sin(Math.PI*amount)
       const { squash: scale, tracking: spacing, parallax } = design.textAnim
-      const rolePhase = !fast && i === 2 && amount ? amount : 1
+      const rolePhase = !turbo && jNext === 3 && amount ? amount : 1
       const intensity = pulse*design.nav.transitionAmount
       const motion = [speed,pulse,scale,spacing,parallax,intensity,effect,rolePhase,design.textAnim.roleStagger].join()
       if (lastMotion !== motion) {
@@ -256,29 +273,32 @@ export function setupScroll() {
     gsap.removeEventListener('matchMediaInit', beforeChange)
     gsap.removeEventListener('matchMedia', afterChange)
     clearTimeout(timer)
+    interrupts.forEach(event => window.removeEventListener(event,cancel))
     window.removeEventListener('resize',resize)
     mm.revert()
   }
 }
 
-export function cut(id, cover) {
+export function cut(id) {
   const target = document.getElementById(id)
-  const tier = document.documentElement.dataset.tier
-  const time = tier === 'a' ? design.menu.cut : design.transition.fade
-  const mask = tier === 'c' ? cover : wipe
-  const prop = tier === 'c' ? 'autoAlpha' : 'progress'
+  const pages = [...document.querySelectorAll('.page')]
+  const from = pages.findIndex(page => !page.inert)
+  const to = pages.indexOf(target)
   gesture?.reset()
+  lenis?.reset()
   jump?.kill()
-  jump = gsap.timeline({ defaults: { duration: time, ease: design.easings.fade } })
-    .to(mask, { [prop]: 1 })
-    .call(() => {
-      const anchor = target.parentElement
-      if (lenis) lenis.scrollTo(anchor.offsetTop, { immediate: true, force: true })
-      else window.scrollTo(0,anchor.offsetTop)
-      ScrollTrigger.update()
-      ScrollTrigger.getAll().forEach(st => st.getTween()?.progress?.(1))
-      target.focus({ preventScroll: true })
-      window.dispatchEvent(new CustomEvent('cut', { detail: { id } }))
-    })
-    .to(mask, { [prop]: 0 })
+  function arrive() {
+    route.active = false
+    const y = target.parentElement.offsetTop
+    if (lenis) lenis.scrollTo(y,{immediate:true,force:true})
+    else window.scrollTo(0,y)
+    ScrollTrigger.update()
+    ScrollTrigger.getAll().forEach(st => st.getTween()?.progress?.(1))
+    target.focus({preventScroll:true})
+    window.dispatchEvent(new CustomEvent('cut',{detail:{id}}))
+  }
+  if (from<0 || from===to || matchMedia(reduced).matches) return arrive()
+  Object.assign(route,{active:true,from,to,progress:0,zone:zonesConfig[Math.max(0,to-1)]})
+  window.dispatchEvent(new Event('routechange'))
+  jump = gsap.to(route,{progress:1,duration:design.menu.cut,ease:design.easings.fade,onComplete:arrive})
 }

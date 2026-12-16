@@ -1,12 +1,20 @@
 // Share one observer across slots. Percentage margins are relative to width,
 // so derive the vertical margin from the viewport in pixels instead.
+import { config, design } from '../config'
 import { scroll } from './scroll'
 
 const callbacks = new Map()
-let observer, skipping = false
+let observer, skipping = false, margin
+config.subscribe(({loading}) => {
+  if (margin === loading.preload) return
+  margin = loading.preload
+  if (callbacks.size) observe()
+})
 
 // Resume with fresh intersections, never the set crossed during a flick.
-scroll.subscribe(({ fast }) => {
+scroll.subscribe(({ fast, velocity }) => {
+  // Keep the snap guard for the gesture, but resume fetching on the slow tail.
+  fast = fast && Math.abs(velocity) > design.loading.resumeSpeed
   if (skipping && !fast && callbacks.size) observe()
   skipping = fast
 })
@@ -16,7 +24,7 @@ function observe() {
   observer = new IntersectionObserver(entries => {
     if (skipping) return
     for (const entry of entries) callbacks.get(entry.target)?.(entry.isIntersecting)
-  }, { rootMargin: window.innerHeight + 'px 0px' })
+  }, { rootMargin: window.innerHeight*margin + 'px 0px' })
   callbacks.forEach((_, node) => observer.observe(node))
 }
 

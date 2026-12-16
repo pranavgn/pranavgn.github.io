@@ -1,4 +1,5 @@
 <script>
+  import { cut } from '../lib/scroll'
   import StretchText from './StretchText.svelte'
 </script>
 
@@ -7,7 +8,7 @@
     <span class="wide"><StretchText text="PRANAV NAIR" /></span>
     <span class="narrow"><StretchText text="PRANAV" /><StretchText text="NAIR" /></span>
   </h1>
-  <span>Scroll ↓</span>
+  <a href="#work" on:click|preventDefault={() => cut('work')}>Scroll ↓</a>
 </div>
 
 <style>

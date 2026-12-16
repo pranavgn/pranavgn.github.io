@@ -53,7 +53,7 @@ function scene(canvas) {
 
   function render() {
     const modal = document.querySelector('dialog[open]')
-    const view = canvas.getBoundingClientRect()
+    const view = renderer
     if (!view.width || !view.height) return
     const normalize = r => [r.left/view.width, r.top/view.height, r.width/view.width, r.height/view.height]
     // Read every visible box before uploads, DOM mutations or canvas moves.
@@ -69,7 +69,7 @@ function scene(canvas) {
     for (const item of visible) {
       const inner = item.page.firstElementChild
       const offset = (live ? -item.page.getBoundingClientRect().top - (parseFloat(inner.style.translate.split(' ')[1]) || 0) : 0)
-      item.layers = turbo ? [] : registry.read(item.page, view, renderer.dpr, offset, item.page.id === 'work' && item === visible[0] && transition?.name === 'directionalLiquify')
+      item.layers = turbo ? [] : registry.read(item.page, view, renderer.dpr, offset, item.page.id === 'work' && item === visible[0] && (transition?.cut || transition?.name === 'directionalLiquify'))
       signature.push(item.page.id)
       for (const layer of item.layers) {
         nodes.push(layer.node)
@@ -82,7 +82,7 @@ function scene(canvas) {
         lastFlow === 1 && design.pages.work.tones.paper === '#000000') return
     const effect = fx.update(visible, modal, live ? preview : null, transition)
     signature.push(effect.seed,...effect.ink)
-    for (const item of visible) for (const layer of item.layers) signature.push(layer.stretch)
+    for (const item of visible) for (const layer of item.layers) signature.push(layer.stretch,layer.impact)
     const key = signature.join('|')
     const redraw = dirty || animated || key !== last || nodes.length !== priorNodes.length ||
       nodes.some((node, i) => node !== priorNodes[i])
@@ -119,7 +119,7 @@ function scene(canvas) {
       // A transparent second target stays clear until another page uses it.
       if (!item && target.empty) return
       // Reuse a stationary poster through all the aperture and RGB passes.
-      const still = item?.layers.length && item.layers.every(l => !l.style && !l.video)
+      const still = item?.layers.length && item.layers.every(l => !l.style && !l.video || item.page.id==='hero' && !l.impact)
         ? item.layers.map(l => [l.key,...normalize(l.rect),l.top,l.bottom,l.opacity,...l.crop]).join('|')
         : null
       if (still && still === target.still) return
@@ -144,6 +144,7 @@ function scene(canvas) {
         if (poster) {
           const colors = design.pages.reel.poster
           for (const k of ['shadow','teal','warm','light']) gl.uniform3fv(u[k],rgb(colors[k]))
+          gl.uniform3f(u.printSettings,colors.threshold,colors.split,colors.registration)
           gl.uniform3f(u.dither,colors.dither,colors.cell,colors.stroke)
           gl.uniform2f(u.posterSize,layer.rect.width,layer.rect.height)
         }
@@ -158,8 +159,8 @@ function scene(canvas) {
           gl.uniform3fv(u.ink,ink[index])
           gl.uniform1f(u.seed,seed)
           gl.uniform1f(u.strength,grain.amount)
-          gl.uniform3f(u.printEdge,overprint.edgePx,overprint.misregistrationPx,grain.size*factor)
-          gl.uniform3f(u.warp,partial || amount ? 0 : layer.stretch,design.stretch.frequency,0)
+          gl.uniform3f(u.printEdge,overprint.edgePx+(layer.impact||0)*overprint.misregistrationPx,overprint.misregistrationPx,grain.size*factor)
+          gl.uniform3f(u.warp,partial || amount ? 0 : layer.stretch,design.stretch.frequency,layer.impact || 0)
           gl.uniform4f(u.band,bands.band,bands.height,bands.count,bands.pull*amount)
         }
         gl.uniform2fv(u.crop, layer.crop)

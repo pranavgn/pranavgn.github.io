@@ -30,11 +30,11 @@ parameters('Menu', 'menu', { duration: [0.3,1.5,0.01], cut: [0.1,1,0.01], stagge
 const unit = [0, 1, 0.01], frequency = [0.1, 16, 0.1], gain = [0, 0.01, 0.00005]
 parameters('Field','gradients',{ depth:[0,.4,.005], minSpan:[2,60,1], amount:[0,.25,.005] })
 parameters('Overprint','overprint',{ edgePx:[0,8,.1], misregistrationPx:[0,3,.1], animateThreshold:[0,5,.01] })
-parameters('Work','work',{ overview:'bool',focusYears:[2,6,1],compressed:[.15,.6,.01],yearScale:[.05,1,.01], compressAt:[10,70,1], warp:[0,4,.05], yearHeight:[10,50,1], labelMinWidth:[768,2560,1], labelSize:[12,34,1],
+parameters('Work','work',{ outlinePx:[.25,3,.05],controlSize:[18,64,1],labelTravel:[5,80,1],overview:'bool',focusYears:[2,6,1],compressed:[.15,.6,.01],yearScale:[.05,1,.01], compressAt:[10,70,1], warp:[0,4,.05], yearHeight:[10,50,1], labelMinWidth:[768,2560,1], labelSize:[12,34,1],
   artHeight:[25,95,1], mobileArt:[15,70,1],rowGap:[0,12,.5] })
-parameters('Navigation','nav',{ nameScale:[1,2,.01], underlineGap:[.1,1,.01], mailGap:[0,5,.1], mailStroke:[.1,2,.05], weight:[100,900,1], linePx:[1,4,1], transitionAmount:unit })
+parameters('Navigation','nav',{ cutStrength:unit,nameScale:[1,2,.01], underlineGap:[.1,1,.01], mailGap:[0,5,.1], mailStroke:[.1,2,.05], weight:[100,900,1], linePx:[1,4,1], transitionAmount:unit })
 parameters('Title','hero',{ fringePx:[0,4,.05],margin:[0,10,.1],displayWeight:[100,900,1] })
-parameters('Holds','zones',{ mobileHold:[0,100,1], hold:[0,200,1], reelHold:[0,600,1] })
+parameters('Holds','zones',{ aboutHold:[0,200,1], mobileHold:[0,100,1], hold:[0,200,1], reelHold:[0,600,1] })
 parameters('Text','textAnim',{ roleWarp:[0,.2,.005],roleStagger:[0,.15,.005], band:unit,height:[.01,1,.01],count:[1,8,1],pull:[-1,1,.01],squash:unit,parallax:[0,40,1],tracking:unit })
 groups.get('Text').mode = {path:'textAnim.mode', type:'select', options:['liquify','partialStretch']}
 parameters('Chroma','chroma',{ maxSplit:[0,.2,.001], zoom:[1,1.3,.01], incomingZoom:[1,1.3,.01], slitStrength:unit })
@@ -45,7 +45,8 @@ for (const name of Object.keys(design.pages)) {
   const fields = groups.get(name)
   if (name === 'reel') for (const key of Object.keys(design.pages.reel.poster)) {
     const path = 'pages.reel.poster.'+key
-    fields[key] = key === 'stroke' ? {path,type:'number',min:.5,max:2,step:.05} : key === 'cell' ? {path,type:'number',min:1,max:10,step:1} : key === 'dither' ? {path,type:'number',min:0,max:1,step:.01} : {path,type:'color'}
+    fields[key] = ['threshold','split'].includes(key) ? {path,type:'number',min:0,max:1,step:.01} :
+      key === 'registration' ? {path,type:'number',min:0,max:4,step:.1} : key === 'stroke' ? {path,type:'number',min:.5,max:2,step:.05} : key === 'cell' ? {path,type:'number',min:1,max:10,step:1} : key === 'dither' ? {path,type:'number',min:0,max:1,step:.01} : {path,type:'color'}
   }
   fields['Start open'] = { path: page+'.open', type:'bool' }
   for (const year of Object.keys(design.pages[name].years || {}).reverse()) {
@@ -88,6 +89,8 @@ registerParams('Scroll', {
   smoothing: { path: 'scroll.velocitySmoothing', type: 'number', min: 0.01, max: 1, step: 0.01 }
 })
 registerParams('Images', {
+  resumeSpeed:{path:'loading.resumeSpeed',type:'number',min:0,max:60,step:1},
+  preload:{path:'loading.preload',type:'number',min:1,max:3,step:.1},
   fade: { path: 'loading.fadeMs', type: 'number', min: 0, max: 1000, step: 10 },
   delay: { path: 'loading.delay', type: 'number', min: 0, max: 500, step: 10 },
   size: { path: 'loading.size', type: 'number', min: 8, max: 48, step: 1 },

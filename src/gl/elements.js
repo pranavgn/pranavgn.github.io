@@ -36,7 +36,8 @@ export function elements(gl) {
         nodes.push(...group.querySelectorAll('[data-caption],picture.ready img'))
     }
     for (const node of nodes) {
-      if (node.closest('[hidden]')) continue
+      if (node.parentElement.parentElement?.inFrame === false || node.closest('[hidden]')) continue
+      if (node.parentElement.classList.contains('gone')) continue
       const rect = node.getBoundingClientRect()
       rect.y += offset
       if (!rect.width || !rect.height || rect.bottom <= 0 || rect.top >= viewport.height ||

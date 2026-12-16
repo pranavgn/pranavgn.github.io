@@ -1,6 +1,6 @@
 import { gsap } from 'gsap'
 import { design } from '../../config'
-import { scroll, wipe, zonesConfig, preview } from '../../lib/scroll'
+import { scroll, wipe, zonesConfig, preview, route } from '../../lib/scroll'
 
 let state
 scroll.subscribe(value => state = value)
@@ -15,7 +15,11 @@ export function framePages(pages, modal) {
   let list = [pages[index], pages[index+1]]
   let zone = zonesConfig[index]
   let progress = state.flow-index
-  if (live) {
+  if (route.active && !modal) {
+    list = [pages[route.from], pages[route.to]]
+    zone = route.zone
+    progress = route.progress
+  } else if (live) {
     list = [pages[preview.from], pages[preview.to]]
     zone = preview.zone
     progress = preview.progress
@@ -25,8 +29,8 @@ export function framePages(pages, modal) {
     progress = wipe.progress
     if (progress === 1 && menu) return { list: [modal] }
   } else if (!progress || !zone) return { list: [pages[index]] }
-  const name = tier === 'a' && (!state.fast || live || menu || wipe.progress) ? zone.name : 'rise'
+  const name = tier === 'a' && (!state.turbo || live || menu || wipe.progress) ? zone.name : 'rise'
   const p = tier === 'a' && (live || menu || wipe.progress) ? gsap.parseEase(zone.easing)(progress) : progress
   return { list:list.filter(Boolean), live,
-    transition: { name, progress:p, params:zone.params } }
+    transition: { name, progress:p, params:zone.params, cut:route.active } }
 }

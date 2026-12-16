@@ -60,7 +60,7 @@
       </video>
     </div>
   {/if}
-  <div class="marks" aria-hidden="true">{#each Array(4) as _}<span>+</span>{/each}</div>
+  <div class="marks" aria-hidden="true">{#each Array(9) as _}<span>+</span>{/each}</div>
   <VimeoFacade reel {poster} title="Showreel"
     launch={() => show([{ ...reel, id: poster, autoplay: true }], 0)} />
 </div>

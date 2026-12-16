@@ -3,21 +3,21 @@
   import { gsap } from 'gsap'
   import { ScrollTrigger } from 'gsap/ScrollTrigger'
   import { config, design } from '../config'
-  import { mobile, reduced, reflowWork, duration } from '../lib/scroll'
+  import { mobile, reduced, route, reflowWork } from '../lib/scroll'
   import { stableViewportHeight } from '../lib/viewport'
   import { items, first, featured } from '../data/media'
   import ImageSlot from './ImageSlot.svelte'
   import StretchText from './StretchText.svelte'
 
   export let show
-  const years = Object.keys(design.pages.work.years).reverse()
+  const years = [...new Set(items.map(item => item.year))]
   const groups = years.map(year => items.filter(item => item.year === year))
-  const key = 'work-index'
+  const key = 'work-index-v2'
   let defaults = {...design.pages.work.years}
   let open = {...defaults}
   try { Object.assign(open,JSON.parse(sessionStorage.getItem(key))) } catch {}
   let redraw
-  let currentYear = years[0], edge, index, pinned, control, pulse
+  let edge, index, pinned, control
   $: overview = !years.some((year,i) => groups[i].length && open[year])
   $: if (index) sync($config.pages.work.years)
   function sync(next) {
@@ -28,7 +28,6 @@
   function toggle(year) {
     const closing = open[year]
     const button = index.querySelector('.year[aria-controls=year-'+year+'-body]')
-    pulse?.kill()
     flushSync(() => {
       if (closing && design.work.overview) for (const id of years) open[id] = false
       open[year] = !closing
@@ -37,10 +36,6 @@
     reflowWork(overview ? null : button)
     redraw?.()
     button.focus({preventScroll:true})
-    gsap.set(index.querySelectorAll('.year > span:first-child'),{scaleY:1})
-    const targets = overview ? index.querySelectorAll('.year > span:first-child') : button.firstElementChild
-    pulse = gsap.fromTo(targets,{scaleY:design.work.yearScale},
-      {scaleY:1,duration:duration(design.collapse.duration),ease:design.easings.collapse,overwrite:true})
   }
 
   onMount(() => {
@@ -48,6 +43,7 @@
     const slot = page.parentElement
     const headings = [...index.querySelectorAll('.year')]
     const moveLabel = gsap.quickSetter(edge,'y','px')
+    const roll = gsap.quickSetter(edge.firstElementChild,'yPercent')
     const moveControl = gsap.quickSetter(control,'y','px')
     const setters = headings.map(h => [gsap.quickSetter(h,'y','px'),gsap.quickSetter(h,'scaleY')])
     const mm = gsap.matchMedia()
@@ -55,8 +51,8 @@
       let rows, height, inset, room
       function measure() {
         height = stableViewportHeight()
-        inset = page.querySelector('.heading').offsetHeight
-        room = height - inset*2 - parseFloat(getComputedStyle(page).paddingBottom)
+        inset = parseFloat(getComputedStyle(page).paddingTop)
+        room = height - inset - parseFloat(getComputedStyle(page).paddingBottom)
         rows = headings.map(h => ({ top:h.offsetTop, h:h.offsetHeight, travel:h.nextElementSibling.offsetHeight }))
         update()
       }
@@ -64,14 +60,16 @@
         if (!rows || !index.offsetHeight) return
         // Ignore transient transforms applied by the preceding transition.
         const work = ScrollTrigger.getById('work')
-        const top = inset*2 + Math.min(0,slot.offsetTop - Math.min(window.scrollY,work?.start ?? Infinity))
+        const top = route.active && route.to === 1 ? inset : inset + Math.min(0,slot.offsetTop - Math.min(window.scrollY,work?.start ?? Infinity))
         const center = gsap.utils.clamp(0,index.offsetHeight,height/2-top)
-        const active = rows.findLastIndex(r => r.top <= center)
-        const crossing = active > 0 && center < rows[active].top + rows[active].h/2
-        currentYear = crossing ? years[active]+'/'+years[active-1] : years[Math.max(0,active)]
+        const span = height*design.work.labelTravel/100
+        const active = Math.max(0,rows.findLastIndex(r=>r.top<=center+span/2))
+        const part = gsap.utils.clamp(0,1,(rows[active].top-center)/span+.5)
+        roll(-(active-(active ? gsap.parseEase('sine.inOut')(part) : 0))*100/years.length)
         moveLabel(center)
-        const {focusYears,compressed,yearScale,compressAt} = design.work
-        const offset = gsap.utils.clamp(0,index.offsetHeight-room,inset*2-top)
+        const {compressed,yearScale,compressAt} = design.work
+        const focusYears = Math.min(years.length,design.work.focusYears)
+        const offset = gsap.utils.clamp(0,index.offsetHeight-room,inset-top)
         const focus = offset/Math.max(1,index.offsetHeight-room)*(years.length-focusYears)
         let y = offset, selected
         rows.forEach((row,i) => {
@@ -88,11 +86,13 @@
           } else {
             const distance = inset-top-start
             if (travel && distance>=0 && distance<travel) selected = years[i]
-            if (!conditions.reduced && travel) {
+            if (travel) {
               shift = gsap.utils.clamp(0,travel,distance)
-              scale -= (1-yearScale)*Math.min(1,shift/(height*compressAt/100))
+              if (!conditions.reduced) scale -= (1-yearScale)*gsap.parseEase("sine.inOut")(Math.min(1,shift/(height*compressAt/100)))
             }
           }
+          const yTop = top+start+shift
+          headings[i].inFrame = overview || yTop+scale*h>=0 && yTop<=height
           if (row.shift === shift && row.scale === scale) return
           row.shift = shift
           row.scale = scale
@@ -108,34 +108,42 @@
       ScrollTrigger.create({trigger:slot,start:'top bottom',end:'bottom top',
         onUpdate:update,onRefresh:measure,refreshPriority:-1})
     })
-    return () => { pulse?.kill(); mm.revert() }
+    function syncRoute() { redraw?.() }
+    window.addEventListener('routechange',syncRoute)
+    return () => { window.removeEventListener('routechange',syncRoute); mm.revert() }
   })
 </script>
 
 <div class="project-index" class:overview bind:this={index}>
-  <aside class="year-label" aria-hidden="true" bind:this={edge}>{currentYear}</aside>
+  <aside class="year-label" aria-hidden="true" bind:this={edge}><div>{#each years as year}<span>{year}</span>{/each}</div></aside>
   <button class="pin-toggle" bind:this={control} hidden={!pinned} aria-label={'Collapse '+pinned}
     aria-controls={pinned && 'year-'+pinned+'-body'} aria-expanded="true" on:click={() => toggle(pinned)}>
-    <span>{pinned}</span> −
+    −
   </button>
   {#each years as year, n}
-    <button class="heading year" disabled={!groups[n].length} aria-expanded={!!open[year] && !!groups[n].length}
+    <button class="heading year" class:held={pinned===year} aria-expanded={!!open[year]}
       aria-controls={'year-'+year+'-body'} on:click={() => toggle(year)}>
       <span><StretchText text={year} /></span>
-      <span aria-hidden="true">{groups[n].length ? open[year] ? '−' : '+' : ''}</span>
+      <span aria-hidden="true">{open[year] ? '−' : '+'}</span>
     </button>
-    <div class="fold" id={'year-'+year+'-body'} hidden={!open[year] || !groups[n].length}>
+    <div class="fold" id={'year-'+year+'-body'} hidden={!open[year]}>
       <div class="projects" class:featured={n===first} style:--featured={featured}>
         {#each groups[n] as item}
-          <article>
+          <article class:feature={!!item.dates}>
             <ImageSlot src={item.id} alt={item.title}
               sizes={n===first ? design.images.featuredSizes : design.images.thumbnailSizes}>
               <button class="project" aria-label={'Open '+item.title} on:click={() => show(items,item.i)}></button>
             </ImageSlot>
             <button class="project-meta" tabindex="-1" on:click={() => show(items,item.i)}>
+              {#if item.dates}
+                <span class="project-title">{item.title}</span>
+                <span>{item.role} · {item.dates}</span>
+                <span>{item.caption}</span>
+              {:else}
               <span data-caption>{String(item.i+1).padStart(2,'0')}</span>
               <span class="project-title"><span data-caption>{item.title}</span></span>
               <span class="credit"><span data-caption>{item.type || (item.vimeo ? 'Film' : 'Print')} / {item.role || (item.vimeo ? 'Cinematography' : 'Design')}</span></span>
+              {/if}
             </button>
           </article>
         {/each}
@@ -152,24 +160,43 @@
     position:absolute; top:0; right:0; z-index:3; min-width:var(--hit); height:var(--hit);
     font-size:var(--label-size); font-weight:var(--mast-weight); color:white; mix-blend-mode:difference;
   }
-  .pin-toggle span { color:transparent; -webkit-text-stroke:var(--iconHeight) white; font-size:var(--hit); line-height:1; }
-  .pin-toggle:is(:hover,:focus-visible,:active) span { color:white; }
-  @media(max-width:768px) { .pin-toggle span { display:none; } }
-  .project-index:not(.overview) .year:disabled { height:var(--hit); }
   .year > span:last-child { font-size:var(--label-size); font-weight:var(--mast-weight); }
-  .pin-toggle:not([hidden]) ~ .year[aria-expanded=true] > span:last-child { visibility:hidden; }
+  @media(min-width:769px) {
+    .pin-toggle { display:none; }
+    .year > span:last-child { font-size:var(--control-size); }
+    .held { z-index:2; }
+    :global(#work:not([inert])) .held :global(.stretch) { opacity:1 !important; }
+    .held :global(.stretch > span) { -webkit-text-stroke:var(--outline) var(--fg); -webkit-text-fill-color:transparent; }
+    .held:is(:hover,:focus-visible,:active) :global(.stretch > span) { -webkit-text-fill-color:var(--fg); }
+  }
+  @media(max-width:768px) {
+    .held > span:last-child { visibility:hidden; }
+  }
+  .feature {
+    grid-column:1/-1; display:grid; grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:var(--pad); align-items:center;
+  }
+  .feature .project-meta { display:flex; flex-direction:column; gap:var(--gap); padding:var(--gap); }
+  .feature .project-title { font-size:min(8vw,2 * var(--body)); line-height:1.1; letter-spacing:0; }
+  .feature .project-meta span:last-child { font-size:var(--body); letter-spacing:normal; }
+  @media(max-width:768px) and (orientation:portrait) {
+    .feature .project-meta { padding:0; }
+    .feature { grid-template-columns:1fr; gap:var(--small); }
+    .featured .feature :global(.slot) { max-height:calc(var(--mobile-art) + var(--gap)); }
+  }
   .project-index:not(.overview) .year:last-of-type[aria-expanded=false] { margin-bottom:calc(var(--room) - var(--year-height)); }
   .year-label {
     position:absolute; top:0; left:calc(-1 * var(--pad)); translate:0 -50%;
-    writing-mode:vertical-rl; transform:rotate(180deg); font-size:var(--label-size); font-weight:var(--weight);
+    height:5em; width:1.4em; overflow:clip; pointer-events:none; font-size:var(--label-size); font-weight:var(--weight);
   }
+  .year-label span { display:grid; place-items:center; height:5em; width:100%; writing-mode:vertical-rl; transform:rotate(180deg); }
   .projects {
     display:grid; grid-template-columns:repeat(var(--columns),minmax(0,1fr));
     gap:var(--row-gap) var(--gap); padding-block:var(--gap) var(--row-gap);
   }
   .featured {
     grid-template-columns:var(--featured); align-content:center;
-    min-height:calc(100svh - var(--inset) - var(--hit) - var(--year-height));
+    min-height:calc(100svh - var(--inset) - var(--pad) - var(--year-height));
   }
   .projects :global(.slot) { width:100%; max-height:var(--art-height); }
   .featured :global(.slot) {

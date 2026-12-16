@@ -52,7 +52,7 @@
   })
 </script>
 
-<div class="slot" aria-busy={state === 'loading'} bind:this={box} style:--ratio={width/height} style:--size={$config.loading.size+'px'}
+<div class="slot" class:pending={state === "idle" || waiting} aria-busy={state === 'loading'} bind:this={box} style:--ratio={width/height} style:--size={$config.loading.size+'px'}
   style:--alpha={$config.loading.opacity} style:--stroke={$config.loading.stroke+'px'}
   style:--cycle={$config.loading.cycleMs+'ms'} style:--fade={$config.loading.fadeMs+'ms'}>
   <div class="base" class:gone={state === 'ready'}>
@@ -79,6 +79,12 @@
 <style>
   .slot { position: relative; aspect-ratio: var(--ratio); background: var(--gradient, var(--bg)); }
   .base, picture, img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+  .pending .base { opacity:.45; }
+  .pending::after {
+    content:'Loading'; position:absolute; left:50%; top:calc(50% + var(--size));
+    transform:translateX(-50%); color:white; font-size:var(--small);
+    pointer-events:none; mix-blend-mode:difference;
+  }
   .base { background: center / contain no-repeat; }
   .base, picture { transition: opacity var(--fade); pointer-events: none; }
   picture, .gone { opacity: 0; }

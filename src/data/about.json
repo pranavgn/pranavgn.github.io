@@ -1,7 +1,14 @@
 {
-  "roles": ["FILMMAKER", "WRITER", "DESIGNER"],
+  "roles": [
+    "FILMMAKER",
+    "WRITER",
+    "DESIGNER"
+  ],
   "bio": "Pushing boundaries every day. Crafting visual narratives across mediums. Obsessed with noise, light, and time.",
   "portrait": "",
-  "credits": ["Project title — Role, Year", "Project title — Role, Year"],
-  "cv": "TODO"
+  "credits": [
+    "Operation Ganga — 2nd & 3rd DOP Assistant, Aug–Oct 2026",
+    "OneIndia — AI Production Intern, Sep–Dec 2025"
+  ],
+  "cv": "/pranav-nair-cv.pdf"
 }

@@ -47,6 +47,7 @@ uniform vec3 printEdge, warp, ink;
 uniform vec4 band;
 uniform vec3 shadow, teal, warm, light, dither;
 uniform vec2 posterSize;
+uniform vec3 printSettings;
 // A fixed Bayer pattern keeps the still free of temporal noise.
 float bayer(vec2 p) {
   vec2 b = mod(floor(p),2.);
@@ -76,9 +77,19 @@ void main() {
       float dist = hash(floor(grid/4.))>.5 ? min(f.x,f.y) : f.y;
       float mark = (1.-smoothstep(.25*dither.z,.75*dither.z,dist))*step(max(f.x,f.y),1.3*dither.y);
       float screen = (bayer(grid)-1.5)*.25 + mark;
-      float tone = smoothstep(.16,.82,level+screen*dither.x*4.*level*(1.-level));
-      vec3 inkTone = mix(color.r>color.b ? warm : teal,light,smoothstep(.72,1.,level));
-      color.rgb = mix(shadow,inkTone,tone)*color.a;
+      // Three flat plates. The screen can only perturb a tone near a boundary.
+      float low = printSettings.x, high = max(low,printSettings.y);
+      vec2 shift = vec2(printSettings.z,0.)*crop/posterSize;
+      float adjacent = sqrt(dot(texture2D(source,p+shift).rgb,vec3(.299,.587,.114)));
+      float detail = smoothstep(.0,.06,abs(level-adjacent));
+      float tone = level + screen*dither.x*detail;
+      float black = 1.-step(low,tone);
+      float orange = step(high,tone);
+      // A fixed plate offset leaves small broken edges, never moving noise.
+      float overlap = step(high,adjacent)*step(.55,hash(floor(grid)))*detail;
+      vec3 plate = mix(teal,warm,orange);
+      if (orange>0. && adjacent<high) plate = light;
+      color.rgb = mix(plate,shadow,max(black,overlap*(1.-orange)))*color.a;
     }
     gl_FragColor = color*opacity;
     return;
@@ -94,6 +105,9 @@ void main() {
   float edge = max(a,limits.y)-min(a,limits.x);
   float shifted = alphaAt(p+vec2(pixel.x*printEdge.y,0.0));
   float coverage = mix(a,shifted,edge*strength*grain);
+  if (warp.z>0. && edge>0.) {
+    coverage = mix(coverage,.5*(limits.x+limits.y),warp.z*edge*(.5+grain*.5));
+  }
   gl_FragColor = vec4(ink,1.0)*(coverage*opacity);
 }`
 

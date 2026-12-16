@@ -4,13 +4,13 @@ import { pageTarget } from '../textures'
 
 export function transitionPass(renderer, pass) {
   const gl = renderer.gl
-  let target, scratch
+  let normal, defocus, scratch
   function release() {
-    for (const buffer of [target,scratch]) if (buffer) {
+    for (const buffer of [normal,defocus,scratch]) if (buffer) {
       gl.deleteTexture(buffer.texture.texture)
       gl.deleteFramebuffer(buffer.buffer)
     }
-    target = scratch = null
+    normal = defocus = scratch = null
   }
   function soften(input,output,x,y) {
     renderer.bindFramebuffer(output)
@@ -29,8 +29,13 @@ export function transitionPass(renderer, pass) {
     const scale = blur ? design.transition.blurScale : 1
     const w = Math.max(1,Math.round(from.width*scale))
     const h = Math.max(1,Math.round(from.height*scale))
-    if (target?.width !== w || target?.height !== h) release()
-    target ??= pageTarget(gl,w,h)
+    let target = blur ? defocus : normal
+    if (!target || target.width !== w || target.height !== h) {
+      if (target) release()
+      target = pageTarget(gl,w,h)
+      if (blur) defocus = target
+      else normal = target
+    }
     renderer.bindFramebuffer(target)
     renderer.setViewport(w,h)
     const u = pass[name]([0,0,1,1])
@@ -50,13 +55,16 @@ export function transitionPass(renderer, pass) {
     if (mast) {
       const [left,right] = mast
       gl.uniform4f(u.poles,left.left/view.width,left.right/view.width,right.left/view.width,right.right/view.width)
-      gl.uniform2f(u.tips,left.bottom/view.height,right.bottom/view.height)
+      gl.uniform2f(u.tips,(left.top+left.height/2)/view.height,(right.top+right.height/2)/view.height)
     }
     if (blur) {
       const { zoom, incomingZoom, slitStrength } = design.chroma
       gl.uniform3f(u.chroma,zoom,incomingZoom,slitStrength)
     }
-    for (const key in params) if (u[key]) gl.uniform1f(u[key],params[key])
+    for (const key in params) if (u[key]) {
+      const softenCut = transition.cut && ['strength','motion','swirl','radius'].includes(key)
+      gl.uniform1f(u[key],params[key]*(softenCut ? design.nav.cutStrength : 1))
+    }
     pass.draw()
     if (blur && params.diffusion) {
       scratch ??= pageTarget(gl,w,h)

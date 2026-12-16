@@ -1,5 +1,12 @@
 // The key must match the folder path relative to assets-src/work, e.g., "/2023/my-image.webp"
 export const imageDetails = {
+  "/2026/operation-ganga.webp": {
+    title: "Operation Ganga",
+    type: "Feature film",
+    role: "2nd & 3rd DOP Assistant",
+    dates: "Aug–Oct 2026",
+    caption: "3rd DOP Assistant to Mirosław Kuba Brożek and 2nd to Sudeep Elamon. I operated crash cameras and tracked lighting continuity on the feature."
+  },
   // 2025
   "/2025/20251.webp": {
     title: "DoP Reel",

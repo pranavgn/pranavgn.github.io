@@ -27,7 +27,8 @@ vec4 transition(vec2 p) {
   vec2 dst = left ? poles.xy : poles.zw;
   float top = funnel*(left ? tips.x : tips.y);
   float y = 1.-p.y-top;
-  if (y < 0.) return incoming;
+  // The final pixels meet the centre of the link, without a rectangular cut.
+  float contact = smoothstep(-top,max(top,.001),y);
   float reach = max(.0001,min(width,1.-t));
   float tip = 1.-smoothstep(0.,reach,y);
   float melt = tip*smoothstep(0.,min(width,uHandoff*.5),t);
@@ -47,10 +48,12 @@ vec4 transition(vec2 p) {
     float a = float(i)*2.39996323+dust;
     color += samplePage(uFrom,q+radius*vec2(cos(a),sin(a))*sqrt((float(i)+.5)/12.));
   }
-  color *= (1.+grain*dust*melt)/13.;
+  color /= 13.;
+  float edge = 4.*color.a*(1.-color.a);
+  color *= contact*(1.+grain*dust*melt*edge);
   if (fringe>0.) {
     vec2 dx = vec2(fringe*melt/uSize.x,0.);
-    color.rb += .18*(vec2(samplePage(uFrom,q+dx).r,samplePage(uFrom,q-dx).b)-samplePage(uFrom,q).rb);
+    color.rb += contact*edge*.18*(vec2(samplePage(uFrom,q+dx).r,samplePage(uFrom,q-dx).b)-samplePage(uFrom,q).rb);
   }
   return incoming+color*(1.-incoming.a);
 }`

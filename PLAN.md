@@ -8,17 +8,17 @@ Keep the existing design. Reveal after Deuterium, Title.svg and the reel cover s
 
 ## Artwork and scroll revision
 
-Use the page palette for type and backgrounds. Work and the viewer retain full colour. Only the Reel poster uses black and orange dithering with fine plus and minus marks. The responsive grid loads previews near the viewport. Opening a project requests the fingerprinted source WebP. Selecting the open still lets the visitor inspect the original in a separate tab.
+Use the page palette for type and backgrounds. Work and the viewer retain full colour. Only the Reel poster uses three posterized colours, edge dithering and a static overprint. The responsive grid loads previews near the viewport. Opening a project requests the fingerprinted source WebP. Selecting the open still lets the visitor inspect the original in a separate tab.
 
 1. The Hero letters liquify toward the home link and navigation. On phones the second target is the hamburger.
-2. Work reserves 2026 for new projects. The first populated year gets the featured layout. Each year stays behind its artwork and moves away with its last row. Populated years start open. Closing a year opens the compact index. Turn off **Global → Work → overview** for individual folds. The index shifts emphasis across four years as you scroll. The desktop sidebar follows the year at screen centre.
+2. Work starts with the Operation Ganga poster and camera credit. Empty years stay hidden. The first populated year gets the featured layout. Each year stays behind its artwork and moves away with its last row. Populated years start open. Closing a year opens the compact index. Turn off **Global → Work → overview** for individual folds. The index shifts emphasis across four years as you scroll. The desktop sidebar rolls between years at screen centre. The outlined year above the artwork uses the original button and glyphs.
 3. Work liquifies upward as Reel arrives. The local poster uses a fine ordered pattern and thin ASCII marks. Adjust the palette, cell size and stroke in **Pages → reel**. The background moves during the short hold before the chromatic transition into About.
 4. About fits the role stack, bio and credits on one screen. Upward liquify leads into Contact.
 5. Contact keeps MAIL and the bottom credit. Replace the temporary social platform homepages in `src/data/site.json` with Pranav’s profile links.
 
 ScrollTrigger owns pins and scrub. Refresh in document order so every page includes the pin spacing above it. Lenis runs from the GSAP ticker with native touch momentum by default. The build samples the configured CustomEase curve and the editor compiles live changes.
 
-Under **Global → Scroll**, `magnetism` controls the fraction near each endpoint that attracts a slow gesture after it stops. Desktop defaults to 1.6%. Mobile uses a separate 9% range and a 25% reading hold. Zero disables snapping for the selected range. `minTransitionSeconds` limits visual speed during ordinary scroll. Use **Global → Lenis** for wheel response.
+Under **Global → Scroll**, `magnetism` controls the fraction near each endpoint that attracts a slow gesture after it stops. Desktop defaults to 1.6%. Mobile uses a separate 9% range and a 45% reading hold. Desktop holds for 38%. About adds another 65% on both. Navigation plays a lighter version of the destination transition. Zero disables snapping for the selected range. `minTransitionSeconds` limits visual speed during ordinary scroll. Use **Global → Lenis** for wheel response.
 
 Above `fastSpeed` viewport heights per second, a flick can pass every section without settling. The lighter transition uses `fastWarp` for a small liquid displacement. Beyond `turboSpeed`, native content replaces the layer passes. A wheel delta spanning a screen and reaching a document boundary goes directly there. Gallery loading resumes near the landing position. **Global → Holds** controls the additional Reel hold in percent of a viewport. **Global → Field** controls the strength of the moving background band.
 
