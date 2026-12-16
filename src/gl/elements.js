@@ -39,7 +39,9 @@ export function elements(gl) {
     nearby.delete(img)
   }
   function observe(img) {
-    if (!img.matches?.('.projects picture img')) return
+    // Only the final fold can reach the scroll transition. A direct
+    // navigation cut captures other visible images on demand.
+    if (!img.matches?.('.fold:last-child .projects picture img')) return
     stops.get(img)?.()
     stops.set(img,near(img,visible=>{
       const prior = nearby.get(img)
@@ -78,21 +80,18 @@ export function elements(gl) {
     const layers = []
     const folds = new Map()
     const nodes = [...page.querySelectorAll('[data-gl]')]
-    const held = page.id==='work' && page.querySelector('.held')
     const contours = []
-    let front
-    // Only artwork crossing the held glyphs needs to enter the layer stack.
-    if (page.id === 'work' && !captureWork) {
-      for (const img of nearby.keys()) {
-        if (img.hasAttribute('data-gl-ready') || held?.nextElementSibling.contains(img)) nodes.push(img)
-      }
-    }
+    // Scrolling a pinned heading over an image never transfers ownership
+    // of that image to the canvas. Only the outgoing shader needs pixels.
     if (captureWork) {
-      // Reuse the fold positions already measured for pinning.
+      // Pin estimates can lag a reversal. Cull using the rendered bounds.
       for (const heading of page.querySelectorAll('.year')) {
         if (heading.inFrame !== false) nodes.push(heading.lastElementChild)
         const fold = heading.nextElementSibling
-        if (fold.inFrame === false || fold.hidden) continue
+        if (fold.hidden) continue
+        const bounds = fold.getBoundingClientRect()
+        if (bounds.bottom <= 0 || bounds.top >= viewport.height) continue
+        folds.set(fold,bounds)
         for (const article of fold.querySelectorAll('article')) {
           const box = article.getBoundingClientRect()
           if (box.bottom > 0 && box.top < viewport.height)
@@ -104,7 +103,6 @@ export function elements(gl) {
       if (node.parentElement.parentElement?.inFrame === false || node.closest('[hidden]')) continue
       if (node.parentElement.classList.contains('gone')) continue
       const rect = node.getBoundingClientRect()
-      if (!captureWork && !node.dataset.gl && !node.hasAttribute('data-gl-ready') && (!front || rect.bottom<=front.rect.top || rect.top>=front.rect.bottom)) continue
       if (!rect.width || !rect.height || rect.bottom <= 0 || rect.top >= viewport.height ||
         rect.left >= viewport.width || rect.right <= 0) continue
       // Artwork remains visible under the transparent mast until the
@@ -149,11 +147,7 @@ export function elements(gl) {
       const layer = { node, rect, top, bottom, key, opacity, crop, video, width, height, style }
       layers.push(layer)
       if (page.id==='work' && kind==='text') {
-        if (held && node.parentElement.parentElement===held) {
-          front = layer
-          if (viewport.width>design.breakpoints.mobile && held.matches(':hover,:active,:focus-visible'))
-            contours.push({...layer,solid:true})
-        }
+        layer.yearInk = style.getPropertyValue('--year-ink').trim()
         contours.push({...layer,outline:true})
       }
     }
@@ -166,7 +160,8 @@ export function elements(gl) {
     const { node, key, width, height, style, video } = layer
     let entry = cache.get(node)
     if (!entry || entry.key !== key) {
-      const bitmap = nearby.get(node)?.bitmap
+      const source = nearby.get(node)
+      const bitmap = source?.src === key && source?.bitmap
       const image = style ? raster(node, width, height, style) : bitmap || node
       const texture = entry?.texture ?? texture2D(gl, { premultiplyAlpha: true })
       texture.image = image

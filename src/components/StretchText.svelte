@@ -20,6 +20,8 @@
       const x = box.clientWidth / (left + right)
       const y = box.clientHeight / (ascent + descent)
       const baseline = glyphs.querySelector('i').offsetTop
+      // Compensate the native outline for the horizontal glyph stretch.
+      glyphs.style.setProperty('--stretch-x', Math.max(1,x))
       glyphs.style.transform = `scale(${x},${y}) translate(${left}px,${ascent-baseline}px)`
     }
     document.fonts.load(design.hero.displayWeight+' 1em Deuterium').then(fit)

@@ -12,7 +12,7 @@ export function designStyles(d) {
       --mail-gap:${d.nav.mailGap}svh;--mail-stroke:${d.nav.mailStroke}svh;
       --size:${d.loading.size}px;--alpha:${d.loading.opacity};--stroke:${d.loading.stroke}px;
       --cycle:${d.loading.cycleMs}ms;--fade:${d.loading.fadeMs}ms;
-      --control-outline:${d.work.controlOutline}px;--play-height:${d.nav.mobilePlayHeight};--play-size:${d.nav.playSize};--gold:${d.pages.work.tones.display};--blue:${d.pages.work.tones.ink};--line:${d.nav.linePx}px;--mast-weight:${d.nav.weight};
+      --control-outline:${d.work.controlOutline}px;--play-height:${d.nav.mobilePlayHeight};--play-size:${d.nav.playSize};--cyan:${d.pages.reel.tones.paper};--gold:${d.pages.work.tones.display};--blue:${d.pages.work.tones.ink};--line:${d.nav.linePx}px;--mast-weight:${d.nav.weight};
       --edge:${d.hero.margin}vw;--weight:${d.hero.displayWeight};
       --year-height:${d.work.yearHeight}svh;--label-size:${d.work.labelSize}px;
       --art-height:${d.work.artHeight}svh;--mobile-art:${d.work.mobileArt}svh;--row-gap:${d.work.rowGap}svh;${variables}}`,

@@ -27,7 +27,12 @@
     const target = fallback ? glyph : yearPulse
     const prop = fallback ? 'scaleY' : 'value'
     const rest = fallback ? 1 : 0
-    pulse = gsap.timeline({onInterrupt:() => gsap.set(target,{[prop]:rest})})
+    control.dataset.pressed = ''
+    const release = () => { delete control.dataset.pressed }
+    pulse = gsap.timeline({onComplete:release, onInterrupt:() => {
+      release()
+      gsap.set(target,{[prop]:rest})
+    }})
       .to(target,{[prop]:fallback ? design.collapse.squash : 1,duration:duration*peak,ease:'power2.in'})
       .call(change,[year,control])
       .to(target,{[prop]:rest,duration:duration*(1-peak),ease:design.easings.collapse})
@@ -120,8 +125,6 @@
           }
           const yTop = top+start+shift
           headings[i].inFrame = overview || yTop+scale*h>=0 && yTop<=extent
-          const foldTop = top+start+h
-          headings[i].nextElementSibling.inFrame = foldTop<=extent && foldTop+travel>=0
           if (row.shift === shift && row.scale === scale) return
           row.shift = shift
           row.scale = scale
@@ -189,16 +192,26 @@
     position:absolute; top:0; right:0; z-index:3; min-width:var(--hit); height:var(--hit);
     font-size:var(--label-size); font-weight:var(--mast-weight); color:var(--blue);
   }
-  .year.heading { color:var(--gold); scale:none; }
-  .year :global(.stretch:not([data-gl-ready]) > span) { -webkit-text-stroke:var(--outline) var(--blue); }
+  .year.heading { --year-ink:var(--gold); color:var(--year-ink); scale:none; }
+  @media(hover:hover) and (pointer:fine) {
+    .year.heading:hover { --year-ink:var(--blue); --year-fill:currentColor; }
+  }
+  .year.heading:focus-visible { --year-ink:var(--blue); --year-fill:currentColor; }
+  .year.heading:active, .year.heading:global([data-pressed]) { --year-ink:var(--cyan); --year-fill:currentColor; }
+  .pin-toggle:active { color:var(--cyan); }
+  .year :global(.stretch > span) {
+    -webkit-text-stroke:calc(var(--outline) / var(--stretch-x,1)) var(--blue);
+  }
   .year > span:first-child { translate:0 var(--year-lag,0px); }
   .year > span:last-child { -webkit-text-stroke:var(--control-outline) var(--blue); font-size:var(--label-size); font-weight:var(--mast-weight); }
   @media(min-width:769px) {
     .pin-toggle { display:none; }
     .year > span:last-child { font-size:var(--control-size); }
     .held { z-index:2; }
-    .held :global(.stretch:not([data-gl-ready]) > span) { -webkit-text-stroke:var(--outline) var(--fg); -webkit-text-fill-color:transparent; }
-    .held:is(:hover,:focus-visible,:active) :global(.stretch > span) { -webkit-text-fill-color:var(--fg); }
+    /* The native outline shares the same glyph transform as the fill.
+       During a page transition the shader owns both outlines and artwork. */
+    :global(#work:not([data-capture])) .held :global(.stretch) { opacity:1 !important; }
+    .held :global(.stretch > span) { -webkit-text-fill-color:var(--year-fill,transparent); }
   }
   @media(max-width:768px) {
     .held > span:last-child { visibility:hidden; }

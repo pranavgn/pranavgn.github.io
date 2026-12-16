@@ -19,6 +19,7 @@ function scene(canvas) {
   const mix = transitionPass(renderer, pass)
   const registry = elements(gl)
   const pages = [...document.querySelectorAll('.page')]
+  const work = document.getElementById('work')
   const fx = effects(gl, pages)
   const targets = []
   const full = [0,0,1,1]
@@ -63,6 +64,7 @@ function scene(canvas) {
       document.querySelector('.home').getBoundingClientRect(),
       document.querySelector(matchMedia(mobile).matches ? '.hamburger span' : '.mast nav').getBoundingClientRect()
     ]
+    const capture = list[0] === work && (transition?.cut || transition?.name === 'directionalLiquify')
     const visible = list.map(page => ({ page }))
     const nodes = []
     const signature = [view.width, view.height, !!modal, transition?.name, transition?.progress, transition?.fast, window.scrollY]
@@ -70,7 +72,7 @@ function scene(canvas) {
     for (const item of visible) {
       const spent = item === visible[0] && transition?.name === 'directionalLiquify' &&
         transition.progress >= transition.handoff
-      item.layers = (turbo && item.page.id !== 'reel') || spent ? [] : registry.read(item.page, view, renderer.dpr, item.page.id === 'work' && item === visible[0] && (transition?.cut || transition?.name === 'directionalLiquify'))
+      item.layers = (turbo && item.page.id !== 'reel') || spent ? [] : registry.read(item.page, view, renderer.dpr, capture && item === visible[0])
       signature.push(item.page.id)
       for (const layer of item.layers) {
         nodes.push(layer.node)
@@ -80,7 +82,7 @@ function scene(canvas) {
     }
     const effect = fx.update(visible, modal, transition)
     signature.push(effect.paperMix,effect.seed,...effect.ink)
-    for (const item of visible) for (const layer of item.layers) signature.push(layer.stretch,layer.impact,layer.outline,layer.solid,layer.fold,layer.mail)
+    for (const item of visible) for (const layer of item.layers) signature.push(layer.stretch,layer.impact,layer.outline,layer.yearInk,layer.fold,layer.mail)
     const key = signature.join('|')
     const redraw = dirty || animated || key !== last || nodes.length !== priorNodes.length ||
       nodes.some((node, i) => node !== priorNodes[i])
@@ -102,6 +104,7 @@ function scene(canvas) {
     const host = modal || document.body
     if (canvas.parentElement !== host) host.prepend(canvas)
     registry.commit(new Set(nodes))
+    work.toggleAttribute('data-capture',capture)
     for (const page of pages) {
       const active = visible.some(item => item.page === page)
       if (active !== page.hasAttribute('data-gl-page')) page.toggleAttribute('data-gl-page', active)
@@ -154,8 +157,7 @@ function scene(canvas) {
           const amount = partial ? Math.sin(Math.PI*transition.progress) :
             __PARTIAL__ && textAnim.mode === 'partialStretch' ? layer.stretch : 0
           gl.uniform2f(u.pixel,1/layer.rect.width,1/layer.rect.height)
-          const year = item.page.id==='work' && layer.node.dataset.gl==='text'
-          gl.uniform3fv(u.ink,year && !layer.outline && !layer.solid ? rgb(design.pages.work.tones.display) : ink[index])
+          gl.uniform3fv(u.ink,layer.yearInk && !layer.outline ? rgb(layer.yearInk) : ink[index])
           const melt = design.transitions['hero-work'].params
           gl.uniform4f(u.fold,layer.fold || 0,design.work.foldStrength,design.work.foldSpread,melt.diffusion)
           gl.uniform1f(u.mailMotion,layer.mail || 0)
@@ -176,6 +178,7 @@ function scene(canvas) {
   return { ready:pass.ready, resize, render, destroy() {
     fx.destroy()
     registry.destroy()
+    work.removeAttribute('data-capture')
     for (const page of pages) page.removeAttribute('data-gl-page')
     pass.destroy()
     release()

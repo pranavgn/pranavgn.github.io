@@ -28,6 +28,12 @@ npm run build
 npm run preview
 ```
 
-Check forward and reverse wheel scrolling between Work and Reel, including a quick reversal over the last row. Check the menu close button during and after opening on a narrow screen. Check that the gap below MAIL does nothing and each social link opens its own destination.
+Check these interactions on the production preview.
+
+- Hover and press an open and a closed year. Check the blue hover and cyan press through the toggle.
+- Scroll a loaded photo beneath a pinned year and the masthead. Stop with just a few pixels visible, then reverse. The photo should stay visible without reverting to a placeholder. During ordinary Work scrolling, ready thumbnails should retain their source and never acquire `data-gl-ready`.
+- Check forward and reverse wheel scrolling between Work and Reel, including a quick reversal over the last row.
+- Check the menu close button during and after opening on a narrow screen.
+- Check that the gap below MAIL does nothing and each social link opens its own destination.
 
 The build writes to ignored `dist/`. GitHub Pages serves `gh-pages` at pranavgn.com. Publishing is a separate step. Preserve `public/CNAME` and `public/.nojekyll`.
