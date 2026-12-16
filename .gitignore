@@ -21,3 +21,8 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Generated site and local design inputs
+/dist/
+/ref imgs/
+/resume_latest_camera.pdf
