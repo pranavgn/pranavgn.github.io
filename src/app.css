@@ -38,7 +38,7 @@ p, h3 { margin: 0; }
   position: fixed; top: 0; width: 100%; z-index: 5;
   height: max(var(--hit), var(--bar)); padding: var(--small) var(--pad);
 }
-.mast > a { margin-right:auto; font-weight:var(--mast-weight); }
+.mast > a { margin-right:auto; font-size:calc(var(--small)*var(--name-scale)); font-weight:var(--mast-weight); }
 .scroll-line {
   position:fixed; inset:auto 0 0; height:var(--line); z-index:6; pointer-events:none;
   background:var(--fg); transform-origin:left; transform:scaleX(0);
@@ -76,7 +76,16 @@ p, h3 { margin: 0; }
 
 .bio p { font-size: var(--body); max-width: var(--bioWidth); }
 .bio .slot { width: var(--preview); }
-footer { align-items: center; justify-content: space-evenly; }
+footer { align-items:center; justify-content:center; gap:var(--hit); position:relative; }
+#contact { padding-bottom:max(var(--small),env(safe-area-inset-bottom)); }
+#contact footer { height:calc(var(--room) + var(--pad) - max(var(--small),env(safe-area-inset-bottom))); }
+footer > span { position:absolute; bottom:0; }
+.project-meta:has([data-gl-ready]) { background:transparent; }
+.mail, .menu a { position:relative; }
+.mail:is(:hover,:focus-visible)::after, .menu a:is(:hover,:focus-visible)::after {
+  content:''; position:absolute; inset:calc(100% + var(--mail-gap)) 0 auto;
+  height:var(--mail-stroke); background:currentColor;
+}
 .mail { width: 100%; height: var(--mail); }
 .play-video { position: absolute; inset: 0; width: 100%; height: 100%; }
 .reel { height: var(--room); display: grid; place-items: center; position: relative; overflow: clip; }
@@ -98,7 +107,7 @@ footer { align-items: center; justify-content: space-evenly; }
   a[href]:is(:hover,:focus-visible), button:is(:hover,:focus-visible) .project-title,
   .play-video:hover strong { text-decoration: underline; text-underline-offset: var(--underline); }
   :is(.mail,.menu a):hover { text-decoration:none; }
-  :is(.mail,.menu a):hover::after { content:''; display:block; height:var(--iconHeight); background:currentColor; }
+  .menu a:hover::after { top:calc(100% + var(--underline)); height:var(--iconHeight); }
 }
 .viewer .original { position:absolute; inset:0; }
 .cover, dialog { position: fixed; inset: 0; background: var(--bg); color: var(--fg); }
@@ -145,6 +154,8 @@ html[data-tier="c"] { background:var(--sweep,var(--bg)) fixed; }
 #work { overflow-anchor: none; }
 .heading[aria-expanded=true]:not([data-moving]) + #work-body { overflow:visible; }
 #work-body, .project-index > .fold { position: relative; }
+.project-index > .fold { z-index:1; pointer-events:none; }
+.project-index article { pointer-events:auto; }
 #hero .heading[aria-expanded=true] {
   position: absolute; right:0; bottom:0; z-index:1; width:var(--hit); justify-content:end;
 }

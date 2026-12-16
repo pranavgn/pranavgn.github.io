@@ -40,9 +40,17 @@
     const mm = gsap.matchMedia()
     mm.add({ mobile, desktop: 'not all and '+mobile, reduced }, () => {
       if (!matchMedia(reduced).matches) for (const heading of headings) {
-        gsap.to(heading, { scaleY: () => design.work.yearScale, ease:'none',
-          scrollTrigger:{trigger:heading, start:()=> 'top '+design.work.compressAt+'%', end:'top top',
+        // Keep the year behind its own artwork. Measure the fold again on
+        // refresh so a collapsed year never travels into the next group.
+        const travel = () => heading.nextElementSibling.offsetHeight
+        const inset = () => Math.min(stableViewportHeight()*design.work.compressAt/100,
+          page.querySelector('.heading').offsetHeight)
+        gsap.to(heading, { y: travel, ease:'none',
+          scrollTrigger:{trigger:heading, start:()=> 'top '+inset(), end:()=>'+='+Math.max(1,travel()),
             scrub:true, invalidateOnRefresh:true, refreshPriority:-1} })
+        gsap.to(heading.firstElementChild, { scaleY:()=>design.work.yearScale, ease:'none',
+          scrollTrigger:{trigger:heading, start:()=> 'top '+design.work.compressAt+'%',
+            end:()=>'+='+heading.offsetHeight, scrub:true, invalidateOnRefresh:true, refreshPriority:-1} })
       }
       ScrollTrigger.create({ trigger: page.parentElement, start: 'top bottom', end: 'bottom top',
         onUpdate: update, onRefresh: update, refreshPriority: -1 })
@@ -97,11 +105,11 @@
   .project { position:absolute; inset:0; width:100%; height:100%; }
   .project-meta {
     width:100%; display:grid; grid-template-columns:auto minmax(0,1fr); gap:0 var(--small);
-    padding-block:var(--small); text-align:left; overflow-wrap:anywhere;
+    background:var(--bg); padding-block:var(--small); text-align:left; overflow-wrap:anywhere;
   }
   .project-title { font-weight:var(--weight); }
   .credit { grid-column:2; }
-  article:focus-within .project-title, article:hover .project-title { text-decoration:underline; }
+  article:focus-within .project-title, article:hover .project-title { text-decoration:underline; text-underline-offset:var(--underline); }
   @media(max-width:768px) and (orientation:portrait) {
     .featured { grid-template-columns:1fr; row-gap:var(--small); }
     .featured :global(.slot) { max-height:var(--mobile-art); }

@@ -55,8 +55,7 @@
     "disabledOpacity": ".5",
     "iconWidth": "2em",
     "iconHeight": "1px",
-    "iconGap": ".5em",
-    "underline": ".2em"
+    "iconGap": ".5em"
   },
   "scroll": {
     "lerp": 0.2,
@@ -67,8 +66,8 @@
     "maxVelocity": 80,
     "snap": {
       "duration": {
-        "min": 0.3,
-        "max": 0.85
+        "min": 0.16,
+        "max": 0.34
       }
     },
     "zoneStart": 0,
@@ -80,9 +79,10 @@
     ],
     "idleMs": 160,
     "edgePx": 3,
-    "magnetism": 0,
+    "magnetism": 0.016,
     "minTransitionSeconds": 0.45,
-    "guardFlicks": true
+    "fastSpeed": 4,
+    "fastWarp": 0.014
   },
   "collapse": {
     "duration": 0.3,
@@ -169,16 +169,18 @@
     },
     "reel": {
       "tones": {
-        "paper": "#00d9df",
+        "paper": "#70b9b9",
         "ink": "#050606"
       },
       "open": true,
       "poster": {
         "shadow": "#000000",
-        "teal": "#00d9df",
+        "teal": "#4d9da3",
         "warm": "#ff5b00",
-        "dither": 0.85,
-        "cell": 3
+        "dither": 0.64,
+        "cell": 2,
+        "light": "#f7e8c8",
+        "stroke": 0.85
       }
     },
     "about": {
@@ -326,12 +328,16 @@
   },
   "zones": {
     "hold": 8,
-    "reelHold": 85
+    "reelHold": 26
   },
   "nav": {
     "transitionAmount": 0.07,
     "weight": 900,
-    "linePx": 1
+    "linePx": 1,
+    "nameScale": 1.22,
+    "underlineGap": 0.38,
+    "mailGap": 2,
+    "mailStroke": 0.75
   },
   "work": {
     "yearHeight": 29,
@@ -341,8 +347,8 @@
     "mobileArt": 25,
     "rowGap": 4,
     "warp": 0,
-    "yearScale": 0.22,
-    "compressAt": 12
+    "yearScale": 0.62,
+    "compressAt": 18
   },
   "textAnim": {
     "mode": "liquify",
@@ -351,7 +357,7 @@
     "count": 1,
     "pull": 0.12,
     "squash": 0.015,
-    "parallax": 3,
+    "parallax": 9,
     "tracking": 0.012,
     "roleWarp": 0.045,
     "roleStagger": 0.085
@@ -369,7 +375,8 @@
   },
   "gradients": {
     "minSpan": 2,
-    "amount": 0.012
+    "amount": 0.012,
+    "depth": 0.12
   },
   "partialStretch": {
     "band": 0.46,

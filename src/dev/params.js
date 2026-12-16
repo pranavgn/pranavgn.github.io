@@ -28,11 +28,11 @@ groups.get('Playback').paperEase = {path:'transition.paperEase', type:'select', 
 parameters('Menu', 'menu', { duration: [0.3,1.5,0.01], cut: [0.1,1,0.01], stagger: [0,0.14,0.01], overshoot: [0,4,0.05] })
 
 const unit = [0, 1, 0.01], frequency = [0.1, 16, 0.1], gain = [0, 0.01, 0.00005]
-parameters('Field','gradients',{ minSpan:[2,60,1], amount:[0,.25,.005] })
+parameters('Field','gradients',{ depth:[0,.4,.005], minSpan:[2,60,1], amount:[0,.25,.005] })
 parameters('Overprint','overprint',{ edgePx:[0,8,.1], misregistrationPx:[0,3,.1], animateThreshold:[0,5,.01] })
 parameters('Work','work',{ yearScale:[.05,1,.01], compressAt:[10,70,1], warp:[0,4,.05], yearHeight:[10,50,1], labelMinWidth:[768,2560,1], labelSize:[12,34,1],
   artHeight:[25,95,1], mobileArt:[15,70,1],rowGap:[0,12,.5] })
-parameters('Navigation','nav',{ weight:[100,900,1], linePx:[1,4,1], transitionAmount:unit })
+parameters('Navigation','nav',{ nameScale:[1,2,.01], underlineGap:[.1,1,.01], mailGap:[0,5,.1], mailStroke:[.1,2,.05], weight:[100,900,1], linePx:[1,4,1], transitionAmount:unit })
 parameters('Title','hero',{ margin:[0,10,.1],displayWeight:[100,900,1] })
 parameters('Holds','zones',{ hold:[0,200,1], reelHold:[0,600,1] })
 parameters('Text','textAnim',{ roleWarp:[0,.2,.005],roleStagger:[0,.15,.005], band:unit,height:[.01,1,.01],count:[1,8,1],pull:[-1,1,.01],squash:unit,parallax:[0,40,1],tracking:unit })
@@ -45,7 +45,7 @@ for (const name of Object.keys(design.pages)) {
   const fields = groups.get(name)
   if (name === 'reel') for (const key of Object.keys(design.pages.reel.poster)) {
     const path = 'pages.reel.poster.'+key
-    fields[key] = key === 'cell' ? {path,type:'number',min:1,max:10,step:1} : key === 'dither' ? {path,type:'number',min:0,max:1,step:.01} : {path,type:'color'}
+    fields[key] = key === 'stroke' ? {path,type:'number',min:.5,max:2,step:.05} : key === 'cell' ? {path,type:'number',min:1,max:10,step:1} : key === 'dither' ? {path,type:'number',min:0,max:1,step:.01} : {path,type:'color'}
   }
   fields['Start open'] = { path: page+'.open', type:'bool' }
   for (const year of Object.keys(design.pages[name].years || {}).reverse()) {
@@ -71,16 +71,17 @@ registerParams('Lenis', {
   smoothTouch: { path: 'scroll.smoothTouch', type: 'bool' }
 })
 registerParams('Scroll', {
+  fastSpeed: {path:'scroll.fastSpeed',type:'number',min:1,max:15,step:.1},
+  fastWarp: {path:'scroll.fastWarp',type:'number',min:0,max:.05,step:.001},
   magnetism: { path:'scroll.magnetism', type:'number', min:0, max:.5, step:.01 },
-  guardFlicks: { path:'scroll.guardFlicks', type:'bool' },
   minTransitionSeconds: { path:'scroll.minTransitionSeconds', type:'number', min:0, max:4, step:.05 },
   scrub: { path: 'scroll.scrub', type: 'number', min: 0.01, max: 3, step: 0.01 },
   settleDelay: { path:'scroll.idleMs', type:'number', min:50, max:1000, step:1 },
   zoneStart: { path:'scroll.zoneStart', type:'number', min:0, max:.5, step:.01 },
   zoneEase: { path:'scroll.zoneEase', type:'bezier', options:design.transition.easeOptions },
   edgePx: { path:'scroll.edgePx', type:'number', min:0, max:15, step:1 },
-  snapMin: { path: 'scroll.snap.duration.min', type: 'number', min: 0.01, max: 2, step: 0.01 },
   snapMax: { path: 'scroll.snap.duration.max', type: 'number', min: 0.01, max: 2, step: 0.01 },
+  snapMin: { path: 'scroll.snap.duration.min', type: 'number', min: 0.01, max: 2, step: 0.01 },
   maxVelocity: { path: 'scroll.maxVelocity', type: 'number', min: 10, max: 200, step: 1 },
   smoothing: { path: 'scroll.velocitySmoothing', type: 'number', min: 0.01, max: 1, step: 0.01 }
 })

@@ -33,7 +33,12 @@ export function effects(gl, pages) {
     impulse = full && l.pointer && !modal ? impulse*decay : 0
     if (Math.abs(speed) < 0.001) speed = 0
     if (impulse < 0.001) impulse = 0
-    const amplitude = full && !modal && !transition && state.page > 1 && design.textAnim.mode === 'liquify' ? Math.min(l.max, l.base + l.velocityGain*Math.abs(speed)) : 0
+    let amplitude = 0
+    if (full && !modal) {
+      if (state.fast) amplitude = design.scroll.fastWarp*Math.abs(speed)/design.scroll.maxVelocity
+      else if (!transition && state.page > 1 && design.textAnim.mode === 'liquify')
+        amplitude = Math.min(l.max,l.base+l.velocityGain*Math.abs(speed))
+    }
     for (const item of visible) {
       for (const layer of item.layers) {
         const { node, rect } = layer
@@ -66,6 +71,7 @@ export function effects(gl, pages) {
         gl.uniform2f(u.sweep,paperMix,design.transition.sweep)
         gl.uniform1f(u.paperGrain,first.paper === next.paper ? 0 : design.transition.paperGrain*Math.sin(Math.PI*paperMix))
         const span = Math.max(docHeight,design.gradients.minSpan*view.height)
+        gl.uniform2f(u.depth,state.depth || 0,design.gradients.depth)
         gl.uniform3f(u.field,position/span,view.height/span,design.gradients.amount)
         const peak = transition?.name === 'defocusChromatic' ? Math.sin(Math.PI*transition.progress) : 0
         gl.uniform1f(u.split,design.chroma.maxSplit*peak)

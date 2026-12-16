@@ -20,6 +20,8 @@ export function installDesign() {
       `#${id}{--bg:${tones.paper};--fg:${tones.ink}}`)
     style.textContent = [
       `:root{--bg:${d.palette.bg};--fg:${d.palette.fg};--bar:var(--hit);
+        --name-scale:${d.nav.nameScale};--underline:${d.nav.underlineGap}em;
+        --mail-gap:${d.nav.mailGap}svh;--mail-stroke:${d.nav.mailStroke}svh;
         --play:${d.pages.reel.poster.warm};--line:${d.nav.linePx}px;--mast-weight:${d.nav.weight};
         --edge:${d.hero.margin}vw;--weight:${d.hero.displayWeight};
         --year-height:${d.work.yearHeight}svh;--label-size:${d.work.labelSize}px;

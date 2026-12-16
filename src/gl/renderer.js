@@ -69,7 +69,7 @@ function scene(canvas) {
     for (const item of visible) {
       const inner = item.page.firstElementChild
       const offset = (live ? -item.page.getBoundingClientRect().top - (parseFloat(inner.style.translate.split(' ')[1]) || 0) : 0)
-      item.layers = registry.read(item.page, view, renderer.dpr, offset, item.page.id === 'work' && item === visible[0] && !!transition)
+      item.layers = registry.read(item.page, view, renderer.dpr, offset, item.page.id === 'work' && item === visible[0] && transition?.name === 'directionalLiquify')
       signature.push(item.page.id)
       for (const layer of item.layers) {
         nodes.push(layer.node)
@@ -143,8 +143,8 @@ function scene(canvas) {
         gl.uniform1f(u.isText,poster ? -1 : Number(!!layer.style))
         if (poster) {
           const colors = design.pages.reel.poster
-          for (const k of ['shadow','teal','warm']) gl.uniform3fv(u[k],rgb(colors[k]))
-          gl.uniform2f(u.dither,colors.dither,colors.cell)
+          for (const k of ['shadow','teal','warm','light']) gl.uniform3fv(u[k],rgb(colors[k]))
+          gl.uniform3f(u.dither,colors.dither,colors.cell,colors.stroke)
           gl.uniform2f(u.posterSize,layer.rect.width,layer.rect.height)
         }
         if (layer.style) {

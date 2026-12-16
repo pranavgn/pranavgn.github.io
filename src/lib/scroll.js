@@ -47,7 +47,7 @@ export function setupScroll() {
   const nav = document.querySelector('.mast')
   const root = document.documentElement
   const flips = []
-  let direction = 0
+  let direction = 0, y = window.scrollY
   function input() { direction = 0; flips.length = 0 }
   const inputs = ['wheel','touchmove','keydown','cut']
   inputs.forEach(name => window.addEventListener(name,input,{passive:true}))
@@ -80,6 +80,9 @@ export function setupScroll() {
       lenis?.resize()
       ScrollTrigger.update()
     }
+    // Layout restoration changes document coordinates without a gesture.
+    y = window.scrollY
+    direction = 0
     rebuilding = false
     remember()
   }
@@ -95,11 +98,11 @@ export function setupScroll() {
     const start = i => zones[i].start + stableViewportHeight()*hold(i)/100
     gesture = gestures(zones,start)
     const cleanup = !staticMode && smooth(gesture.wheel)
-    let velocity = 0, y = window.scrollY, frame = -1, shown
+    let velocity = 0, shown, quickZone
     let previous = '', lastLayout = '', lastMotion = ''
     const squash = gsap.quickSetter('.mail', 'scaleY')
     const roles = Array.from(document.querySelectorAll('.roles .stretch'), node => gsap.quickSetter(node,'scaleY'))
-    const shift = gsap.quickSetter('.reel > .slot, .bio .slot', 'y', 'px')
+    const shift = gsap.quickSetter('.reel > .slot, .bio > *, .social a, .hero-title > span', 'y', 'px')
     const tracking = gsap.quickSetter('.mast nav', 'letterSpacing')
     const navScale = gsap.quickSetter(nav, 'scaleY')
     const navZoom = gsap.quickSetter(nav, 'scaleX')
@@ -107,25 +110,32 @@ export function setupScroll() {
     gsap.set(nav,{ transformOrigin:'top', force3D:true })
     function publish() {
       if (!zones.length || document.hidden || document.body.style.position === 'fixed') return
-      const tier = root.dataset.tier
       let active = zones.findIndex(st => st.isActive)
+      const skipping = gesture.sample((window.scrollY-y)/gsap.ticker.deltaRatio(1))
+      // Keep the same composition if momentum expires halfway through a zone.
+      // Resume media loading immediately, independently of the visual mode.
+      if (skipping || quickZone !== active) quickZone = skipping ? active : undefined
+      const fast = skipping || quickZone === active
+      const tier = fast && root.dataset.tier === 'a' ? 'fast' : root.dataset.tier
       let page = active >= 0 ? active : zones.filter(st => st.progress === 1).length
       const zone = zones[active]
-      let progress = 0
+      let progress = 0, depth = 0
       if (zone) {
         const from = start(active)
-        const point = zone.start + zone.animation.progress() * (zone.end-zone.start)
+        const point = fast ? window.scrollY : zone.start + zone.animation.progress() * (zone.end-zone.start)
+        if (!staticMode && from > zone.start) depth = Math.min(1,(point-zone.start)/(from-zone.start))
         const raw = zone.end-point < settings.edgePx ? 1 : gsap.utils.clamp(0,1,(point-from)/(zone.end-from))
         const easedZone = eased(raw)
         progress = staticMode ? Math.round(raw) : tier === 'a' ?
           gsap.utils.clamp(0,1,gsap.parseEase(zonesConfig[active].easing)(easedZone)) : easedZone
       }
+      if (!progress) quickZone = undefined
       // A flick can reach the pin boundary before the scrub catches up.
       // Limit visual travel per second, without delaying document scroll
       // or snapping the user to another position. Cuts bypass this limit.
       const target = page + progress
       const limit = settings.minTransitionSeconds
-      if (staticMode || !limit || jump?.isActive() || shown == null || Math.abs(target-shown)>1) {
+      if (fast || staticMode || !limit || jump?.isActive() || shown == null || Math.abs(target-shown)>1) {
         shown = target
       } else {
         const step = gsap.ticker.deltaRatio(1)/limit
@@ -173,26 +183,20 @@ export function setupScroll() {
         if (tier === 'c') root.style.setProperty('--sweep',
           `linear-gradient(to top,${b.paper} ${(front-sweep)*100}%,${a.paper} ${front*100}%)`)
       }
-      // Native Lenis retains its last speed for 400ms. Sample actual movement
-      // once per tick so a stopped gesture immediately begins settling.
-      if (frame !== gsap.ticker.frame) {
-        frame = gsap.ticker.frame
-        const dt = gsap.ticker.deltaRatio() || 1
-        const raw = lenis ? lenis.velocity/dt : zones[0].getVelocity()/60
-        const speed = y === window.scrollY ? 0 : gsap.utils.clamp(-settings.maxVelocity, settings.maxVelocity, raw)
-        const delta = Math.sign(window.scrollY-y)
-        const now = performance.now()
-        if (delta && direction && direction !== delta) flips.push(now)
-        while (flips.length && now-flips[0] >= design.dev.directionWindowMs) flips.shift()
-        if (delta) direction = delta
-        y = window.scrollY
-        velocity += (speed-velocity) * (1-(1-settings.velocitySmoothing)**dt)
-        if (Math.abs(velocity) < Number.EPSILON) velocity = 0
-      }
-      const speed = staticMode || flow === 1 ? 0 : velocity/settings.maxVelocity
-      const pulse = staticMode ? 0 : Math.sin(Math.PI*amount)
+      const dt = gsap.ticker.deltaRatio() || 1
+      const delta = window.scrollY-y
+      const now = performance.now()
+      if (delta && direction && Math.sign(delta) !== direction) flips.push(now)
+      while (flips.length && now-flips[0] >= design.dev.directionWindowMs) flips.shift()
+      if (delta) direction = Math.sign(delta)
+      y = window.scrollY
+      const v = gsap.utils.clamp(-settings.maxVelocity,settings.maxVelocity,delta/dt)
+      velocity += (v-velocity)*(1-(1-settings.velocitySmoothing)**dt)
+      if (Math.abs(velocity)<.001) velocity = 0
+      const speed = staticMode || fast || !amount ? 0 : velocity/settings.maxVelocity
+      const pulse = staticMode || fast ? 0 : Math.sin(Math.PI*amount)
       const { squash: scale, tracking: spacing, parallax } = design.textAnim
-      const rolePhase = flow > 2 && flow < 3 ? amount : 1
+      const rolePhase = !fast && i === 2 && amount ? amount : 1
       const intensity = pulse*design.nav.transitionAmount
       const motion = [speed,pulse,scale,spacing,parallax,intensity,effect,rolePhase,design.textAnim.roleStagger].join()
       if (lastMotion !== motion) {
@@ -203,15 +207,15 @@ export function setupScroll() {
           const t = gsap.utils.clamp(0,1,(rolePhase-delay)/(1-delay))
           set((1-scale*energy)*gsap.parseEase('sine.inOut')(t))
         })
-        shift(-speed*parallax)
+        shift(-parallax*(speed+pulse))
         tracking('calc(var(--tracking) + '+spacing*energy+'em)')
         navScale(1-intensity)
         navZoom(1+(effect === 'defocusChromatic' ? intensity*(design.chroma.zoom-1) : 0))
         navShift(effect === 'directionalLiquify' ? -intensity*parallax : 0)
         lastMotion = motion
       }
-      const key = [page, active, progress, velocity, flow, flips.length].join()
-      if (previous !== key) scroll.set({ page, zone: active, progress, velocity, flow, flips:flips.length, jitter:flips.length > design.dev.maxDirectionFlips })
+      const key = [active,velocity,flow,depth,fast,skipping,flips.length].join()
+      if (previous !== key) scroll.set({ page, zone: active, progress, velocity, flow, depth, fast, skipping, flips:flips.length, jitter:flips.length > design.dev.maxDirectionFlips })
       previous = key
     }
     pages.slice(0, -1).forEach((page, index) => {

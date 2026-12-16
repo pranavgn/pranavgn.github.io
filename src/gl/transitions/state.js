@@ -25,7 +25,7 @@ export function framePages(pages, modal) {
     progress = wipe.progress
     if (progress === 1 && menu) return { list: [modal] }
   } else if (!progress || !zone) return { list: [pages[index]] }
-  const name = tier === 'a' ? zone.name : 'rise'
+  const name = tier === 'a' && (!state.fast || live || menu || wipe.progress) ? zone.name : 'rise'
   const p = tier === 'a' && (live || menu || wipe.progress) ? gsap.parseEase(zone.easing)(progress) : progress
   return { list:list.filter(Boolean), live,
     transition: { name, progress:p, params:zone.params } }

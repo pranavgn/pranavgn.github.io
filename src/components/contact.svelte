@@ -5,9 +5,10 @@
 
 <footer>
   <a class="mail" href="mailto:pranavgn@gmail.com"><StretchText text="MAIL" /></a>
+  <!-- TODO Replace platform homepages in site.json with personal profile URLs. -->
   <div class="social">
     {#each Object.entries(site) as [name, url]}
-      <a href={url === 'TODO' ? undefined : url} target="_blank" rel="noreferrer">{name}</a>
+      <a href={url} target="_blank" rel="noreferrer">{name}</a>
     {/each}
   </div>
   <span>Designed by Pranav</span>
