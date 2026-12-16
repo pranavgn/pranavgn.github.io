@@ -44,6 +44,7 @@
   export function close(after) {
     if (closing) return
     closing = true
+    if (menu) dialog.querySelector('.menu').inert = true
     const done = () => {
       dismiss()
       if (after) queueMicrotask(after)

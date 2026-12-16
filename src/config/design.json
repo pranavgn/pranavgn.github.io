@@ -127,6 +127,7 @@
       "shaders": 30
     },
     "preload": 1.6,
+    "retainMs": 1600,
     "resumeSpeed": 12
   },
   "gl": {
@@ -259,6 +260,7 @@
     },
     "work-reel": {
       "name": "directionalLiquify",
+      "handoff": 0.83,
       "poles": [0.17, 0.34, 0.66, 0.83],
       "params": {
         "width": 0.74,
@@ -343,7 +345,8 @@
     "underlineGap": 0.38,
     "mailGap": 2,
     "mailMotion": 0.38,
-    "mailBlur": 0.45,
+    "mailBlur": 0.9,
+    "mailSoftness": 0.76,
     "mailFringe": 0.7,
     "mailStroke": 0.75,
     "cutStrength": 0.6,

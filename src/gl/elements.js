@@ -33,18 +33,29 @@ export function elements(gl) {
   }
   const stops = new Map()
   const pending = new Set()
+  function release(img,entry) {
+    pending.delete(img)
+    entry.bitmap?.close()
+    nearby.delete(img)
+  }
   function observe(img) {
     if (!img.matches?.('.projects picture img')) return
     stops.get(img)?.()
     stops.set(img,near(img,visible=>{
-      if (visible && nearby.get(img)?.src===img.currentSrc) return
-      pending.delete(img)
-      nearby.get(img)?.bitmap?.close()
-      nearby.delete(img)
-      if (!visible) {
-        if (!img.hasAttribute('data-gl-ready')) evict(img)
-        return
-      }
+      const prior = nearby.get(img)
+      if (prior) {
+        clearTimeout(prior.release)
+        if (!visible) {
+          // Keep the decoded row warm across wheel reversals and pin changes.
+          prior.release = setTimeout(() => {
+            release(img,prior)
+            if (!img.hasAttribute('data-gl-ready')) evict(img)
+          }, design.loading.retainMs)
+          return
+        }
+        if (prior.src === img.currentSrc) return
+        release(img,prior)
+      } else if (!visible) return
       const entry = {src:img.currentSrc}
       nearby.set(img,entry)
       if (!window.createImageBitmap) return
@@ -195,7 +206,10 @@ export function elements(gl) {
   return { read, prepare, commit, warm, destroy() {
     for (const stop of stops.values()) stop()
     document.removeEventListener('load',loaded,true)
-    for (const entry of nearby.values()) entry.bitmap?.close()
+    for (const entry of nearby.values()) {
+      clearTimeout(entry.release)
+      entry.bitmap?.close()
+    }
     nearby.clear()
     document.fonts.removeEventListener('loadingdone', fontChanged)
     commit(new Set())

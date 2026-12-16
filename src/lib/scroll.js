@@ -170,7 +170,9 @@ export function setupScroll() {
         shown = undefined
       }
       wasFast = fast
-      const turbo = gesture.turbo()
+      // Keep the pinned Work frame in the same coordinate system on a
+      // fast wheel reversal. The shader already reduces its sample count.
+      const turbo = active !== 1 && gesture.turbo()
       const tier = turbo && !phone && root.dataset.tier === 'a' ? 'fast' : root.dataset.tier
       let page = active >= 0 ? active : zones.filter(st => st.progress === 1).length
       const zone = zones[active]
@@ -205,8 +207,10 @@ export function setupScroll() {
       const current = pages[i], next = pages[jNext]
       const a = design.pages[current.id].tones
       const b = next ? design.pages[next.id].tones : a
-      const effect = tier === 'a' ? (route.active ? route.zone : zonesConfig[i])?.name : 'rise'
-      const {handoff,paperEase,sweep,extraScroll,chromaStart} = design.transition
+      const spec = route.active ? route.zone : zonesConfig[i]
+      const effect = tier === 'a' ? spec?.name : 'rise'
+      const handoff = spec?.handoff ?? design.transition.handoff
+      const {paperEase,sweep,extraScroll,chromaStart} = design.transition
       const chromatic = effect === 'defocusChromatic'
       // Keep the original subject travel after the paper-only lead.
       const length = zonesConfig[i]?.length[size] || 0

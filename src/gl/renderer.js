@@ -69,7 +69,7 @@ function scene(canvas) {
     let animated = false
     for (const item of visible) {
       const spent = item === visible[0] && transition?.name === 'directionalLiquify' &&
-        transition.progress >= design.transition.handoff
+        transition.progress >= transition.handoff
       item.layers = (turbo && item.page.id !== 'reel') || spent ? [] : registry.read(item.page, view, renderer.dpr, item.page.id === 'work' && item === visible[0] && (transition?.cut || transition?.name === 'directionalLiquify'))
       signature.push(item.page.id)
       for (const layer of item.layers) {

@@ -127,7 +127,7 @@ void main() {
     // A sharp core, a pair of soft impressions and a fine colour fringe.
     vec2 d = pixel*mailMotion*mailBlur*vec2(grain-.5,1.);
     float soft = (alphaAt(p+d)+alphaAt(p-d)+alphaAt(p+d*.5)+alphaAt(p-d*.5))*.25;
-    coverage = mix(coverage,soft,mailMotion*.5);
+    coverage = mix(coverage,soft,mailMotion*float(${design.nav.mailSoftness}));
     vec2 dx = vec2(pixel.x*mailFringe*mailMotion,0.);
     float tint = (alphaAt(p+dx)-alphaAt(p-dx))*mailMotion*coverage*(1.-coverage);
     rgb = clamp(ink*coverage+vec3(tint,0.,-tint),vec3(0.),vec3(coverage));

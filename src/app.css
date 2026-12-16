@@ -71,7 +71,7 @@ p, h3 { margin: 0; }
 }
 .heading.year, .year > span:first-child { transform-origin: center top; }
 
-.page-inner .hero-title, .page-inner .mail .stretch, .page-inner .reel { scale:1 var(--display,1); }
+.page-inner .hero-title, .page-inner .mail, .page-inner .reel { scale:1 var(--display,1); }
 .page-inner .slot { background:transparent; }
 .page[inert] .year-label { visibility:hidden; }
 
@@ -83,7 +83,11 @@ footer { align-items:center; justify-content:center; gap:var(--hit); position:re
 #contact footer { height:calc(var(--room) + var(--pad) - max(var(--small),env(safe-area-inset-bottom))); }
 footer > span { position:absolute; bottom:0; }
 #work .slot, #work .project-meta, #work article { background:transparent; }
+/* Transformed glyph line boxes and decorative underlines are wider
+   than the ink. Only the sized link itself should receive clicks. */
 .mail, .menu a { position:relative; }
+:is(.mail,.menu a) .stretch, :is(.mail,.menu a)::after { pointer-events:none; }
+.social a { display:grid; align-items:center; min-height:var(--hit); }
 .mail:is(:hover,:focus-visible)::after, .menu a:is(:hover,:focus-visible)::after {
   content:''; position:absolute; inset:calc(100% + var(--mail-gap)) 0 auto;
   height:var(--mail-stroke); background:currentColor;
@@ -129,6 +133,11 @@ dialog {
 dialog.navigation { --fg:white; --bg:black; }
 dialog::backdrop { background: transparent; }
 .close { display: block; height: var(--hit); margin-left: auto; }
+.navigation .close {
+  position:relative; z-index:1; min-width:var(--hit);
+  margin-right:calc(-1 * var(--pad)); padding-inline:var(--pad);
+  touch-action:manipulation;
+}
 .menu, .viewer { height: calc(100svh - var(--hit) - var(--pad)); }
 .viewer { display: grid; grid-template-rows: minmax(0,1fr) auto; place-items: center; gap: var(--gap); }
 .viewer > .slot { width: min(var(--mediaWidth), calc(var(--mediaHeight) * var(--ratio))); max-height: 100%; }

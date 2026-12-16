@@ -24,7 +24,7 @@ export function transitionPass(renderer, pass) {
     if (!transition) return from
     const { name, params, progress } = transition
     if (progress <= 0) return from
-    if (progress >= 1 || (name === 'directionalLiquify' && progress >= design.transition.handoff)) return to
+    if (progress >= 1 || (name === 'directionalLiquify' && progress >= transition.handoff)) return to
     const blur = name === 'defocusChromatic'
     const scale = blur ? design.transition.blurScale : 1
     const w = Math.max(1,Math.round(from.width*scale))
@@ -46,7 +46,7 @@ export function transitionPass(renderer, pass) {
     gl.uniform1f(u.uProgress,progress)
     gl.uniform1f(u.uTime,gsap.globalTimeline.time())
     gl.uniform2f(u.uSize,view.width,view.height)
-    if (u.uHandoff) gl.uniform1f(u.uHandoff,design.transition.handoff)
+    if (u.uHandoff) gl.uniform1f(u.uHandoff,transition.handoff)
     if (u.origin) {
       const button = document.querySelector('dialog .menu') && document.querySelector('.hamburger')
       gl.uniform2f(u.origin,button ? 1-button.offsetWidth/(2*view.width) : 0,button ? 1-button.offsetHeight/(2*view.height) : 0)
