@@ -46,6 +46,13 @@ export function effects(gl, pages) {
         if (!full || !layer.style || !node.dataset.gl || item.page.id === 'hero') continue
         const gain = item.page.id === 'work' ? design.work.warp/100 : stretch.max
         layer.stretch = speed/design.scroll.maxVelocity * gain
+        if (item.page.id === 'work') {
+          const ratio = rect.height/node.clientHeight
+          layer.stretch *= Math.sin(Math.PI*gsap.utils.clamp(0,1,(1-ratio)/(1-design.work.yearScale || 1)))
+          // Only the inner label scales on a click. Its resting height must
+          // never leave a permanent warp on compressed index rows.
+          layer.stretch += gain*Math.sin(Math.PI*(1-(gsap.getProperty(node.parentElement,'scaleY') || 1)))
+        }
         if (node.parentElement.classList.contains('roles')) {
           layer.stretch += design.textAnim.roleWarp*Math.sin(Math.PI*rect.height/node.clientHeight)
         }
@@ -53,8 +60,8 @@ export function effects(gl, pages) {
     }
     const flow = Math.min(fields.length-1, Math.max(0,state.flow))
     const index = Math.floor(flow)
-    const first = fields[preview?.from ?? index]
-    const next = fields[preview?.to ?? index+1] || first
+    const first = modal ? fields[0] : fields[preview?.from ?? index]
+    const next = modal ? first : fields[preview?.to ?? index+1] || first
     const progress = preview?.progress ?? flow-index
     const paperMix = gsap.parseEase(design.transition.paperEase)(progress)
     const moving = full && (Math.abs(state.velocity) > design.overprint.animateThreshold ||

@@ -5,13 +5,11 @@
   import { sections } from './params'
   import { resetFields, fields, groupPath, base, breakpoint, edit, empty, equal, exportData, get, prefix, resolve, schema, validate } from './model'
   import { transitionControls } from './transitions'
-  import { scroll } from '../lib/scroll'
 
   export let apply, playback, initial, changeTier
   let data = empty(), history = [], status = 'Local changes only', lastEdit
   let width = innerWidth, bp = breakpoint(), scoped = false, folded = false
   let tier = initial, paused = false, slow = false, hud=false, file, manual = ''
-  $: motion=$scroll
   let active, progress
   const pair = { from:0, to:1 }
   const preview = transitionControls(pair,(key,p)=>{ active=key; progress=p })
@@ -106,7 +104,7 @@
       <button on:click={download}>Export JSON</button>
     </div>
     <div class="content">
-      {#if hud}<Graph size={bp}/><div class="hud">{motion.flips} direction flips / {values.dev.directionWindowMs} ms {#if motion.jitter}<strong>JITTER WARNING</strong>{/if}</div>{/if}
+      {#if hud}<Graph size={bp}/>{/if}
       <div class="row">
         <select aria-label="Tier" bind:value={tier} on:change={e=>changeTier(e.target.value)}>
           {#each ['auto','a','b','c'] as t}<option value={t}>Tier {t.toUpperCase()}</option>{/each}
@@ -191,7 +189,6 @@
   #tuner :global(input[type=number]) { display:block; width:100% }
   #tuner :global(.field label) { flex:1; min-width:0 }
   #tuner :global(input[type=checkbox]) { vertical-align:middle; width:18px; height:18px }
-  .hud{padding:6px 0;color:#c5ed95}
   textarea { width:100%; resize:vertical; margin-top:4px }
   [role=status] { color:#c5ed95; padding:8px 0; overflow-wrap:anywhere; max-height:48px; overflow:auto }
   .exit { position:sticky; top:0; width:100%; z-index:1 }

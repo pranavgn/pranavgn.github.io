@@ -9,8 +9,11 @@
   import About from './components/about.svelte'
   import Contact from './components/contact.svelte'
   import Collapse from './components/Collapse.svelte'
-  import StretchText from './components/StretchText.svelte'
-  import Dialog from './components/Dialog.svelte'
+  let Menu
+  async function openMenu() {
+    Menu ??= (await import('./components/Menu.svelte')).default
+    if (matchMedia(mobile).matches) menu = true
+  }
   let Viewer
   import { setupScroll, refresh, cut, mobile } from './lib/scroll'
   import { installDesign } from './config'
@@ -23,15 +26,15 @@
     viewer = { items, index }
   }
 
+  const removeStyles = installDesign()
   onMount(() => {
-    const removeStyles = installDesign()
     // Let the component tree lay out before measuring the pin spacers.
     let cleanup, gl, stopLoader
     function start() {
       cleanup = setupScroll()
       gl = startGL()
       stopLoader = load(gl, refresh)
-      document.fonts.ready.then(refresh)
+      if (document.fonts.status === 'loading') document.fonts.ready.then(refresh)
     }
     gsap.ticker.add(start, true)
     const query = matchMedia(mobile)
@@ -55,7 +58,7 @@
     {#each links as id}<a href={'#'+id} on:click|preventDefault={() => cut(id, cover)}>{id}</a>{/each}
   </nav>
 </header>
-<button class="hamburger" aria-label="Menu" aria-expanded={menu} aria-haspopup="dialog" on:click={() => menu = true}>
+<button class="hamburger" aria-label="Menu" aria-expanded={menu} aria-haspopup="dialog" on:click={openMenu}>
   <span></span><span></span>
 </button>
 <main>
@@ -76,15 +79,7 @@
   {/each}
 </main>
 {#if menu}
-  <Dialog label="Navigation" bind:this={dialog} dismiss={() => menu = false}>
-    <nav class="menu">
-      {#each links as id}
-        <a href={'#'+id} on:click|preventDefault={() => dialog.close(() => cut(id, cover))}>
-          <StretchText text={id.toUpperCase()} />
-        </a>
-      {/each}
-    </nav>
-  </Dialog>
+  <svelte:component this={Menu} bind:this={dialog} {links} {cover} dismiss={() => menu = false} />
 {/if}
 {#if viewer}<svelte:component this={Viewer} {...viewer} dismiss={() => viewer = null} />{/if}
 <div class="cover" bind:this={cover}></div>

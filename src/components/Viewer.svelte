@@ -1,12 +1,13 @@
 <script>
   import Dialog from './Dialog.svelte'
-  import { asset } from '../data/media'
+  import { asset, playerUrl } from '../data/media'
   import { design } from '../config'
   import ImageSlot from './ImageSlot.svelte'
   import VimeoFacade from './VimeoFacade.svelte'
   export let items, index, dismiss
-  let start
+  let start, playing
   $: item = items[index]
+  $: playing = item.autoplay
   function step(delta) {
     index = Math.max(0, Math.min(items.length - 1, index + delta))
   }
@@ -28,7 +29,11 @@
   <div class="viewer">
     {#key item.id}
       {#if item.vimeo}
-        <VimeoFacade {...item.vimeo} poster={item.id} title={item.title} playing={item.autoplay ?? false} />
+        {#if playing}
+          <iframe src={playerUrl(item.vimeo)} title={item.title} allow="autoplay; fullscreen; picture-in-picture"></iframe>
+        {:else}
+          <VimeoFacade poster={item.id} title={item.title} launch={() => playing = true} />
+        {/if}
       {:else}
         <ImageSlot src={item.id} alt={item.title} large sizes={design.spacing.mediaWidth}>
           <a class="original" href={asset('/assets-src/work'+item.id)} target="_blank"

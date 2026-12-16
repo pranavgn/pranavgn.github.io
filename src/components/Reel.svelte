@@ -2,7 +2,7 @@
   import { onMount } from 'svelte'
   import { design } from '../config'
   import { asset, hasLoop } from '../data/media'
-  import { imageDetails } from '../data/media'
+  import { items } from '../data/media'
   import { reduced } from '../lib/scroll'
   import { near } from '../lib/near'
   import ImageSlot from './ImageSlot.svelte'
@@ -10,7 +10,7 @@
 
   export let show
   const poster = design.images.poster
-  const reel = imageDetails[poster]
+  const reel = items.find(item => item.id === poster)
   const still = '/video/loop-poster.webp'
   let container, video, running = false
 
@@ -60,6 +60,7 @@
       </video>
     </div>
   {/if}
-  <VimeoFacade {...reel.vimeo} {poster} title="Showreel"
+  <div class="marks" aria-hidden="true">{#each Array(4) as _}<span>+</span>{/each}</div>
+  <VimeoFacade reel {poster} title="Showreel"
     launch={() => show([{ ...reel, id: poster, autoplay: true }], 0)} />
 </div>

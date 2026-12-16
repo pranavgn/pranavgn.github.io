@@ -15,6 +15,7 @@ export const schema = {
   speed: { type: 'number', min: 0, max: 2, step: 0.01 }
 }
 export const fragment = `
+uniform float fringe;
 uniform vec4 poles;
 uniform vec2 tips;
 vec4 transition(vec2 p) {
@@ -47,5 +48,9 @@ vec4 transition(vec2 p) {
     color += samplePage(uFrom,q+radius*vec2(cos(a),sin(a))*sqrt((float(i)+.5)/12.));
   }
   color *= (1.+grain*dust*melt)/13.;
+  if (fringe>0.) {
+    vec2 dx = vec2(fringe*melt/uSize.x,0.);
+    color.rb += .18*(vec2(samplePage(uFrom,q+dx).r,samplePage(uFrom,q-dx).b)-samplePage(uFrom,q).rb);
+  }
   return incoming+color*(1.-incoming.a);
 }`

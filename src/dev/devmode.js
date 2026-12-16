@@ -20,7 +20,7 @@ gsap.registerPlugin(CustomEase)
 const bezier = values => CustomEase.create('',values.join(','))
 
 function layout(d) {
-  return [d.type,d.hero,d.work,d.zones,d.scroll.scrub,...Object.values(d.transitions).map(t=>t.length)]
+  return [d.type,d.hero,d.work,d.pages.work.years,d.zones,d.scroll.scrub,...Object.values(d.transitions).map(t=>t.length)]
 }
 let frame, rebuild = false
 function apply(values) {

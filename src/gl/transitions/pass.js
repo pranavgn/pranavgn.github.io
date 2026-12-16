@@ -42,6 +42,11 @@ export function transitionPass(renderer, pass) {
     gl.uniform1f(u.uTime,gsap.globalTimeline.time())
     gl.uniform2f(u.uSize,view.width,view.height)
     if (u.uHandoff) gl.uniform1f(u.uHandoff,design.transition.handoff)
+    if (u.origin) {
+      const button = document.querySelector('dialog .menu') && document.querySelector('.hamburger')
+      gl.uniform2f(u.origin,button ? 1-button.offsetWidth/(2*view.width) : 0,button ? 1-button.offsetHeight/(2*view.height) : 0)
+    }
+    if (u.fringe) gl.uniform1f(u.fringe,params === design.transitions['hero-work'].params ? design.hero.fringePx : 0)
     if (mast) {
       const [left,right] = mast
       gl.uniform4f(u.poles,left.left/view.width,left.right/view.width,right.left/view.width,right.right/view.width)

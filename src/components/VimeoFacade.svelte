@@ -1,10 +1,8 @@
 <script>
   import ImageSlot from './ImageSlot.svelte'
-  import { playerUrl } from '../data/media'
   import { design } from '../config'
-  export let id, h, poster, title
-  export let launch = null
-  export let playing = false
+  export let poster, title, launch
+  export let reel = false
 
   function connect() {
     for (const host of ['player.vimeo.com', 'i.vimeocdn.com', 'f.vimeocdn.com']) {
@@ -18,14 +16,10 @@
   }
 </script>
 
-{#if playing}
-  <iframe src={playerUrl({ id, h })} {title} allow="autoplay; fullscreen; picture-in-picture"></iframe>
-{:else}
-  <ImageSlot gl={!!launch} large={!launch} src={poster} sizes={design.spacing.mediaWidth}>
-    <button class="play-video" aria-label={'Play '+title} on:pointerenter={connect} on:focus={connect}
-      on:click={() => launch ? launch() : playing = true}>
-      <span aria-hidden="true">▶</span>
-      {#if launch}<strong>Play showreel</strong>{/if}
-    </button>
-  </ImageSlot>
-{/if}
+<ImageSlot gl={reel} large={!reel} src={poster} sizes={design.spacing.mediaWidth}>
+  <button class="play-video" aria-label={'Play '+title} on:pointerenter={connect} on:focus={connect}
+      on:click={launch}>
+      <svg aria-hidden="true" viewBox="0 0 32 32"><path d="M6 3L28 16 6 29Z" fill="none" stroke="currentColor" /></svg>
+      {#if reel}<strong>Play showreel</strong>{/if}
+  </button>
+</ImageSlot>

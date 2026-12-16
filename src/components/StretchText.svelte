@@ -1,10 +1,14 @@
+<script context="module">
+  // Text measurement is synchronous and needs no per-label drawing buffer.
+  let ctx
+</script>
 <script>
   import { onMount } from 'svelte'
   import { config } from '../config'
   export let text
   let box, glyphs
   onMount(() => {
-    const ctx = document.createElement('canvas').getContext('2d')
+    ctx ??= document.createElement('canvas').getContext('2d')
     function fit() {
       if (!box?.clientWidth || !box.clientHeight) return
       const style = getComputedStyle(glyphs)
@@ -25,9 +29,7 @@
     })
     const observer = new ResizeObserver(fit)
     observer.observe(box)
-    const changes = new MutationObserver(fit)
-    changes.observe(glyphs, { subtree: true, characterData: true, childList: true })
-    return () => { stop(); observer.disconnect(); changes.disconnect() }
+    return () => { stop(); observer.disconnect() }
   })
 </script>
 

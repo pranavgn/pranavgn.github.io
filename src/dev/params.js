@@ -30,11 +30,11 @@ parameters('Menu', 'menu', { duration: [0.3,1.5,0.01], cut: [0.1,1,0.01], stagge
 const unit = [0, 1, 0.01], frequency = [0.1, 16, 0.1], gain = [0, 0.01, 0.00005]
 parameters('Field','gradients',{ depth:[0,.4,.005], minSpan:[2,60,1], amount:[0,.25,.005] })
 parameters('Overprint','overprint',{ edgePx:[0,8,.1], misregistrationPx:[0,3,.1], animateThreshold:[0,5,.01] })
-parameters('Work','work',{ yearScale:[.05,1,.01], compressAt:[10,70,1], warp:[0,4,.05], yearHeight:[10,50,1], labelMinWidth:[768,2560,1], labelSize:[12,34,1],
+parameters('Work','work',{ overview:'bool',focusYears:[2,6,1],compressed:[.15,.6,.01],yearScale:[.05,1,.01], compressAt:[10,70,1], warp:[0,4,.05], yearHeight:[10,50,1], labelMinWidth:[768,2560,1], labelSize:[12,34,1],
   artHeight:[25,95,1], mobileArt:[15,70,1],rowGap:[0,12,.5] })
 parameters('Navigation','nav',{ nameScale:[1,2,.01], underlineGap:[.1,1,.01], mailGap:[0,5,.1], mailStroke:[.1,2,.05], weight:[100,900,1], linePx:[1,4,1], transitionAmount:unit })
-parameters('Title','hero',{ margin:[0,10,.1],displayWeight:[100,900,1] })
-parameters('Holds','zones',{ hold:[0,200,1], reelHold:[0,600,1] })
+parameters('Title','hero',{ fringePx:[0,4,.05],margin:[0,10,.1],displayWeight:[100,900,1] })
+parameters('Holds','zones',{ mobileHold:[0,100,1], hold:[0,200,1], reelHold:[0,600,1] })
 parameters('Text','textAnim',{ roleWarp:[0,.2,.005],roleStagger:[0,.15,.005], band:unit,height:[.01,1,.01],count:[1,8,1],pull:[-1,1,.01],squash:unit,parallax:[0,40,1],tracking:unit })
 groups.get('Text').mode = {path:'textAnim.mode', type:'select', options:['liquify','partialStretch']}
 parameters('Chroma','chroma',{ maxSplit:[0,.2,.001], zoom:[1,1.3,.01], incomingZoom:[1,1.3,.01], slitStrength:unit })
@@ -71,6 +71,8 @@ registerParams('Lenis', {
   smoothTouch: { path: 'scroll.smoothTouch', type: 'bool' }
 })
 registerParams('Scroll', {
+  mobileMagnetism:{path:'scroll.mobileMagnetism',type:'number',min:0,max:.3,step:.005},
+  turboSpeed:{path:'scroll.turboSpeed',type:'number',min:5,max:40,step:1},
   fastSpeed: {path:'scroll.fastSpeed',type:'number',min:1,max:15,step:.1},
   fastWarp: {path:'scroll.fastWarp',type:'number',min:0,max:.05,step:.001},
   magnetism: { path:'scroll.magnetism', type:'number', min:0, max:.5, step:.01 },

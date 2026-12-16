@@ -52,11 +52,11 @@
   })
 </script>
 
-<div class="slot" bind:this={box} style:--ratio={width/height} style:--size={$config.loading.size+'px'}
+<div class="slot" aria-busy={state === 'loading'} bind:this={box} style:--ratio={width/height} style:--size={$config.loading.size+'px'}
   style:--alpha={$config.loading.opacity} style:--stroke={$config.loading.stroke+'px'}
   style:--cycle={$config.loading.cycleMs+'ms'} style:--fade={$config.loading.fadeMs+'ms'}>
   <div class="base" class:gone={state === 'ready'}>
-    {#if preview}<img data-gl={gl ? 'image' : undefined} src={preview} alt="" decoding="async" />{/if}
+    {#if preview}<img data-gl={gl ? 'image' : undefined} src={preview} alt="" loading="lazy" decoding="async" />{/if}
   </div>
   {#if state === 'loading' || state === 'ready'}
     <picture class:ready={state === 'ready'}>
@@ -72,7 +72,7 @@
   {#if state === 'error'}
     <button class="retry" aria-label={'Retry '+(alt || 'image')} on:click={start}>↻</button>
   {:else if waiting}
-    <span class="indicator" class:dots={$config.loading.style === 'dots'} role="status" aria-label="Loading image"></span>
+    <span class="indicator" class:dots={$config.loading.style === 'dots'} role="status" aria-label={alt ? "Loading "+alt : "Loading image"}></span>
   {/if}
 </div>
 
@@ -83,7 +83,7 @@
   .base, picture { transition: opacity var(--fade); pointer-events: none; }
   picture, .gone { opacity: 0; }
   .ready { opacity: 1; }
-  .retry, .indicator { position: absolute; inset: 0; margin: auto; color: var(--fg); }
+  .retry, .indicator { position: absolute; inset: 0; margin: auto; color: white; mix-blend-mode:difference; z-index:2; }
   .retry { width: var(--hit); height: var(--hit); font-size: var(--size); }
   .indicator {
     width: var(--size); height: var(--size); opacity: var(--alpha); pointer-events: none;

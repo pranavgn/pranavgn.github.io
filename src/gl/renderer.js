@@ -2,10 +2,10 @@ import { Renderer } from 'ogl'
 import { pageTarget } from './textures'
 import { gsap } from 'gsap'
 import { config, design } from '../config'
-import { mobile, wipe } from '../lib/scroll'
+import { mobile, wipe, preview } from '../lib/scroll'
 import { elements } from './elements'
 import { effects, rgb } from './effects'
-import { framePages, preview } from './transitions/state'
+import { framePages } from './transitions/state'
 import { transitionPass } from './transitions/pass'
 import { programs } from './shaders'
 
@@ -57,7 +57,7 @@ function scene(canvas) {
     if (!view.width || !view.height) return
     const normalize = r => [r.left/view.width, r.top/view.height, r.width/view.width, r.height/view.height]
     // Read every visible box before uploads, DOM mutations or canvas moves.
-    const { list, transition, live } = framePages(pages, modal)
+    const { list, transition, live, turbo } = framePages(pages, modal)
     const mast = transition?.params.funnel && [
       document.querySelector('.home').getBoundingClientRect(),
       document.querySelector(matchMedia(mobile).matches ? '.hamburger span' : '.mast nav').getBoundingClientRect()
@@ -69,7 +69,7 @@ function scene(canvas) {
     for (const item of visible) {
       const inner = item.page.firstElementChild
       const offset = (live ? -item.page.getBoundingClientRect().top - (parseFloat(inner.style.translate.split(' ')[1]) || 0) : 0)
-      item.layers = registry.read(item.page, view, renderer.dpr, offset, item.page.id === 'work' && item === visible[0] && transition?.name === 'directionalLiquify')
+      item.layers = turbo ? [] : registry.read(item.page, view, renderer.dpr, offset, item.page.id === 'work' && item === visible[0] && transition?.name === 'directionalLiquify')
       signature.push(item.page.id)
       for (const layer of item.layers) {
         nodes.push(layer.node)

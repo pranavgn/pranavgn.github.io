@@ -95,3 +95,43 @@ test('only a slow landing inside the attraction range settles', t => {
   land(1590,200)
   assert.deepEqual(landings,[1600])
 })
+
+test('native mobile landing gets a reading stop, turbo skips it and resets on idle', t => {
+  t.mock.timers.enable({apis:['setTimeout']})
+  globalThis.window = new EventTarget()
+  const guard = gestures([{end:1600}], () => 0, true)
+  const landings = []
+  lenis.scrollTo = (y, opts) => { landings.push(y); opts.onComplete() }
+  t.after(() => { guard.destroy(); delete globalThis.window; delete lenis.scrollTo })
+  for (const speed of [10000, 200]) {
+    window.dispatchEvent(new Event('touchstart'))
+    window.dispatchEvent(new Event('touchmove'))
+    window.dispatchEvent(new Event('touchend'))
+    window.scrollY = lenis.targetScroll = 1500
+    window.dispatchEvent(new Event('scroll'))
+    guard.sample(speed)
+    assert.equal(guard.turbo(), speed === 10000)
+    t.mock.timers.tick(1000)
+    assert.equal(guard.turbo(), false)
+  }
+  assert.deepEqual(landings, [1600])
+})
+
+test('a wheel burst beyond either endpoint skips intermediate pins without locking', t => {
+  globalThis.window = new EventTarget()
+  const guard = gestures([], () => 0)
+  lenis.limit = 14000
+  lenis.scrollTo = (y, opts) => {
+    assert.equal(opts.immediate, true)
+    window.scrollY = lenis.targetScroll = Math.min(lenis.limit, Math.max(0,y))
+  }
+  t.after(() => { guard.destroy(); delete globalThis.window; delete lenis.scrollTo; delete lenis.limit })
+  window.scrollY = lenis.targetScroll = 0
+  for (const deltaY of [48000,-48000,48000,-48000]) {
+    const event = new Event('wheel',{cancelable:true})
+    Object.defineProperty(event,'target',{value:{}})
+    assert.equal(guard.wheel({event,deltaY}),false)
+    assert.equal(event.defaultPrevented,true)
+    assert.equal(window.scrollY,deltaY>0 ? lenis.limit : 0)
+  }
+})

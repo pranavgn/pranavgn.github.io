@@ -52,7 +52,9 @@ export default defineConfig(async ({ command }) => {
   const curve = Array.from({ length:513 }, (_,i) => +ease(i/512).toFixed(6))
   const { loading, spacing, palette } = design
   return {
-    define: { __DESIGN_HASH__: JSON.stringify(createHash('sha256').update(readFileSync('src/config/design.json')).digest('hex')) },
+    define: {
+      __HAS_LOOP__: ['/video/loop-720.mp4','/video/loop-720.webm','/video/loop-poster.webp'].every(path => path in hashes),
+      __DESIGN_HASH__: JSON.stringify(createHash('sha256').update(readFileSync('src/config/design.json')).digest('hex')) },
     build: { copyPublicDir: false },
     plugins: [svelte(), {
       name: 'portfolio-assets',
@@ -74,7 +76,13 @@ export default defineConfig(async ({ command }) => {
         html = html.replace(/\/[\w/-]+\.(?:svg|woff2|jpg|webp)/g, url =>
           hashes[url] ? url.replace(/(\.[^.]+)$/, '-'+hashes[url]+'$1') : url)
         // Keep the media catalogue as data, outside the executable bundle.
-        const media = JSON.stringify({ hashes, images, metadata, imageDetails, curve }).replaceAll('<', '\\u003c')
+        const items = Object.keys(images)
+          .sort((a,b) => b.slice(1,5) - a.slice(1,5) || a.localeCompare(b,'en',{numeric:true}))
+          .map((id,i) => ({ id,i,year:id.slice(1,5),title:id.split('/').pop().split('.')[0],...imageDetails[id] }))
+        const groups = Object.keys(design.pages.work.years).reverse().map(year=>items.filter(item=>item.year===year))
+        const first = groups.findIndex(group=>group.length)
+        const featured = groups[first]?.map(({id})=>'minmax(0,'+images[id].width/images[id].height+'fr)').join(' ')
+        const media = JSON.stringify({ hashes, images, metadata, items, first, featured, curve }).replaceAll('<', '\\u003c')
         const settings = JSON.stringify(design).replaceAll('<', '\\u003c')
         const glsl = JSON.stringify(sources).replaceAll('<', '\\u003c')
         return html.replace('</body>', () => `<script id="media" type="application/json">${media}</script>

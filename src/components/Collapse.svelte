@@ -3,22 +3,17 @@
   import { gsap } from 'gsap'
   import { config, design } from '../config'
   import { duration, refresh } from '../lib/scroll'
-  import StretchText from './StretchText.svelte'
 
   export let id
   export let title
-  export let year = false
-  export let empty = false
-  const key = (year ? 'grid-open:' : 'open:') + id
-  const path = year ? 'work' : id
-  const preferred = pages => year ? pages.work.years[id.slice(5)] : pages[path].open
-  let open = preferred(design.pages)
+  const key = 'open:' + id
+  let open = design.pages[id].open
   try { open = JSON.parse(sessionStorage.getItem(key)) ?? open } catch {}
   const initialHeight = open ? undefined : "0px"
   let body, label, motion
-  let last = preferred(design.pages)
-  $: if (body && last !== preferred($config.pages)) {
-    last = preferred($config.pages)
+  let last = design.pages[id].open
+  $: if (body && last !== $config.pages[id].open) {
+    last = $config.pages[id].open
     if (open !== last) toggle(false)
   }
   function toggle(remember = true) {
@@ -34,21 +29,21 @@
     motion = gsap.timeline({ onComplete() {
       delete heading.dataset.moving
       body.hidden = !open
-      refresh(remember && year && !open)
+      refresh()
     } })
 
     motion.to(body, { height: open ? 'auto' : 0, duration: time, ease: easings.collapse }, 0)
-    if (!year) motion.to(label, { scaleY: collapse.squash, duration: time * collapse.peak, ease: easings.collapse }, 0)
+    motion.to(label, { scaleY: collapse.squash, duration: time * collapse.peak, ease: easings.collapse }, 0)
       .to(label, { scaleY: 1, duration: time * (1-collapse.peak), ease: easings.spring }, time * collapse.peak)
   }
   onDestroy(() => motion?.kill())
 </script>
 
-<button class="heading" class:year disabled={empty} aria-expanded={open} aria-controls={id+'-body'} on:click={() => toggle()}>
+<button class="heading" aria-expanded={open} aria-controls={id+'-body'} on:click={() => toggle()}>
   <span bind:this={label}>
-    {#if year}<StretchText text={title} />{:else}{title}{/if}
+    {title}
   </span>
-  <span aria-hidden="true">{empty ? "" : open ? '−' : '+'}</span>
+  <span aria-hidden="true">{open ? '−' : '+'}</span>
 </button>
 <div class="fold" id={id+'-body'} bind:this={body} hidden={initialHeight !== undefined} style:height={initialHeight}>
   <slot />

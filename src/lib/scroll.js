@@ -8,6 +8,7 @@ import { design } from '../config'
 import { smooth, lenis } from './smooth'
 
 export const zonesConfig = Object.values(design.transitions).filter(t => t.length)
+export const preview = { active:false }
 export const wipe = { progress: 0 }
 export const reduced = '(prefers-reduced-motion: reduce)'
 export const mobile = `(max-width: ${design.breakpoints.mobile}px)`
@@ -15,21 +16,30 @@ export const duration = value => matchMedia(reduced).matches ? 0 : value
 export const scroll = writable({ page: 0, zone: -1, progress: 0, velocity: 0, flow: 0 })
 
 let timer, lastScroll = -Infinity, gesture, jump
-export function refresh(keepWork = false) {
+export function refresh() {
   clearTimeout(timer)
   const wait = design.scroll.idleMs - (performance.now()-lastScroll)
   if (wait > 0 || lenis?.isAnimating || document.body.style.position === 'fixed') {
-    timer = setTimeout(() => refresh(keepWork), wait > 0 ? wait : design.scroll.idleMs)
+    timer = setTimeout(refresh, wait > 0 ? wait : design.scroll.idleMs)
     return
   }
   ScrollTrigger.refresh()
-  // Closing a long year can move the end of Work above the reader.
-  const end = keepWork === true && ScrollTrigger.getById('work')?.start
-  if (end && window.scrollY > end) {
-    window.scrollTo(0,end)
-    ScrollTrigger.update()
-  }
   lenis?.resize()
+}
+
+// Commit the new folds and scroll coordinates together before the next paint.
+export function reflowWork(heading) {
+  clearTimeout(timer)
+  gesture?.reset()
+  lenis?.reset()
+  ScrollTrigger.refresh()
+  const work = ScrollTrigger.getById('work')
+  const y = work.trigger.parentElement.offsetTop + (heading ? heading.offsetTop + work.trigger.querySelector('.heading').offsetHeight : 0)
+  window.scrollTo(0,Math.min(work.start,y))
+  lenis?.resize()
+  ScrollTrigger.update()
+  work.getTween()?.progress(1)
+  window.dispatchEvent(new Event('cut'))
 }
 
 const baked = gsap.utils.interpolate(curve)
@@ -46,11 +56,7 @@ export function setupScroll() {
   const settings = design.scroll
   const nav = document.querySelector('.mast')
   const root = document.documentElement
-  const flips = []
-  let direction = 0, y = window.scrollY
-  function input() { direction = 0; flips.length = 0 }
-  const inputs = ['wheel','touchmove','keydown','cut']
-  inputs.forEach(name => window.addEventListener(name,input,{passive:true}))
+  let y = window.scrollY
   function resize() {
     clearTimeout(timer)
     timer = setTimeout(refresh,settings.idleMs)
@@ -82,7 +88,6 @@ export function setupScroll() {
     }
     // Layout restoration changes document coordinates without a gesture.
     y = window.scrollY
-    direction = 0
     rebuilding = false
     remember()
   }
@@ -94,11 +99,11 @@ export function setupScroll() {
     const { mobile: phone, reduced: staticMode } = context.conditions
     const zones = []
     const size = phone ? 'mobile' : 'desktop'
-    const hold = i => design.zones.hold + (pages[i].id === 'reel' ? design.zones.reelHold : 0)
+    const hold = i => (phone ? design.zones.mobileHold : design.zones.hold) + (pages[i].id === 'reel' ? design.zones.reelHold : 0)
     const start = i => zones[i].start + stableViewportHeight()*hold(i)/100
-    gesture = gestures(zones,start)
+    gesture = gestures(zones,start,phone)
     const cleanup = !staticMode && smooth(gesture.wheel)
-    let velocity = 0, shown, quickZone
+    let velocity = 0, shown, wasFast
     let previous = '', lastLayout = '', lastMotion = ''
     const squash = gsap.quickSetter('.mail', 'scaleY')
     const roles = Array.from(document.querySelectorAll('.roles .stretch'), node => gsap.quickSetter(node,'scaleY'))
@@ -111,11 +116,15 @@ export function setupScroll() {
     function publish() {
       if (!zones.length || document.hidden || document.body.style.position === 'fixed') return
       let active = zones.findIndex(st => st.isActive)
-      const skipping = gesture.sample((window.scrollY-y)/gsap.ticker.deltaRatio(1))
-      // Keep the same composition if momentum expires halfway through a zone.
-      // Resume media loading immediately, independently of the visual mode.
-      if (skipping || quickZone !== active) quickZone = skipping ? active : undefined
-      const fast = skipping || quickZone === active
+      const fast = gesture.sample((window.scrollY-y)/gsap.ticker.deltaRatio(1))
+      // Flush just the current scrub on landing, including in-zone reversals.
+      if (wasFast && !fast) {
+        ScrollTrigger.update()
+        zones[active]?.getTween()?.progress(1)
+        shown = undefined
+      }
+      wasFast = fast
+      const turbo = gesture.turbo()
       const tier = fast && root.dataset.tier === 'a' ? 'fast' : root.dataset.tier
       let page = active >= 0 ? active : zones.filter(st => st.progress === 1).length
       const zone = zones[active]
@@ -129,7 +138,6 @@ export function setupScroll() {
         progress = staticMode ? Math.round(raw) : tier === 'a' ?
           gsap.utils.clamp(0,1,gsap.parseEase(zonesConfig[active].easing)(easedZone)) : easedZone
       }
-      if (!progress) quickZone = undefined
       // A flick can reach the pin boundary before the scrub catches up.
       // Limit visual travel per second, without delaying document scroll
       // or snapping the user to another position. Cuts bypass this limit.
@@ -185,10 +193,6 @@ export function setupScroll() {
       }
       const dt = gsap.ticker.deltaRatio() || 1
       const delta = window.scrollY-y
-      const now = performance.now()
-      if (delta && direction && Math.sign(delta) !== direction) flips.push(now)
-      while (flips.length && now-flips[0] >= design.dev.directionWindowMs) flips.shift()
-      if (delta) direction = Math.sign(delta)
       y = window.scrollY
       const v = gsap.utils.clamp(-settings.maxVelocity,settings.maxVelocity,delta/dt)
       velocity += (v-velocity)*(1-(1-settings.velocitySmoothing)**dt)
@@ -214,8 +218,8 @@ export function setupScroll() {
         navShift(effect === 'directionalLiquify' ? -intensity*parallax : 0)
         lastMotion = motion
       }
-      const key = [active,velocity,flow,depth,fast,skipping,flips.length].join()
-      if (previous !== key) scroll.set({ page, zone: active, progress, velocity, flow, depth, fast, skipping, flips:flips.length, jitter:flips.length > design.dev.maxDirectionFlips })
+      const key = [active,velocity,flow,depth,fast,turbo].join()
+      if (previous !== key) scroll.set({ page, zone: active, progress, velocity, flow, depth, fast, turbo })
       previous = key
     }
     pages.slice(0, -1).forEach((page, index) => {
@@ -253,7 +257,6 @@ export function setupScroll() {
     gsap.removeEventListener('matchMedia', afterChange)
     clearTimeout(timer)
     window.removeEventListener('resize',resize)
-    inputs.forEach(name => window.removeEventListener(name,input))
     mm.revert()
   }
 }

@@ -6,7 +6,7 @@ const callbacks = new Map()
 let observer, skipping = false
 
 // Resume with fresh intersections, never the set crossed during a flick.
-scroll.subscribe(({ skipping: fast }) => {
+scroll.subscribe(({ fast }) => {
   if (skipping && !fast && callbacks.size) observe()
   skipping = fast
 })

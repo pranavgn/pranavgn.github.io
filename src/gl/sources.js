@@ -68,25 +68,17 @@ void main() {
   if (isText < .5) {
     vec4 color = texture2D(source,p);
     if (isText < -.5) {
-      // Two scales share a poster-local grid. Small Bayer dots retain facial
-      // detail while groups of three cells form thin +, x, - and / strokes.
+      // Anchor the print screen to the poster. Keep fine detail between marks.
       vec2 grid = uv*posterSize/dither.y;
-      vec2 cell = floor(grid);
-      vec3 c = texture2D(source,(cell+.5)*dither.y/posterSize).rgb;
-      float level = max(c.r,max(c.g,c.b));
-      float threshold = (4.*bayer(cell)+bayer(cell*.5)+.5)/16.;
-      vec2 g = grid/3.;
-      vec2 f = (fract(g)-.5)*3.*dither.y;
-      float mark = floor(4.*hash(floor(g)));
-      float dist = mark<1. ? min(abs(f.x),abs(f.y)) :
-                   mark<2. ? abs(abs(f.x)-abs(f.y))*.707 :
-                   mark<3. ? abs(f.y) : abs(f.x-f.y)*.707;
-      float stroke = (1.-smoothstep(.25*dither.z,.75*dither.z,dist))*step(max(abs(f.x),abs(f.y)),1.25*dither.y);
-      float tone = sqrt(level)+(threshold-.5)*dither.x;
-      vec3 hue = c.r>c.b ? warm : teal;
-      vec3 base = tone>.88 ? light : tone>.61 ? hue : shadow;
-      vec3 glyph = tone>.61 ? shadow : hue;
-      color.rgb = mix(base,glyph,stroke*smoothstep(.02,.16,level))*color.a;
+      float luma = dot(color.rgb,vec3(.299,.587,.114));
+      float level = sqrt(luma);
+      vec2 f = abs(fract(grid/4.)-.5)*4.*dither.y;
+      float dist = hash(floor(grid/4.))>.5 ? min(f.x,f.y) : f.y;
+      float mark = (1.-smoothstep(.25*dither.z,.75*dither.z,dist))*step(max(f.x,f.y),1.3*dither.y);
+      float screen = (bayer(grid)-1.5)*.25 + mark;
+      float tone = smoothstep(.16,.82,level+screen*dither.x*4.*level*(1.-level));
+      vec3 inkTone = mix(color.r>color.b ? warm : teal,light,smoothstep(.72,1.,level));
+      color.rgb = mix(shadow,inkTone,tone)*color.a;
     }
     gl_FragColor = color*opacity;
     return;

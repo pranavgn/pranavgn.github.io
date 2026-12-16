@@ -1,8 +1,7 @@
 import { gsap } from 'gsap'
 import { design } from '../../config'
-import { scroll, wipe, zonesConfig } from '../../lib/scroll'
+import { scroll, wipe, zonesConfig, preview } from '../../lib/scroll'
 
-export const preview = { active: false }
 let state
 scroll.subscribe(value => state = value)
 
@@ -10,6 +9,7 @@ export function framePages(pages, modal) {
   const tier = document.documentElement.dataset.tier
   const menu = modal?.querySelector('.menu')
   if (modal && !menu) return { list: [modal] }
+  if (state.turbo && !modal && !wipe.progress && !preview.active) return {list:pages.slice(Math.floor(state.flow),Math.ceil(state.flow)+1), turbo:true}
   const index = Math.floor(state.flow)
   const live = !modal && preview.active
   let list = [pages[index], pages[index+1]]

@@ -82,7 +82,9 @@
     "magnetism": 0.016,
     "minTransitionSeconds": 0.45,
     "fastSpeed": 4,
-    "fastWarp": 0.014
+    "fastWarp": 0.008,
+    "mobileMagnetism": 0.09,
+    "turboSpeed": 10
   },
   "collapse": {
     "duration": 0.3,
@@ -91,7 +93,8 @@
   },
   "hero": {
     "margin": 1.5,
-    "displayWeight": 680
+    "displayWeight": 680,
+    "fringePx": 1.35
   },
   "easings": {
     "collapse": "power3.out",
@@ -102,15 +105,15 @@
     "duration": 0.58,
     "cut": 0.36,
     "stagger": 0.07,
-    "overshoot": 1.35
+    "overshoot": 0
   },
   "swipeDistance": 44,
   "loading": {
     "skipMs": 200,
     "dissolveMs": 160,
-    "delay": 150,
+    "delay": 100,
     "size": 18,
-    "opacity": 0.4,
+    "opacity": 0.9,
     "style": "ring",
     "fadeMs": 250,
     "cycleMs": 850,
@@ -164,23 +167,24 @@
         "2022": true,
         "2021": true,
         "2020": true,
-        "2019": true
+        "2019": true,
+        "2026": true
       }
     },
     "reel": {
       "tones": {
-        "paper": "#70b9b9",
-        "ink": "#050606"
+        "paper": "#080706",
+        "ink": "#ff630c"
       },
       "open": true,
       "poster": {
-        "shadow": "#000000",
-        "teal": "#4d9da3",
-        "warm": "#ff5b00",
-        "dither": 0.64,
+        "shadow": "#070504",
+        "teal": "#ff630c",
+        "light": "#ff630c",
+        "warm": "#ff630c",
         "cell": 2,
-        "light": "#f7e8c8",
-        "stroke": 0.85
+        "stroke": 0.7,
+        "dither": 0.12
       }
     },
     "about": {
@@ -321,14 +325,16 @@
         "drip": 0.42,
         "feather": 0.08,
         "warp": 0.09,
-        "speed": 1.4
+        "speed": 1.4,
+        "grain": 0.085
       },
       "easing": "power1.inOut"
     }
   },
   "zones": {
     "hold": 8,
-    "reelHold": 26
+    "reelHold": 26,
+    "mobileHold": 25
   },
   "nav": {
     "transitionAmount": 0.07,
@@ -346,9 +352,12 @@
     "artHeight": 55,
     "mobileArt": 25,
     "rowGap": 4,
-    "warp": 0,
+    "warp": 0.52,
     "yearScale": 0.62,
-    "compressAt": 18
+    "compressAt": 18,
+    "overview": true,
+    "focusYears": 4,
+    "compressed": 0.27
   },
   "textAnim": {
     "mode": "liquify",

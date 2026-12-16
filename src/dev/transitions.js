@@ -1,6 +1,6 @@
 import { gsap } from 'gsap'
 import { design } from '../config'
-import { preview } from '../gl/transitions/state'
+import { preview } from '../lib/scroll'
 
 const pages = Object.keys(design.pages)
 export function transitionControls(pair, update) {

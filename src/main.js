@@ -12,6 +12,7 @@ if ('scrollRestoration' in history) {
   history.scrollRestoration = 'manual';
 }
 
-mount(App, { target: document.getElementById('app') });
+// Yield after module evaluation so the browser can paint the inline loader.
+setTimeout(() => mount(App, { target: document.getElementById('app') }));
 
 export { gsap, ScrollTrigger };

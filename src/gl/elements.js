@@ -69,7 +69,7 @@ export function elements(gl) {
         style.fontSize,style.letterSpacing].join() : node.currentSrc
       const aspect = (video ? node.videoWidth / node.videoHeight : node.naturalWidth / node.naturalHeight)
       const ratio = rect.width / rect.height / aspect
-      const crop = loop ? [Math.min(1, ratio), Math.min(1, 1/ratio)] : [1,1]
+      const crop = loop || (page.id === 'reel' && !text) ? [Math.min(1, ratio), Math.min(1, 1/ratio)] : [1,1]
       if (fading && !loop && page.id !== 'reel') {
         const w = Math.min(rect.width, rect.height * aspect)
         const h = Math.min(rect.height, rect.width / aspect)

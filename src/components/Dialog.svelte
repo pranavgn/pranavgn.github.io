@@ -14,6 +14,7 @@
   const time = melt ? design.menu.duration : design.transition.fade
   onMount(() => {
     const unlock = lock()
+    if (menu) dialog.classList.add('navigation')
     dialog.showModal()
     fade = gsap.timeline({ paused: true })
     if (menu && tier !== 'c') {
