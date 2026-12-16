@@ -35,8 +35,14 @@ function observe() {
   observer?.disconnect()
   queued.clear()
   observer = new IntersectionObserver(entries => {
-    if (skipping) return
     for (const {target,isIntersecting} of entries) {
+      // The last rows feed the outgoing WebGL texture. Give them the
+      // whole preload margin even during a fast approach to the pin.
+      if (target.matches('.finale .slot')) {
+        if (isIntersecting) callbacks.get(target)?.(true)
+        continue
+      }
+      if (skipping) continue
       if (target.matches('.projects .slot')) {
         if (isIntersecting) queued.add(target)
         else queued.delete(target)

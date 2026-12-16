@@ -262,6 +262,7 @@
       "handoff": 0.83,
       "pole": [0.415, 0.585],
       "params": {
+        "exitPx": 12,
         "width": 0.74,
         "strength": 0.075,
         "frequency": 5,

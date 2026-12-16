@@ -42,10 +42,11 @@ try {
     const visible = await page.locator('#year-2019-body .slot').evaluateAll(slots =>
       slots.flatMap((el,i) => {
         const r = el.getBoundingClientRect()
-        return r.top<innerHeight && r.bottom>0 ? [i+1] : []
+        return r.top>=0 && r.bottom<=innerHeight && r.height>0 ? [i+1] : []
       }))
-    assert.deepEqual(visible,[9,10,11,12,13,14,15,16])
-    for (const progress of [0.02,0.5,0.85,0.9,0.92,0.95,0.97,0.99,0.5,0.02]) {
+    assert.deepEqual(visible,[9,10,11,12,13,14,15,16],
+      'Both rows must fit completely before the shader takes over')
+    for (const progress of [0.02,0.5,0.85,0.9,0.92,0.95,0.97,0.99,0.995,0.997,0.5,0.02]) {
       await seek(progress)
       assert.ok(await page.locator('#work[data-capture]').count(), 'Work must be in the WebGL transition')
       const photos = page.locator('#year-2019-body picture.ready img')
@@ -67,7 +68,7 @@ try {
         return count
       })
       console.log(progress,counts)
-      counts.forEach((count,i) => assert.ok(count>(progress > 0.97 ? 0 : 50), 'Lost image '+visible[i]+' at '+progress))
+      counts.forEach((count,i) => assert.ok(count>(progress > 0.97 ? 5 : 50), 'Lost image '+visible[i]+' at '+progress))
     }
     await seek(1)
     assert.equal(await page.locator('#year-2019-body picture img[data-gl-ready]').count(),0)

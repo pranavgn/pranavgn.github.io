@@ -3,6 +3,7 @@ import design from '../../config/design.json' with { type: 'json' }
 export const name = 'directionalLiquify'
 export const defaults = design.transitions['hero-work'].params
 export const schema = {
+  exitPx: { type: 'number', min: 0, max: 24, step: 1 },
   width: { type: 'number', min: 0.01, max: 1, step: 0.01 },
   strength: { type: 'number', min: 0, max: 0.5, step: 0.005 },
   frequency: { type: 'number', min: 1, max: 16, step: 0.1 },
@@ -22,10 +23,10 @@ vec4 transition(vec2 p) {
   vec4 incoming = texture2D(uTo,p);
   float t = min(1.,uProgress/uHandoff);
   if (t >= 1.) return incoming;
-  // Match Reel's entrance. Exit with nonzero velocity so both gallery
-  // rows remain sampleable instead of easing into a subpixel strip.
+  // Leave enough samples under the transparent mast for both rows
+  // until the handoff, even at reduced render resolution.
   bool single = divide == 1.;
-  float remaining = single ? 1.-t*t*(2.-t) : 1.;
+  float remaining = single ? max(exitPx/uSize.y,1.-t*t*(2.-t)) : 1.;
   if (single && 1.-p.y >= remaining) return incoming;
   bool left = single || p.x < divide;
   vec2 src = left ? vec2(0.,divide) : vec2(divide,1.);
@@ -50,6 +51,11 @@ vec4 transition(vec2 p) {
   float dust = hash(floor(gl_FragCoord.xy)+floor(t*uSize.y))-.5;
   vec2 radius = diffusion*melt*vec2(1.,verticalBlur)/uSize;
   if (single) {
+    // As the two rows compress, a full-size blur can sample mostly gaps
+    // between posters. Keep the funnel, taper its source-space footprint.
+    float detail = 1.-t*t*t*t;
+    radius *= detail;
+    displacement *= detail;
     // A partial row may have just a few source pixels at the viewport edge.
     // Budget the edge distance between the warp and the blur so all taps
     // stay inside the captured artwork, even on short desktop windows.

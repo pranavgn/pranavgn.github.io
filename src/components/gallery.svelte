@@ -160,8 +160,9 @@
     </button>
     <div class="fold" id={'year-'+year+'-body'} hidden={!open[year]}>
       <div class="projects" class:featured={n===0}>
-        {#each groups[n] as item}
-          <article class:feature={!!item.dates}>
+        {#each groups[n] as item, i}
+          <article class:feature={!!item.dates}
+            class:finale={n === years.length-1 && i >= groups[n].length - 2*design.type.desktop.columns}>
             <ImageSlot src={item.id} alt={item.title}
               sizes={n===0 ? design.images.featuredSizes : design.images.thumbnailSizes}>
               <button class="project" class:film={!!item.vimeo} aria-label={'Open '+item.title} on:click={() => show(items,item.i)}></button>
@@ -247,6 +248,16 @@
     min-height:calc(100svh - var(--inset) - var(--pad) - var(--year-height));
   }
   .projects :global(.slot) { width:100%; max-height:var(--art-height); }
+  /* Keep the last two desktop rows inside the pinned frame. Reserve
+     each caption's actual height, shrinking only the contained artwork. */
+  @media(min-width:1025px) {
+    .finale {
+      display:flex; flex-direction:column;
+      max-height:calc(var(--room) / 2 - var(--row-gap));
+    }
+    .finale :global(.slot) { min-height:0; }
+    .finale .project-meta { flex:none; }
+  }
   .featured :global(.slot) {
     max-height:min(var(--art-height),max(var(--hit),calc(100svh - var(--year-height) - var(--inset) - var(--hit) - var(--gap) - var(--row-gap) - 6 * var(--small))));
   }
