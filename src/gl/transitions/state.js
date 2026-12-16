@@ -29,7 +29,9 @@ export function framePages(pages, modal) {
   const name = tier === 'a' ? zone.name : 'rise'
   const p = tier === 'a' && menu ? gsap.parseEase(zone.easing)(progress) : progress
   return { list, transition: {
-    handoff:design.transition.handoff, ...zone, name, progress:p,
+    ...zone, name, progress:p,
+    // Reel can accept clicks before the last of Work has cleared the frame.
+    handoff:zone.pole ? 1 : (zone.handoff ?? design.transition.handoff),
     fast:state.fast && !route.active && !modal, cut:route.active
   } }
 }

@@ -22,23 +22,30 @@ vec4 transition(vec2 p) {
   vec4 incoming = texture2D(uTo,p);
   float t = min(1.,uProgress/uHandoff);
   if (t >= 1.) return incoming;
-  bool left = p.x < divide;
+  // A single pole uses the full source width. Match the entering Reel's
+  // sine.inOut travel so the entire pinned gallery stays in the remaining
+  // space, including the first and last rows, on forward and reverse scroll.
+  bool single = divide == 1.;
+  float remaining = single ? .5 + .5*cos(.5*TAU*t) : 1.;
+  if (single && 1.-p.y >= remaining) return incoming;
+  bool left = single || p.x < divide;
   vec2 src = left ? vec2(0.,divide) : vec2(divide,1.);
   vec2 dst = left ? poles.xy : poles.zw;
   float top = funnel*(left ? tips.x : tips.y);
-  float y = 1.-p.y-top;
+  float y = (1.-p.y-top)/remaining;
   // The final pixels meet the centre of the link, without a rectangular cut.
   float contact = smoothstep(-top,max(top,.001),y);
-  float reach = max(.0001,min(width,1.-t));
+  float reach = single ? width : max(.0001,min(width,1.-t));
   float tip = 1.-smoothstep(0.,reach,y);
+  if (single) tip = mix(tip,1.,t*t);
   float melt = tip*smoothstep(0.,min(width,uHandoff*.5),t);
-  // Each half of the name converges to the measured bounds of its link.
+  // The Hero splits into two link targets. Work has one continuous span.
   vec2 edges = mix(src,dst,melt*funnel);
   float x = (p.x-edges.x)/(edges.y-edges.x);
   if (x<0. || x>1.) return incoming;
-  vec2 q = vec2(mix(src.x,src.y,x),p.y-t);
+  vec2 q = vec2(mix(src.x,src.y,x),single ? 1.-y : p.y-t);
   if (melt<=0.) return incoming+samplePage(uFrom,q)*contact*(1.-incoming.a);
-  q.y += funnel*tip*min(t,width)*(1.-t);
+  if (!single) q.y += funnel*tip*min(t,width)*(1.-t);
   vec2 flow = curl(vec2(q.x,y)*frequency+t*speed*frequency);
   q += flow*vec2(driftX,1.)*melt*strength;
   float dust = hash(floor(gl_FragCoord.xy)+floor(t*uSize.y))-.5;
