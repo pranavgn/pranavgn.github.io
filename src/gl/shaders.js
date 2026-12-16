@@ -40,7 +40,7 @@ export function programs(gl) {
   const parallel = gl.getExtension('KHR_parallel_shader_compile')
   const passes = {}
   for (const [name, source] of Object.entries(fragments)) passes[name] = link(source)
-  passes.rise = passes.slitDistort
+  passes.rise = passes.partialStretch
   gl.deleteShader(vs)
   gl.enableVertexAttribArray(0)
   gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0)

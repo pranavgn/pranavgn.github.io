@@ -39,6 +39,11 @@
     }
     const mm = gsap.matchMedia()
     mm.add({ mobile, desktop: 'not all and '+mobile, reduced }, () => {
+      if (!matchMedia(reduced).matches) for (const heading of headings) {
+        gsap.to(heading, { scaleY: () => design.work.yearScale, ease:'none',
+          scrollTrigger:{trigger:heading, start:()=> 'top '+design.work.compressAt+'%', end:'top top',
+            scrub:true, invalidateOnRefresh:true, refreshPriority:-1} })
+      }
       ScrollTrigger.create({ trigger: page.parentElement, start: 'top bottom', end: 'bottom top',
         onUpdate: update, onRefresh: update, refreshPriority: -1 })
     })
@@ -60,9 +65,9 @@
               <button class="project" aria-label={'Open '+item.title} on:click={() => show(items,item.i)}></button>
             </ImageSlot>
             <button class="project-meta" tabindex="-1" on:click={() => show(items,item.i)}>
-              <span>{String(item.i+1).padStart(2,'0')}</span>
+              <span data-caption>{String(item.i+1).padStart(2,'0')}</span>
               <span class="project-title"><span data-caption>{item.title}</span></span>
-              <span class="credit">{item.type || (item.vimeo ? 'Film' : 'Print')} / {item.role || (item.vimeo ? 'Cinematography' : 'Design')}</span>
+              <span class="credit"><span data-caption>{item.type || (item.vimeo ? 'Film' : 'Print')} / {item.role || (item.vimeo ? 'Cinematography' : 'Design')}</span></span>
             </button>
           </article>
         {/each}

@@ -99,16 +99,8 @@ export function setupScroll() {
     let previous = '', lastLayout = '', lastMotion = ''
     const squash = gsap.quickSetter('.mail', 'scaleY')
     const roles = Array.from(document.querySelectorAll('.roles .stretch'), node => gsap.quickSetter(node,'scaleY'))
-    const visibleArt = new Set()
-    const observer = new IntersectionObserver(entries => {
-      for (const {target,isIntersecting} of entries) {
-        if (isIntersecting) visibleArt.add(target)
-        else { visibleArt.delete(target); target.style.transform = '' }
-      }
-    })
-    document.querySelectorAll('.projects .slot').forEach(el=>observer.observe(el))
     const shift = gsap.quickSetter('.reel > .slot, .bio .slot', 'y', 'px')
-    const tracking = gsap.quickSetter('.heading:not(.year), .mast nav', 'letterSpacing')
+    const tracking = gsap.quickSetter('.mast nav', 'letterSpacing')
     const navScale = gsap.quickSetter(nav, 'scaleY')
     const navZoom = gsap.quickSetter(nav, 'scaleX')
     const navShift = gsap.quickSetter(nav, 'y', 'px')
@@ -154,8 +146,10 @@ export function setupScroll() {
       if (lastLayout !== layoutKey) {
         lastLayout = layoutKey
         const incomingTop = amount ? next.getBoundingClientRect().top : 0
+        const height = amount ? stableViewportHeight() : 0
         const chromatic = effect === 'defocusChromatic'
         const melt = effect === 'directionalLiquify'
+        const slit = effect === 'slitDistort' && zonesConfig[i].params
         const reveal = value => gsap.parseEase('sine.inOut')(Math.min(1,value/handoff))
         pages.forEach((el,j) => {
           const inner = el.firstElementChild
@@ -164,18 +158,21 @@ export function setupScroll() {
           const active = j === Math.round(flow)
           if (el.inert === active) el.inert = !active
           el.style.visibility = active || incoming || outgoing ? 'visible' : 'hidden'
-          // Align both pages in place. Only their individual elements compress.
-          inner.style.top = (incoming ? -incomingTop : 0)+'px'
+          // Move the entering content independently of the paper colour.
+          const rise = incoming && slit ? 1-reveal(Math.max(0,amount-slit.riseAt)*handoff/(1-slit.riseAt)) : 0
+          const enter = incoming && melt ? 1-reveal(amount*handoff) : rise
+          inner.style.translate = incoming ? '0 '+(enter*height-incomingTop)+'px' : ''
           const phase = incoming ? 1-amount : outgoing ? amount : 0
           const scale = 1-reveal(phase)
-          inner.style.setProperty('--details',scale)
-          inner.style.setProperty('--art',melt && incoming ? reveal(amount*handoff) : scale)
-          inner.style.setProperty('--display',chromatic || (melt && outgoing) ? 1 : scale)
+          const size = slit || melt && incoming ? 1 : scale
+          inner.style.setProperty('--details',size)
+          inner.style.setProperty('--display',chromatic || melt && outgoing ? 1 : size)
+          inner.style.setProperty('--caption',slit && outgoing ? 1-Math.min(1,amount/slit.textEnd) : 1)
         })
         const ink = amount < .5 ? a.ink : b.ink
-        const paper = gsap.utils.interpolate(a.paper,b.paper,gsap.parseEase(paperEase)(amount))
         root.style.setProperty('--fg',ink)
-        root.style.setProperty('--bg',paper)
+        // Only the DOM fallback needs per-frame paper interpolation.
+        root.style.setProperty('--bg',tier === 'c' ? gsap.utils.interpolate(a.paper,b.paper,gsap.parseEase(paperEase)(amount)) : a.paper)
       }
       // Native Lenis retains its last speed for 400ms. Sample actual movement
       // once per tick so a stopped gesture immediately begins settling.
@@ -193,22 +190,20 @@ export function setupScroll() {
         velocity += (speed-velocity) * (1-(1-settings.velocitySmoothing)**dt)
         if (Math.abs(velocity) < Number.EPSILON) velocity = 0
       }
-      const speed = staticMode ? 0 : velocity/settings.maxVelocity
+      const speed = staticMode || flow === 1 ? 0 : velocity/settings.maxVelocity
       const pulse = staticMode ? 0 : Math.sin(Math.PI*amount)
       const { squash: scale, tracking: spacing, parallax } = design.textAnim
       const rolePhase = flow > 2 && flow < 4 ? 1-Math.abs(flow-3) : 1
       const intensity = pulse*design.nav.transitionAmount
       const motion = [speed,pulse,scale,spacing,parallax,intensity,effect,rolePhase,design.textAnim.roleStagger].join()
       if (lastMotion !== motion) {
-        const energy = Math.max(Math.abs(speed),pulse)
+        const energy = pulse
         squash(1-scale*energy)
         roles.forEach((set,index) => {
           const delay = index*design.textAnim.roleStagger
           const t = gsap.utils.clamp(0,1,(rolePhase-delay)/(1-delay))
           set((1-scale*energy)*gsap.parseEase('sine.inOut')(t))
         })
-        const warp = speed*design.work.warp
-        for (const el of visibleArt) el.style.transform = warp ? 'skewY('+warp+'deg)' : ''
         shift(-speed*parallax)
         tracking('calc(var(--tracking) + '+spacing*energy+'em)')
         navScale(1-intensity)
@@ -241,7 +236,6 @@ export function setupScroll() {
     lenis?.resize()
     gsap.ticker.add(publish)
     return () => {
-      observer.disconnect()
       gesture.destroy()
       gsap.ticker.remove(publish)
       if (cleanup) cleanup()

@@ -4,7 +4,7 @@ import { gsap } from 'gsap'
 import { config, design } from '../config'
 import { mobile, wipe } from '../lib/scroll'
 import { elements } from './elements'
-import { effects } from './effects'
+import { effects, rgb } from './effects'
 import { framePages, preview } from './transitions/state'
 import { transitionPass } from './transitions/pass'
 import { programs } from './shaders'
@@ -22,7 +22,7 @@ function scene(canvas) {
   const fx = effects(gl, pages)
   const targets = []
   const full = [0,0,1,1]
-  let lastSeed, lastFlow, last = '', priorNodes = [], dirty = true
+  let lastFlow, last = '', priorNodes = [], dirty = true
   const release = () => {
     mix.release()
     for (const target of targets.splice(0)) {
@@ -63,29 +63,31 @@ function scene(canvas) {
       document.querySelector('.home').getBoundingClientRect(),
       document.querySelector(matchMedia(mobile).matches ? '.hamburger span' : '.mast nav').getBoundingClientRect()
     ]
-    const visible = list.map(page => ({ page, rect: page.getBoundingClientRect() }))
+    const visible = list.map(page => ({ page }))
     const nodes = []
     const signature = [view.width, view.height, !!modal, !!live, transition?.name, transition?.progress, window.scrollY]
     let animated = false
     for (const item of visible) {
       const inner = item.page.firstElementChild
-      const offset = (live ? -item.rect.top - (parseFloat(inner.style.top) || 0) : 0)
-      item.layers = registry.read(item.page, view, renderer.dpr, offset, transition?.name === 'slitDistort')
-      signature.push(item.page.id, ...normalize(item.rect))
+      const offset = (live ? -item.page.getBoundingClientRect().top - (parseFloat(inner.style.translate.split(' ')[1]) || 0) : 0)
+      item.layers = registry.read(item.page, view, renderer.dpr, offset, item === visible[0] && transition?.name === 'slitDistort')
+      signature.push(item.page.id)
       for (const layer of item.layers) {
         nodes.push(layer.node)
         signature.push(layer.key, ...normalize(layer.rect), layer.top, layer.bottom, layer.opacity)
         animated ||= layer.video
       }
     }
+    // With no year in view the native gallery only needs its black clear frame.
+    if (!dirty && !transition && list[0].id === 'work' && !nodes.length && !priorNodes.length &&
+        lastFlow === 1 && design.pages.work.tones.paper === '#000000') return
     const effect = fx.update(visible, modal, live ? preview : null, transition)
     signature.push(effect.seed,...effect.ink)
     for (const item of visible) for (const layer of item.layers) signature.push(layer.stretch)
     const key = signature.join('|')
     const redraw = dirty || animated || key !== last || nodes.length !== priorNodes.length ||
       nodes.some((node, i) => node !== priorNodes[i])
-    if (!redraw && transition?.name !== 'menuMelt' && !effect.active && lastSeed === effect.seed && lastFlow === effect.flow) return
-    lastSeed = effect.seed
+    if (!redraw && transition?.name !== 'menuMelt' && !effect.active && lastFlow === effect.flow) return
     lastFlow = effect.flow
     last = key
     priorNodes = nodes
@@ -138,9 +140,15 @@ function scene(canvas) {
         registry.prepare(layer).update(0)
         gl.uniform1i(u.source, 0)
         gl.uniform1f(u.opacity,layer.opacity)
-        gl.uniform1f(u.isText,Number(!!layer.style))
+        const poster = item.page.id === 'reel' && layer.node.closest('.reel > .slot')
+        gl.uniform1f(u.isText,poster ? -1 : Number(!!layer.style))
+        if (poster) {
+          const colors = design.pages.reel.poster
+          for (const k of ['shadow','teal','warm','light']) gl.uniform3fv(u[k],rgb(colors[k]))
+          gl.uniform1f(u.dither,colors.dither)
+        }
         if (layer.style) {
-          const { overprint, grain, textAnim, slit } = design
+          const { overprint, grain, textAnim } = design
           const outgoing = index === 0 && transition
           const partial = outgoing?.name === 'partialStretch'
           const bands = partial ? transition.params : textAnim
@@ -148,6 +156,7 @@ function scene(canvas) {
             textAnim.mode === 'partialStretch' ? layer.stretch : 0
           const tearing = outgoing?.name === 'slitDistort'
           const params = tearing ? transition.params : null
+          if (tearing) gl.uniform1f(u.opacity, Math.max(0,1-transition.progress/params.textEnd))
           gl.uniform2f(u.pixel,1/layer.rect.width,1/layer.rect.height)
           gl.uniform3fv(u.ink,ink[index])
           gl.uniform1f(u.seed,seed)
@@ -155,9 +164,6 @@ function scene(canvas) {
           gl.uniform3f(u.printEdge,overprint.edgePx,overprint.misregistrationPx,grain.size*factor)
           gl.uniform3f(u.warp,partial || tearing || amount ? 0 : layer.stretch,design.stretch.frequency,0)
           gl.uniform4f(u.band,bands.band,bands.height,bands.count,bands.pull*amount)
-          gl.uniform4f(u.slit,tearing ? params.strength*Math.sin(Math.PI*transition.progress) : 0,
-            slit.maxX*view.width/layer.rect.width,slit.maxY,params?.bands || 0)
-          gl.uniform4f(u.tear,slit.dilatePx,params?.tilt || 0,params?.softness || 0,params?.smear || 0)
         }
         gl.uniform2fv(u.crop, layer.crop)
         pass.draw()

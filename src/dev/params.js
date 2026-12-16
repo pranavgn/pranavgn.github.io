@@ -23,28 +23,31 @@ function parameters(group, root, ranges) {
   registerParams(group, schema)
 }
 
-parameters('Playback', 'transition', { handoff:[.5,.85,.01], fade: [0.05,1,0.01], preview: [0.2,5,0.1], blurScale: [0.25,0.5,0.05] })
+parameters('Playback', 'transition', { paperGrain:[0,.3,.005], handoff:[.5,.85,.01], fade: [0.05,1,0.01], preview: [0.2,5,0.1], blurScale: [0.25,0.5,0.05] })
 groups.get('Playback').paperEase = {path:'transition.paperEase', type:'select', options:design.transition.easeOptions}
 parameters('Menu', 'menu', { duration: [0.3,1.5,0.01], cut: [0.1,1,0.01], stagger: [0,0.14,0.01], overshoot: [0,4,0.05] })
 
 const unit = [0, 1, 0.01], frequency = [0.1, 16, 0.1], gain = [0, 0.01, 0.00005]
 parameters('Field','gradients',{ minSpan:[2,60,1], amount:[0,.25,.005] })
 parameters('Overprint','overprint',{ edgePx:[0,8,.1], misregistrationPx:[0,3,.1], animateThreshold:[0,5,.01] })
-parameters('Work','work',{ warp:[0,4,.05], yearHeight:[10,50,1], labelMinWidth:[768,2560,1], labelSize:[12,34,1],
-  artHeight:[25,95,1], mobileArt:[15,70,1],rowGap:[0,12,.5],
-  shudder:[0,.2,.001],shudderIn:[0,.5,.01],shudderOut:[0,.5,.01] })
+parameters('Work','work',{ yearScale:[.05,1,.01], compressAt:[10,70,1], warp:[0,4,.05], yearHeight:[10,50,1], labelMinWidth:[768,2560,1], labelSize:[12,34,1],
+  artHeight:[25,95,1], mobileArt:[15,70,1],rowGap:[0,12,.5] })
 parameters('Navigation','nav',{ transitionAmount:unit })
 parameters('Title','hero',{ margin:[0,10,.1],displayWeight:[100,900,1] })
 parameters('Holds','zones',{ hold:[0,200,1], reelHold:[0,600,1] })
 parameters('Text','textAnim',{ roleWarp:[0,.2,.005],roleStagger:[0,.15,.005], band:unit,height:[.01,1,.01],count:[1,8,1],pull:[-1,1,.01],squash:unit,parallax:[0,40,1],tracking:unit })
 groups.get('Text').mode = {path:'textAnim.mode', type:'select', options:['liquify','partialStretch']}
-parameters('Slit','slit',{ maxY:[0,.4,.01], maxX:[0,.015,.001], dilatePx:[0,10,.1] })
+parameters('Slit','slit',{ maxY:[0,.4,.01], maxX:[0,.015,.001] })
 parameters('Chroma','chroma',{ maxSplit:[0,.2,.001], zoom:[1,1.3,.01], incomingZoom:[1,1.3,.01], slitStrength:unit })
 parameters('HUD','dev',{ frameBudgetMs:[8,50,1], maxDirectionFlips:[1,8,1], directionWindowMs:[100,1000,1] })
 for (const name of Object.keys(design.pages)) {
   const page = 'pages.'+name
   parameters(name, page+'.tones', { ink:'color', paper:'color' })
   const fields = groups.get(name)
+  if (name === 'reel') for (const key of Object.keys(design.pages.reel.poster)) {
+    const path = 'pages.reel.poster.'+key
+    fields[key] = key === 'dither' ? {path,type:'number',min:0,max:1,step:.01} : {path,type:'color'}
+  }
   fields['Start open'] = { path: page+'.open', type:'bool' }
   for (const year of Object.keys(design.pages[name].years || {}).reverse()) {
     fields[year+' open'] = { path: page+'.years.'+year, type:'bool' }
@@ -56,7 +59,7 @@ parameters('Liquify', 'liquify', {
   viscosity: [0.01, 0.5, 0.005], bias: unit, frequency, warp: [0, 4, 0.05],
   pointer: 'bool', ripple: [0, 0.05, 0.001], radius: [0.01, 1, 0.01]
 })
-parameters('Stretch', 'stretch', { gain: [0, 0.1, 0.001], max: unit, frequency })
+parameters('Stretch', 'stretch', { max: unit, frequency })
 
 registerParams('Collapse', {
   duration: { path: 'collapse.duration', type: 'number', min: 0, max: 2, step: 0.01 },

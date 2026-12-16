@@ -15,14 +15,15 @@ export function gestures(zones, start) {
     max = Infinity
     settling = false
   }
-  function begin() {
+  function begin(delta = 0) {
     const now = performance.now()
     if (!touching && now-last >= scroll.idleMs) {
       const y = window.scrollY
-      const before = zones.findLast(zone => zone.end < y-scroll.edgePx)
-      const after = zones.find(zone => zone.end > y+scroll.edgePx)
-      min = scroll.guardFlicks ? before?.end ?? 0 : 0
-      max = scroll.guardFlicks ? after?.end ?? Infinity : Infinity
+      // Keep the mandatory Reel stop. Only large impulses need extra
+      // boundaries, so ordinary trackpad input flows through each section.
+      const stops = !scroll.guardFlicks ? [] : Math.abs(delta) > stableViewportHeight() ? zones : [zones[1]]
+      min = stops.findLast(z => z.end < y-scroll.edgePx)?.end ?? 0
+      max = stops.find(z => z.end > y+scroll.edgePx)?.end ?? Infinity
     }
     settling = false
     last = now
@@ -31,7 +32,12 @@ export function gestures(zones, start) {
   function wheel(data) {
     if (data.event.type !== 'wheel' || data.event.ctrlKey || data.event.target.closest?.('[data-lenis-prevent]')) return
     if (lenis.isLocked || lenis.isStopped || !data.deltaY) return
-    begin()
+    // Rebase a reversal on the visible position, not the previous flick's destination.
+    if (settling || (lenis.targetScroll-window.scrollY)*data.deltaY < 0) {
+      lenis.reset()
+      reset()
+    }
+    begin(data.deltaY)
     const target = lenis.targetScroll
     data.deltaY = gsap.utils.clamp(min,max,target + data.deltaY) - target
     // A zero delta makes Lenis hand the event back to native scrolling.
@@ -45,7 +51,7 @@ export function gestures(zones, start) {
     if (Number.isFinite(last) && !settling) timer = setTimeout(settle,scroll.idleMs)
   }
   function settle() {
-    if (!lenis || lenis.isStopped) return reset()
+    if (!lenis || lenis.isStopped || !scroll.magnetism) return reset()
     if (touching || settling) return
     if (performance.now()-last < scroll.idleMs) return schedule()
     // Use the destination of a wheel burst, without waiting for the entire
@@ -81,12 +87,14 @@ export function gestures(zones, start) {
   const listeners = {
     scroll: nativeScroll,
     wheel() { if (!lenis) begin() },
-    touchstart() { reset(); begin(); touching = true },
+    touchstart() { if (lenis?.isAnimating) lenis.reset(); reset(); begin(); touching = true },
     touchend() { touching = false; schedule() },
     touchcancel() { touching = false; schedule() },
     keydown(e) {
       if (e.defaultPrevented || e.target.closest('input,textarea,select,button,[data-lenis-prevent],dialog') ||
           !['PageDown','PageUp','ArrowDown','ArrowUp',' ','Home','End'].includes(e.key)) return
+      if (lenis?.isAnimating) lenis.reset()
+      reset()
       begin()
       if (!['PageDown','PageUp',' '].includes(e.key)) return
       const forward = e.key === 'PageDown' || (e.key === ' ' && !e.shiftKey)

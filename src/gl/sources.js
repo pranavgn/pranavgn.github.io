@@ -44,8 +44,14 @@ uniform sampler2D source;
 uniform float opacity, isText, seed, strength;
 uniform vec2 crop, pixel;
 uniform vec3 printEdge, warp, ink;
-uniform vec4 band, slit;
-uniform vec4 tear;
+uniform vec4 band;
+uniform vec3 shadow, teal, warm, light;
+uniform float dither;
+// A fixed Bayer pattern keeps the still free of temporal noise.
+float bayer(vec2 p) {
+  vec2 b = mod(floor(p),2.);
+  return 2.*abs(b.x-b.y)+b.y;
+}
 
 float alphaAt(vec2 p) {
   if (any(lessThan(p,vec2(0.0))) || any(greaterThan(p,vec2(1.0)))) return 0.0;
@@ -61,6 +67,14 @@ void main() {
   vec2 p = (uv-.5)*crop+.5;
   if (isText < .5) {
     vec4 color = texture2D(source,p);
+    if (isText < -.5) {
+      vec3 c = color.rgb;
+      float noise = (4.*bayer(gl_FragCoord.xy)+bayer(gl_FragCoord.xy*.5)+.5)/16.-.5;
+      c += noise*dither;
+      vec3 dark = distance(c,shadow)<distance(c,teal) ? shadow : teal;
+      vec3 bright = distance(c,warm)<distance(c,light) ? warm : light;
+      color.rgb = (distance(c,dark)<distance(c,bright) ? dark : bright)*color.a;
+    }
     gl_FragColor = color*opacity;
     return;
   }
@@ -69,39 +83,20 @@ void main() {
     float distanceToBand = abs(fract(p.y*band.z)-band.x);
     p.y += band.w*(1.0-smoothstep(0.0,band.y,distanceToBand));
   }
-  float mask = 1.0;
-  vec2 smear = vec2(0.);
   float grain = hash(floor(gl_FragCoord.xy/printEdge.z)+seed);
-  if (slit.x > 0.0) {
-    mask = max(alphaAt(p),rangeAt(p,tear.x).y);
-    float line = (p.y + tear.y*p.x)*slit.w;
-    float side = hash(vec2(floor(line),slit.w))*2.0-1.0;
-    float tail = 1.0-smoothstep(0.0,tear.z,abs(fract(line+.5)-.5));
-    smear = pixel*vec2(side,1.)*tear.w*tail*slit.x;
-    vec2 shift = vec2(side*(1.0+tail),side+tail*(grain-.5));
-    p += clamp(shift,-1.0,1.0)*slit.yz*slit.x;
-    mask = mix(1.0,mask,slit.x);
-  }
   float a = alphaAt(p);
-  if (smear.y > 0.) {
-    float sum = a;
-    for(int i=1;i<=6;i++){
-      vec2 d = smear*float(i)/6.;
-      sum += alphaAt(p+d)+alphaAt(p-d);
-    }
-    a = sum/13.;
-  }
   vec2 limits = rangeAt(p,printEdge.x);
   float edge = max(a,limits.y)-min(a,limits.x);
   float shifted = alphaAt(p+vec2(pixel.x*printEdge.y,0.0));
   float coverage = mix(a,shifted,edge*strength*grain);
-  gl_FragColor = vec4(ink,1.0)*(coverage*mask*opacity);
+  gl_FragColor = vec4(ink,1.0)*(coverage*opacity);
 }`
 
 const composite = noise + `
 uniform sampler2D currentPage;
 uniform vec3 paper;
 uniform vec3 field;
+uniform float paperGrain;
 
 uniform vec4 liquid, pointer;
 uniform float aspect, split, aberration;
@@ -121,6 +116,7 @@ void main() {
   vec4 sampleColor = texture2D(currentPage,p);
   float documentY = field.x+(1.0-uv.y)*field.y;
   vec3 bg = paper*(1.0+field.z*(documentY-.5));
+  if (paperGrain>0.) bg += paperGrain*(hash(floor(gl_FragCoord.xy))-.5);
   vec3 coverage = sampleColor.rgb+bg*(1.0-sampleColor.a);
   if (aberration > 0.0 && split > 0.0) {
     vec2 ratio = vec2(1.0,1.0/aspect);

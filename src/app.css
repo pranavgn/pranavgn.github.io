@@ -63,11 +63,12 @@ p, h3 { margin: 0; }
 .page-inner :is(.heading,.bio,.play-video,.social,footer > span,.intro > span,.year-label) {
   scale:1 var(--details,1);
 }
-.projects article { scale:1 var(--art,1); }
+.heading.year, .year span:first-child { transform-origin: center top; }
+.project-meta, .year-label { opacity:var(--caption,1); }
 .page-inner .hero-title, .page-inner .mail .stretch, .page-inner .reel { scale:1 var(--display,1); }
 .page-inner .slot { background:transparent; }
 .page[inert] .year-label { visibility:hidden; }
-.project-index .slot { transform-origin:center; }
+
 
 .bio p { font-size: var(--body); max-width: var(--bioWidth); }
 .bio .slot { width: var(--preview); }
@@ -83,7 +84,7 @@ footer { align-items: center; justify-content: space-evenly; }
 .reel > .slot { width: min(100%, calc((var(--room) - var(--hit)) * var(--ratio))); }
 .play-video { display: grid; place-content: center; justify-items: center; gap: var(--small); color: var(--fg); mix-blend-mode: difference; }
 .play-video > span { font-size: var(--hit); }
-.reel .play-video { mix-blend-mode:normal; }
+.reel .play-video { mix-blend-mode:normal; font-weight:var(--weight); }
 .reel .play-video strong { position:absolute; top:calc(100% + var(--small)); white-space:nowrap; font-weight:inherit; }
 .reel > .slot { margin-bottom:var(--hit); }
 .reel > .slot .play-video { overflow:visible; }

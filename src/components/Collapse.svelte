@@ -26,25 +26,19 @@
     open = !open
     if (remember) try { sessionStorage.setItem(key, JSON.stringify(open)) } catch {}
     const { collapse, easings } = design
-    const { shudderIn, shudderOut, shudder } = design.work
-    const time = duration(year ? shudderIn + shudderOut : collapse.duration)
+    const time = duration(collapse.duration)
     const heading = label.parentElement
     heading.dataset.moving = ''
-    heading.pulse = 0
     body.hidden = false
     body.inert = !open
     motion = gsap.timeline({ onComplete() {
       delete heading.dataset.moving
-      heading.pulse = 0
       body.hidden = !open
       refresh(remember && year && !open)
     } })
-    if (year) {
-      motion.to(heading, { pulse: shudder, duration: duration(shudderIn), ease: 'sine.in' }, 0)
-        .to(heading, { pulse: 0, duration: duration(shudderOut), ease: easings.collapse }, duration(shudderIn))
-    }
+
     motion.to(body, { height: open ? 'auto' : 0, duration: time, ease: easings.collapse }, 0)
-      .to(label, { scaleY: collapse.squash, duration: time * collapse.peak, ease: easings.collapse }, 0)
+    if (!year) motion.to(label, { scaleY: collapse.squash, duration: time * collapse.peak, ease: easings.collapse }, 0)
       .to(label, { scaleY: 1, duration: time * (1-collapse.peak), ease: easings.spring }, time * collapse.peak)
   }
   onDestroy(() => motion?.kill())

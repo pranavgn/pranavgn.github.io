@@ -59,10 +59,10 @@
     "underline": ".2em"
   },
   "scroll": {
-    "lerp": 0.14,
+    "lerp": 0.2,
     "wheelMultiplier": 1,
     "smoothTouch": false,
-    "scrub": 0.28,
+    "scrub": 0.08,
     "velocitySmoothing": 0.24,
     "maxVelocity": 80,
     "snap": {
@@ -78,10 +78,10 @@
       0.68,
       0.72
     ],
-    "idleMs": 330,
+    "idleMs": 160,
     "edgePx": 3,
     "magnetism": 0,
-    "minTransitionSeconds": 1.25,
+    "minTransitionSeconds": 0.45,
     "guardFlicks": true
   },
   "collapse": {
@@ -128,7 +128,7 @@
       "mobile": 1.5
     },
     "effectScale": {
-      "desktop": 1,
+      "desktop": 0.85,
       "mobile": 0.9
     },
     "resizeMs": 80,
@@ -169,10 +169,17 @@
     },
     "reel": {
       "tones": {
-        "ink": "#071019",
-        "paper": "#e3f4ff"
+        "ink": "#ff8039",
+        "paper": "#12434b"
       },
-      "open": true
+      "open": true,
+      "poster": {
+        "shadow": "#071416",
+        "teal": "#11424a",
+        "warm": "#955d3f",
+        "light": "#93b8b6",
+        "dither": 0.22
+      }
     },
     "about": {
       "tones": {
@@ -207,7 +214,6 @@
     "radius": 0.18
   },
   "stretch": {
-    "gain": 0.024,
     "max": 0.011,
     "frequency": 6
   },
@@ -223,7 +229,8 @@
       "power3.inOut"
     ],
     "handoff": 0.62,
-    "paperEase": "sine.inOut"
+    "paperEase": "sine.inOut",
+    "paperGrain": 0.085
   },
   "transitions": {
     "hero-work": {
@@ -249,11 +256,15 @@
     "work-reel": {
       "name": "slitDistort",
       "params": {
-        "bands": 5,
-        "strength": 0.38,
-        "tilt": 0.14,
+        "bands": 10,
+        "strength": 0.68,
+        "tilt": 0.06,
         "softness": 0.35,
-        "smear": 18
+        "smear": 32,
+        "zoom": 0.09,
+        "skew": 0.1,
+        "textEnd": 0.38,
+        "riseAt": 0.4
       },
       "length": {
         "desktop": 185,
@@ -313,16 +324,15 @@
     "transitionAmount": 0.07
   },
   "work": {
-    "yearHeight": 21,
+    "yearHeight": 29,
     "labelMinWidth": 769,
     "labelSize": 18,
     "artHeight": 55,
     "mobileArt": 25,
     "rowGap": 4,
-    "shudder": 0.01,
-    "shudderIn": 0.15,
-    "shudderOut": 0.15,
-    "warp": 1.1
+    "warp": 0,
+    "yearScale": 0.22,
+    "compressAt": 12
   },
   "textAnim": {
     "mode": "liquify",
@@ -338,8 +348,7 @@
   },
   "slit": {
     "maxX": 0.012,
-    "maxY": 0.125,
-    "dilatePx": 3
+    "maxY": 0.125
   },
   "chroma": {
     "maxSplit": 0.065,

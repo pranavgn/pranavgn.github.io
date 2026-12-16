@@ -29,7 +29,13 @@ export function elements(gl) {
   function read(page, viewport, dpr, offset, slit) {
     const layers = []
     const folds = new Map()
-    for (const node of page.querySelectorAll(slit ? '[data-gl],[data-caption]' : '[data-gl]')) {
+    const nodes = [...page.querySelectorAll('[data-gl]')]
+    if (slit) for (const group of page.querySelectorAll('.projects')) {
+      const r = group.getBoundingClientRect()
+      if (r.bottom+offset > 0 && r.top+offset < viewport.height)
+        nodes.push(...group.querySelectorAll('[data-caption],picture.ready img'))
+    }
+    for (const node of nodes) {
       if (node.closest('[hidden]')) continue
       const rect = node.getBoundingClientRect()
       rect.y += offset
@@ -47,7 +53,7 @@ export function elements(gl) {
       const kind = node.dataset.gl
       // Preserve native wrapping and interaction outside the short slit pass.
       if (!kind && node.getClientRects().length !== 1) continue
-      const text = !kind || kind === 'text'
+      const text = node.hasAttribute('data-caption') || kind === 'text'
       const video = kind === 'video'
       if (video && (!node.classList.contains('running') || node.readyState < 2)) continue
       if (!video && !text && (!node.complete || !node.naturalWidth)) continue
