@@ -228,15 +228,16 @@ export function setupScroll() {
         const height = amount ? stableViewportHeight() : 0
         const melt = effect === 'directionalLiquify'
         const reveal = value => gsap.parseEase('sine.inOut')(Math.min(1,value/handoff))
+        // The single-pole shader uses the same distance for the outgoing frame.
+        const travel = melt && spec.pole ? amount*amount*(2-amount) : reveal(amount*handoff)
         pages.forEach((el,j) => {
           const inner = el.firstElementChild
           const incoming = amount && j === jNext
           const outgoing = amount && j === i
           const active = j === (amount < (melt ? handoff : .5) ? i : jNext)
           if (el.inert === active) el.inert = !active
-          el.style.visibility = active || incoming || (outgoing && (!melt || amount < handoff)) ? 'visible' : 'hidden'
+          el.style.visibility = active || incoming || (outgoing && (!melt || spec.pole || amount < handoff)) ? 'visible' : 'hidden'
           // Move the entering content independently of the paper colour.
-          const travel = reveal(amount*handoff)
           const enter = melt || tier !== 'a' ? 1-travel : 0
           const offset = incoming ? enter*height-incomingTop :
             j === i ? -outgoingTop - (tier !== 'a' ? travel*height : 0) : 0

@@ -51,18 +51,20 @@ export function elements(gl) {
   const sheet = document.createElement('canvas')
   // One texture for the visible artwork, independent of the lazy-load
   // observer. Reuse it until the layout or decoded image set changes.
-  function galleryLayer(images, view, scale) {
+  function galleryLayer(images, view, scale, start) {
     const { width, height } = view
     const w = Math.min(max, Math.round(width*scale))
     const h = Math.min(max, Math.round(height*scale))
     const key = [w,h,...images.map(({key,rect:r}) =>
       [key,r.x,r.y,r.width,r.height].join())].join('|')
     if (cache.get(sheet)?.key !== key) {
-      sheet.width = w
-      sheet.height = h
+      if (!start) {
+        sheet.width = w
+        sheet.height = h
+      }
       const ctx = sheet.getContext('2d')
-      ctx.scale(w/width,h/height)
-      for (const {node,rect:r,key:src} of images) {
+      ctx.setTransform(w/width,0,0,h/height,0,0)
+      for (const {node,rect:r,key:src} of images.slice(start)) {
         const entry = decoded.get(node)
         const source = entry?.src === src && entry.bitmap
         ctx.drawImage(source || node,r.x,r.y,r.width,r.height)
@@ -76,14 +78,59 @@ export function elements(gl) {
   const fontChanged = () => fonts++
   document.fonts.addEventListener('loadingdone', fontChanged)
 
-  function read(page, viewport, dpr, captureWork, scale) {
+  // Work is pinned. Sample its layout once, then let the shader alone
+  // decide where the artwork goes. A scrub can outlive the DOM pin.
+  let pinned
+  function releasePin() { pinned = null }
+
+  function workLayers(page, viewport, dpr, scale) {
+    if (!pinned) {
+      const waiting = []
+      const layers = read(page, viewport, dpr, waiting)
+      pinned = { layers, waiting, images: [] }
+    }
+    const { layers, waiting, images } = pinned
+    // Add late decodes to the original frame without ever replacing a
+    // previously captured photo with a fresh viewport intersection.
+    const start = images.length
+    for (let i = waiting.length-1; i >= 0; i--) {
+      const { slot, rect } = waiting[i]
+      const node = slot.querySelector('picture.ready img')
+      if (!node?.naturalWidth) continue
+      contain(rect,node.naturalWidth/node.naturalHeight)
+      images.push({node,rect,key:node.currentSrc})
+      waiting.splice(i,1)
+    }
+    if (images.length !== start) {
+      const layer = galleryLayer(images,viewport,scale,start)
+      // Insert once below captions and contours, updating in place on late loads.
+      if (start) Object.assign(pinned.art,layer)
+      else {
+        const index = layers.findIndex(l => l.outline || l.node.hasAttribute('data-caption'))
+        layers.splice(index < 0 ? layers.length : index,0,layer)
+        pinned.art = layer
+      }
+    }
+    return layers
+  }
+
+  function contain(rect, aspect) {
+    const w = Math.min(rect.width, rect.height * aspect)
+    const h = Math.min(rect.height, rect.width / aspect)
+    rect.x += (rect.width-w)/2
+    rect.y += (rect.height-h)/2
+    rect.width = w
+    rect.height = h
+  }
+
+  function read(page, viewport, dpr, waiting) {
     const layers = []
     const folds = new Map()
     const nodes = [...page.querySelectorAll('[data-gl]')]
-    const contours = [], images = []
+    const contours = []
     // Scrolling a pinned heading over an image never transfers ownership
     // of that image to the canvas. Only the outgoing shader needs pixels.
-    if (captureWork) {
+    if (waiting) {
       // Pin estimates can lag a reversal. Cull using the rendered bounds.
       for (const heading of page.querySelectorAll('.year')) {
         if (heading.inFrame !== false) nodes.push(heading.lastElementChild)
@@ -94,8 +141,11 @@ export function elements(gl) {
         folds.set(fold,bounds)
         for (const article of fold.querySelectorAll('article')) {
           const box = article.getBoundingClientRect()
-          if (box.bottom > 0 && box.top < viewport.height)
-            nodes.push(...article.querySelectorAll('[data-caption],picture.ready img'))
+          if (box.bottom <= 0 || box.top >= viewport.height) continue
+          nodes.push(...article.querySelectorAll('[data-caption]'))
+          const slot = article.querySelector('.slot')
+          const rect = slot.getBoundingClientRect()
+          if (rect.bottom > 0 && rect.top < viewport.height) waiting.push({slot,rect})
         }
       }
     }
@@ -125,7 +175,7 @@ export function elements(gl) {
       if (!video && !text && (!node.complete || !node.naturalWidth)) continue
       const parent = node.parentElement
       const fading = parent.matches('picture, .base')
-      const opacity = fading && !captureWork ? Number(getComputedStyle(parent).opacity) : 1
+      const opacity = fading ? Number(getComputedStyle(parent).opacity) : 1
       if (!opacity) continue
       const loop = node.closest('.loop')
       const style = text && getComputedStyle(node.firstElementChild || node)
@@ -137,25 +187,14 @@ export function elements(gl) {
       const ratio = rect.width / rect.height / aspect
       const crop = loop || (page.id === 'reel' && !text) ? [Math.min(1, ratio), Math.min(1, 1/ratio)] : [1,1]
       if (fading && !loop && page.id !== 'reel') {
-        const w = Math.min(rect.width, rect.height * aspect)
-        const h = Math.min(rect.height, rect.width / aspect)
-        rect.x += (rect.width-w)/2
-        rect.y += (rect.height-h)/2
-        rect.width = w
-        rect.height = h
+        contain(rect,aspect)
       }
       const layer = { node, rect, top, bottom, key, opacity, crop, video, width, height, style }
-      if (captureWork && !text) images.push(layer)
-      else layers.push(layer)
+      layers.push(layer)
       if (page.id==='work' && kind==='text') {
         layer.yearInk = style.getPropertyValue('--year-ink').trim()
         contours.push({...layer,outline:true})
       }
-    }
-    if (images.length) {
-      // Captions stay above the artwork, pinned type below it.
-      const index = layers.findIndex(layer => layer.node.hasAttribute('data-caption'))
-      layers.splice(index < 0 ? layers.length : index,0,galleryLayer(images,viewport,scale))
     }
     // Reuse the exact same rect and raster for the contour and the fill.
     layers.push(...contours)
@@ -191,7 +230,7 @@ export function elements(gl) {
       if (node !== sheet && !presented.has(node)) node.setAttribute('data-gl-ready','')
     presented = visible
   }
-  return { read, prepare, commit, destroy() {
+  return { read, workLayers, releasePin, prepare, commit, destroy() {
     document.removeEventListener('load',loaded,true)
     for (const stop of observed.values()) stop()
     for (const entry of decoded.values()) entry.bitmap?.close()

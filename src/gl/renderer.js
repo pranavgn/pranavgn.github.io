@@ -43,6 +43,7 @@ function scene(canvas) {
     const width = Math.max(1, Math.round(canvas.width * scale))
     const height = Math.max(1, Math.round(canvas.height * scale))
     if (targets[0]?.width !== width || targets[0]?.height !== height) {
+      registry.releasePin()
       release()
       for (let i = 0; i < 2; i++) {
         targets.push(pageTarget(gl, width, height))
@@ -64,6 +65,8 @@ function scene(canvas) {
       document.querySelector(matchMedia(mobile).matches ? '.hamburger span' : '.mast nav').getBoundingClientRect()
     ]
     const capture = list[0] === work && (transition?.cut || transition?.name === 'directionalLiquify')
+    const pin = capture && transition.pole && !transition.cut
+    if (!pin) registry.releasePin()
     const visible = list.map(page => ({ page }))
     const nodes = []
     const signature = [view.width, view.height, !!modal, transition?.name, transition?.progress, transition?.fast, window.scrollY]
@@ -71,7 +74,10 @@ function scene(canvas) {
     for (const item of visible) {
       const spent = item === visible[0] && transition?.name === 'directionalLiquify' &&
         transition.progress >= transition.handoff
-      item.layers = (turbo && item.page.id !== 'reel') || spent ? [] : registry.read(item.page, view, renderer.dpr, capture && item === visible[0], targets[0].width / view.width)
+      const scale = targets[0].width / view.width
+      if ((turbo && item.page.id !== 'reel') || spent) item.layers = []
+      else if (capture && item.page === work) item.layers = registry.workLayers(work,view,renderer.dpr,scale)
+      else item.layers = registry.read(item.page,view,renderer.dpr)
       signature.push(item.page.id)
       for (const layer of item.layers) {
         nodes.push(layer.node)

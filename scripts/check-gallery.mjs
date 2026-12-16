@@ -45,9 +45,17 @@ try {
         return r.top<innerHeight && r.bottom>0 ? [i+1] : []
       }))
     assert.deepEqual(visible,[9,10,11,12,13,14,15,16])
-    for (const progress of [0.02,0.5,0.85,0.5,0.02]) {
+    for (const progress of [0.02,0.5,0.85,0.9,0.92,0.95,0.97,0.99,0.5,0.02]) {
       await seek(progress)
       assert.ok(await page.locator('#work[data-capture]').count(), 'Work must be in the WebGL transition')
+      const photos = page.locator('#year-2019-body picture.ready img')
+      assert.equal(await photos.evaluateAll(nodes => nodes.slice(-8).filter(
+        img => img.hasAttribute('data-gl-ready')).length), 8, 'All eight must stay in the shader')
+      if (progress === 0.02) {
+        // Simulate a pin releasing before the visual scrub has finished.
+        // The actual DOM photos are no longer a viable source of pixels.
+        await page.locator('#year-2019-body .projects').evaluate(el => el.style.translate = '0 -200%')
+      }
       // A hidden DOM image with a missing or over-blurred texture still
       // reports data-gl-ready. Test the final pixels reaching the screen.
       const pixels = await sharp(await page.screenshot()).removeAlpha().raw().toBuffer()
@@ -59,8 +67,10 @@ try {
         return count
       })
       console.log(progress,counts)
-      counts.forEach((count,i) => assert.ok(count>50, 'Lost image '+visible[i]+' at '+progress))
+      counts.forEach((count,i) => assert.ok(count>(progress > 0.97 ? 0 : 50), 'Lost image '+visible[i]+' at '+progress))
     }
+    await seek(1)
+    assert.equal(await page.locator('#year-2019-body picture img[data-gl-ready]').count(),0)
   } finally {
     await server.close()
   }

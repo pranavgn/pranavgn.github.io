@@ -22,11 +22,10 @@ vec4 transition(vec2 p) {
   vec4 incoming = texture2D(uTo,p);
   float t = min(1.,uProgress/uHandoff);
   if (t >= 1.) return incoming;
-  // A single pole uses the full source width. Match the entering Reel's
-  // sine.inOut travel so the entire pinned gallery stays in the remaining
-  // space, including the first and last rows, on forward and reverse scroll.
+  // Match Reel's entrance. Exit with nonzero velocity so both gallery
+  // rows remain sampleable instead of easing into a subpixel strip.
   bool single = divide == 1.;
-  float remaining = single ? .5 + .5*cos(.5*TAU*t) : 1.;
+  float remaining = single ? 1.-t*t*(2.-t) : 1.;
   if (single && 1.-p.y >= remaining) return incoming;
   bool left = single || p.x < divide;
   vec2 src = left ? vec2(0.,divide) : vec2(divide,1.);
