@@ -167,12 +167,12 @@
 
 <style>
   #tuner {
-    position:fixed; right:12px; top:12px; z-index:1000; width:min(360px,100%);
+    position:fixed; right:12px; top:max(var(--hit),var(--bar)); z-index:1000; width:min(360px,100%);
     font:13px/1.4 system-ui,sans-serif; text-transform:none; letter-spacing:normal;
     color:#f6f6f4; background:#18191c; color-scheme:dark; accent-color:#c5ed95;
     padding:0 12px; border-radius:12px; box-shadow:0 6px 30px #0005;
   }
-  .content { overflow:auto; overscroll-behavior:contain; max-height:calc(100dvh - 174px); padding:6px 0 }
+  .content { overflow:auto; overscroll-behavior:contain; max-height:calc(100dvh - var(--hit) - 174px); padding:6px 0 }
   .row, #tuner :global(.field), .handle { display:flex; align-items:center; justify-content:space-between; gap:6px; min-height:38px }
   .row { flex-wrap:wrap }
   .toolbar select { flex:1; width:0 }

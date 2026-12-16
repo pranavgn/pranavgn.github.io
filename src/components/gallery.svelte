@@ -34,7 +34,8 @@
       const top = index.getBoundingClientRect().top - (parseFloat(inner.translate.split(' ')[1]) || 0) - (parseFloat(inner.top) || 0)
       const center = gsap.utils.clamp(0,index.offsetHeight,height/2-top)
       const active = headings.findLastIndex(el => el.offsetTop <= center)
-      currentYear = years[Math.max(0,active)]
+      const crossing = active > 0 && center < headings[active].offsetTop + headings[active].offsetHeight/2
+      currentYear = crossing ? years[active]+'/'+years[active-1] : years[Math.max(0,active)]
       moveLabel(center)
     }
     const mm = gsap.matchMedia()
