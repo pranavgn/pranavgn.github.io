@@ -1,3 +1,4 @@
+import design from '../config/design.json' with { type:'json' }
 import catalog from './transitions/catalog.js'
 
 // DOM rectangles use a top-left origin. Textures use bottom-left UVs.
@@ -44,6 +45,9 @@ uniform sampler2D source;
 uniform float opacity, isText, seed, strength;
 uniform vec2 crop, pixel;
 uniform vec3 printEdge, warp, ink;
+uniform float mailMotion;
+const float mailBlur = float(${design.transitions['hero-work'].params.diffusion*design.nav.mailBlur});
+const float mailFringe = float(${design.hero.fringePx*design.nav.mailFringe});
 uniform vec4 band, fold;
 uniform vec3 warm, light, printSettings, screenSettings;
 uniform vec3 posterSize;
@@ -119,6 +123,15 @@ void main() {
     coverage *= 1.-grain*strength*fold.x;
   }
   vec3 rgb = ink*coverage;
+  if (mailMotion > 0.) {
+    // A sharp core, a pair of soft impressions and a fine colour fringe.
+    vec2 d = pixel*mailMotion*mailBlur*vec2(grain-.5,1.);
+    float soft = (alphaAt(p+d)+alphaAt(p-d)+alphaAt(p+d*.5)+alphaAt(p-d*.5))*.25;
+    coverage = mix(coverage,soft,mailMotion*.5);
+    vec2 dx = vec2(pixel.x*mailFringe*mailMotion,0.);
+    float tint = (alphaAt(p+dx)-alphaAt(p-dx))*mailMotion*coverage*(1.-coverage);
+    rgb = clamp(ink*coverage+vec3(tint,0.,-tint),vec3(0.),vec3(coverage));
+  }
   if (warp.z>0. && edge>0.) {
     // Only the moving glyph contour contributes a colour fringe.
     vec2 dx = vec2(pixel.x*fringe,0.);

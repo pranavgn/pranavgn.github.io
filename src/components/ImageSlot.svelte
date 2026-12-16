@@ -42,13 +42,15 @@
   }
 
   onMount(() => {
-    const stop = near(box, visible => {
-      if (visible && state === 'idle') {
-        stop()
-        start()
-      }
-    })
-    return () => { disposed = true; stop(); clearTimeout(timer) }
+    // The first scroll prepares the Reel even if a flick skips its observer.
+    function prime(visible) {
+      if (!visible || state !== 'idle') return
+      stop()
+      start()
+    }
+    const stop = near(box,prime)
+    if (gl) window.addEventListener('scroll',prime,{once:true,passive:true})
+    return () => { disposed = true; window.removeEventListener('scroll',prime); stop(); clearTimeout(timer) }
   })
 </script>
 

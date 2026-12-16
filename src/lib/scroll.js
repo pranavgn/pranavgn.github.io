@@ -62,6 +62,7 @@ export function setupScroll() {
     // Browser chrome changes the visual viewport, not the pin geometry.
     const h = stableViewportHeight()
     if (width === innerWidth && h === height) return
+    resizing = true
     width = innerWidth
     height = h
     cancel()
@@ -80,24 +81,33 @@ export function setupScroll() {
   // A breakpoint rebuild temporarily removes all pin spacing. Keep the
   // reader in the same page slot even when the new zones are shorter.
   const slots = pages.map(page => page.parentElement)
-  let layout = [], anchor, rebuilding = false
+  const years = [...document.querySelectorAll('.year')]
+  let layout = [], anchor, rebuilding = false, resizing = false
   function remember() {
-    if (rebuilding || document.body.style.position === 'fixed') return
+    if (rebuilding || resizing || width !== innerWidth || document.body.style.position === 'fixed') return
     lastScroll = performance.now()
     const y = window.scrollY
-    const index = layout.findLastIndex(slot => slot.top <= y)
-    if (index >= 0) anchor = { index, fraction: (y-layout[index].top)/layout[index].height }
+    const index = layout.findLastIndex(top => top <= y)
+    if (index >= 0) anchor = { index, fraction: (y-layout[index])/(layout[index+1]-layout[index]) }
   }
   function measure() {
-    layout = slots.map(slot => ({ top: slot.offsetTop, height: slot.offsetHeight }))
-    remember()
+    layout = slots.map(slot => slot.offsetTop)
+    // Anchor each year separately. Its grid can gain several rows on rotation.
+    layout.splice(1,1,...years.map(year => layout[1]+year.offsetTop))
+    layout.push(root.scrollHeight)
+    if (resizing && !rebuilding) restore()
+    else remember()
   }
   function beforeChange() { rebuilding = true }
   function afterChange() {
     measure()
+    restore()
+  }
+  function restore() {
+    resizing = false
     if (anchor && document.body.style.position !== 'fixed') {
-      const slot = layout[anchor.index]
-      window.scrollTo(0, slot.top + slot.height * anchor.fraction)
+      const {index,fraction} = anchor
+      window.scrollTo(0, layout[index]+(layout[index+1]-layout[index])*fraction)
       lenis?.resize()
       ScrollTrigger.update()
     }
@@ -205,7 +215,7 @@ export function setupScroll() {
       const lead = chromatic ? span*chromaStart : 0
       const amount = Math.max(0,(phase-lead)/(1-lead))
       if (route.active) route.subject = amount
-      const layoutKey = [i,jNext,paper,amount,amount && window.scrollY,tier,effect,handoff,paperEase,a.ink,a.paper,b.ink,b.paper,sweep].join()
+      const layoutKey = [i,jNext,paper,amount,amount && window.scrollY,tier,effect,route.active].join()
       if (lastLayout !== layoutKey) {
         lastLayout = layoutKey
         const reverse = route.active && route.reverse
@@ -239,13 +249,11 @@ export function setupScroll() {
         })
         const front = gsap.parseEase(paperEase)(paper)*(1+sweep)
         const header = front < 1 ? current : next
-        root.dataset.section = header.id
         const midpoint = melt ? handoff : .5
         currentSection.set(pages[amount < midpoint ? i : jNext].id)
         const underline = gsap.parseEase('sine.inOut')(amount)
         links.forEach((link,j) => {
-          const value = j === i ? 1-underline : j === jNext ? underline : 0
-          link.style.setProperty('--active',value)
+          if (j) link.style.setProperty('--active',j === i ? 1-underline : j === jNext ? underline : 0)
         })
         const palette = design.pages[header.id]
         root.style.setProperty('--nav-ink',palette.poster?.warm || palette.tones.ink)
@@ -268,10 +276,10 @@ export function setupScroll() {
         (jNext === 3 ? 1-gsap.parseEase('sine.inOut')(amount) :
          i === 3 ? gsap.parseEase('sine.inOut')(Math.min(1,amount/handoff)) : 0)
       const intensity = pulse*design.nav.transitionAmount
-      const motion = [slide,speed,pulse,scale,spacing,parallax,intensity,effect,rolePhase,design.textAnim.roleStagger].join()
+      const motion = [slide,speed,pulse,effect,rolePhase].join()
       if (lastMotion !== motion) {
         const energy = pulse
-        squash(1-scale*energy)
+        squash(1-scale*energy*design.nav.mailMotion)
         roles.forEach((set,index) => {
           const delay = index*design.textAnim.roleStagger
           const t = gsap.utils.clamp(0,1,(rolePhase-delay)/(1-delay))

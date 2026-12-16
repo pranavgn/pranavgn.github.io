@@ -71,7 +71,11 @@ export function elements(gl) {
     const contours = []
     let front
     // Only artwork crossing the held glyphs needs to enter the layer stack.
-    if (held && !captureWork) nodes.push(...held.nextElementSibling.querySelectorAll('picture.ready img'))
+    if (page.id === 'work' && !captureWork) {
+      for (const img of nearby.keys()) {
+        if (img.hasAttribute('data-gl-ready') || held?.nextElementSibling.contains(img)) nodes.push(img)
+      }
+    }
     if (captureWork) {
       // Reuse the fold positions already measured for pinning.
       for (const heading of page.querySelectorAll('.year')) {
@@ -89,10 +93,12 @@ export function elements(gl) {
       if (node.parentElement.parentElement?.inFrame === false || node.closest('[hidden]')) continue
       if (node.parentElement.classList.contains('gone')) continue
       const rect = node.getBoundingClientRect()
-      if (!captureWork && !node.dataset.gl && (!front || rect.bottom<=front.rect.top || rect.top>=front.rect.bottom)) continue
+      if (!captureWork && !node.dataset.gl && !node.hasAttribute('data-gl-ready') && (!front || rect.bottom<=front.rect.top || rect.top>=front.rect.bottom)) continue
       if (!rect.width || !rect.height || rect.bottom <= 0 || rect.top >= viewport.height ||
         rect.left >= viewport.width || rect.right <= 0) continue
-      let top = page.navInset || 0
+      // Artwork remains visible under the transparent mast until the
+      // last pixel crosses the viewport. Only year type stops at the bar.
+      let top = node.dataset.gl === 'text' ? page.navInset || 0 : 0
       let bottom = viewport.height
       for (let fold = node.closest('.fold'); fold; fold = fold.parentElement.closest('.fold')) {
         if (!folds.has(fold)) folds.set(fold, fold.getBoundingClientRect())

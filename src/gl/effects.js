@@ -10,7 +10,7 @@ export function rgb(hex) {
 export function effects(gl, pages) {
   const fields = pages.map(page => design.pages[page.id].tones)
   let seed = 0, priorProgress
-  const desktop = matchMedia(`not all and ${mobile}`)
+  const desktop = __POINTER__ && matchMedia(`not all and ${mobile}`)
   let state, last = 0, speed = 0, impulse = 0, x = 0, y = 0
   const unsubscribe = scroll.subscribe(value => state = value)
   function move(e) {
@@ -19,7 +19,7 @@ export function effects(gl, pages) {
     y = 1 - e.clientY / innerHeight
     impulse = 1
   }
-  window.addEventListener('pointermove', move, { passive: true })
+  if (__POINTER__) window.addEventListener('pointermove', move, { passive: true })
 
   function update(visible, modal, transition) {
     const { grain, liquify: l, stretch } = design
@@ -30,9 +30,11 @@ export function effects(gl, pages) {
     // Viscosity is a time constant in seconds, independent of refresh rate.
     const decay = Math.exp(-dt/l.viscosity)
     speed = full && !modal ? speed*decay + state.velocity*(1-decay) : 0
-    impulse = full && l.pointer && !modal ? impulse*decay : 0
     if (Math.abs(speed) < 0.001) speed = 0
-    if (impulse < 0.001) impulse = 0
+    if (__POINTER__) {
+      impulse = full && !modal ? impulse*decay : 0
+      if (impulse < 0.001) impulse = 0
+    }
     for (const item of visible) {
       for (const layer of item.layers) {
         const { node, rect } = layer
@@ -48,6 +50,10 @@ export function effects(gl, pages) {
           continue
         }
         if (transition) layer.stretch = speed/design.scroll.maxVelocity * stretch.max
+        if (item.page.id === 'contact' && transition) {
+          layer.stretch *= design.nav.mailMotion
+          layer.mail = Math.sin(Math.PI*transition.progress)
+        }
         if (node.parentElement.classList.contains('roles')) {
           layer.stretch += design.textAnim.roleWarp*Math.sin(Math.PI*rect.height/node.clientHeight)
         }
@@ -67,7 +73,7 @@ export function effects(gl, pages) {
     const docHeight = document.documentElement.scrollHeight
     const position = window.scrollY
     return {
-      ink: visible.map(({page}) => rgb(design.pages[page.id]?.tones.ink || first.ink)), seed, flow, paperMix, active: speed !== 0 || impulse !== 0,
+      ink: visible.map(({page}) => rgb(design.pages[page.id]?.tones.ink || first.ink)), seed, flow, paperMix, active: __POINTER__ && impulse !== 0,
       apply(u, view) {
         gl.uniform3fv(u.paper,rgb(first.paper))
         gl.uniform3fv(u.nextPaper,rgb(next.paper))
@@ -78,13 +84,13 @@ export function effects(gl, pages) {
         const peak = transition?.name === 'defocusChromatic' ? Math.sin(Math.PI*transition.progress) : 0
         gl.uniform1f(u.split,design.chroma.maxSplit*peak*(transition?.cut ? design.nav.cutStrength : 1))
         gl.uniform1f(u.aberration,peak)
-        gl.uniform4f(u.pointer,x,y,l.radius,impulse*l.ripple)
+        if (__POINTER__) gl.uniform4f(u.pointer,x,y,l.radius,impulse*l.ripple)
         gl.uniform1f(u.aspect,view.width/view.height)
       }
     }
   }
   return { update, destroy() {
     unsubscribe()
-    window.removeEventListener('pointermove', move)
+    if (__POINTER__) window.removeEventListener('pointermove', move)
   } }
 }

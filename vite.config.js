@@ -54,8 +54,12 @@ export default defineConfig(async ({ command }) => {
   return {
     define: {
       __HAS_LOOP__: ['/video/loop-720.mp4','/video/loop-720.webm','/video/loop-poster.webp'].every(path => path in hashes),
-      __DESIGN_HASH__: JSON.stringify(createHash('sha256').update(readFileSync('src/config/design.json')).digest('hex')) },
-    build: { copyPublicDir: false },
+      __POINTER__: design.liquify.pointer,
+      __PARTIAL__: design.textAnim.mode === 'partialStretch' ||
+        Object.values(design.transitions).some(t => t.name === 'partialStretch')
+    },
+    // Dynamic imports still load normally on browsers without preload hints.
+    build: { copyPublicDir: false, modulePreload: { polyfill: false } },
     plugins: [svelte(), {
       name: 'portfolio-assets',
       buildStart() {
@@ -80,9 +84,9 @@ export default defineConfig(async ({ command }) => {
         const items = Object.keys(images)
           .sort((a,b) => b.slice(1,5) - a.slice(1,5) || a.localeCompare(b,'en',{numeric:true}))
           .map((id,i) => ({ id,i,year:id.slice(1,5),title:id.split('/').pop().split('.')[0],...imageDetails[id] }))
-        const groups = Object.keys(design.pages.work.years).reverse().map(year=>items.filter(item=>item.year===year))
-        const first = groups.findIndex(group=>group.length)
-        const media = JSON.stringify({ hashes, images, metadata, items, first, curve }).replaceAll('<', '\\u003c')
+        const years = [...new Set(items.map(item=>item.year))]
+        const groups = years.map(year=>items.filter(item=>item.year===year))
+        const media = JSON.stringify({ hashes, images, metadata, groups, years, curve }).replaceAll('<', '\\u003c')
         const settings = JSON.stringify(design).replaceAll('<', '\\u003c')
         const glsl = JSON.stringify(sources).replaceAll('<', '\\u003c')
         return html.replace('</body>', () => `<script id="media" type="application/json">${media}</script>

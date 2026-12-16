@@ -5,17 +5,16 @@
   import { design } from '../config'
   import { mobile, reduced, route, reflowWork, yearPulse } from '../lib/scroll'
   import { stableViewportHeight } from '../lib/viewport'
-  import { items, first } from '../data/media'
+  import { items, years, groups } from '../data/media'
   import ImageSlot from './ImageSlot.svelte'
   import StretchText from './StretchText.svelte'
 
   export let show
-  const years = [...new Set(items.map(item => item.year))]
-  const groups = years.map(year => items.filter(item => item.year === year))
   let open = Object.fromEntries(years.map(year => [year, true]))
   let redraw
   let edge, index, pinned, control
-  $: overview = !years.some(year => open[year])
+  $: tail = years.length - 1 - years.findLastIndex(year => open[year])
+  $: overview = tail === years.length
   let pulse
   function toggle(year) {
     pulse?.kill()
@@ -63,6 +62,21 @@
         room = height - inset - parseFloat(getComputedStyle(page).paddingBottom)
         total = index.offsetHeight
         rows = headings.map(h => ({ top:h.offsetTop, h:h.offsetHeight, travel:h.nextElementSibling.offsetHeight }))
+        // Closed runs have their own sliding focus window. Their combined
+        // height stays fixed, so the next open gallery never moves.
+        for (let i=0; i<rows.length;) {
+          if (rows[i].travel) { i++; continue }
+          const first = i
+          while (i<rows.length && !rows[i].travel) i++
+          const start = rows[first].top
+          const space = (rows[i]?.top ?? total)-start
+          const count = i-first
+          const full = Math.ceil(count*design.work.focusYears/years.length)
+          const units = full+(count-full)*design.work.compressed
+          const size = Math.min(room,units*rows[first].h)
+          const run = {first,count,full,unit:size/units,range:space-size}
+          for (let j=first; j<i; j++) rows[j].run = run
+        }
         update()
       }
       function update() {
@@ -70,12 +84,6 @@
         // Ignore transient transforms applied by the preceding transition.
         const work = ScrollTrigger.getById('work')
         const top = route.active && route.destination === 1 ? inset : inset + Math.min(0,slot.offsetTop - Math.min(window.scrollY,work?.start ?? Infinity))
-        // Clip native captions and thumbnails at the same edge as the GL scissor.
-        const clip = Math.max(0,inset-top)
-        if (page.clipTop !== clip) {
-          page.clipTop = clip
-          index.style.clipPath = clip ? 'inset('+clip+'px -100% 0)' : ''
-        }
         const center = gsap.utils.clamp(0,total,height/2-top)
         const span = height*design.work.labelTravel/100
         const active = Math.max(0,rows.findLastIndex(r=>r.top<=center+span/2))
@@ -86,30 +94,29 @@
           moveLabel(center)
         }
         const {compressed,yearScale,compressAt} = design.work
-        const focusYears = Math.min(years.length,design.work.focusYears)
-        const offset = gsap.utils.clamp(0,total-room,inset-top)
-        const focus = offset/Math.max(1,total-room)*(years.length-focusYears)
-        let y = offset, selected
+        let selected, y, focus
         rows.forEach((row,i) => {
           const {top:start,h,travel} = row
           if (!h) return
           let shift = 0, scale = 1
-          if (overview) {
-            // A moving window of full-sized rows. Fractional weights sum to
-            // the same height at every scroll position, so no layout changes.
-            const weight = gsap.utils.clamp(0,1,Math.min(i+1-focus,focus+focusYears-i))
-            scale = room*(compressed+(1-compressed)*weight)/(focusYears+(years.length-focusYears)*compressed)/h
+          if (row.run) {
+            const {first,count,unit,range,full} = row.run
+            if (i===first) {
+              const offset = gsap.utils.clamp(0,range,inset-top-start)
+              focus = first + offset/Math.max(1,range)*(count-full)
+              y = start+offset
+            }
+            const weight = gsap.utils.clamp(0,1,Math.min(i+1-focus,focus+full-i))
+            scale = unit*(compressed+(1-compressed)*weight)/h
             shift = y-start
             y += scale*h
           } else {
             const distance = inset-top-start
             // Let the final heading leave with the last row before the page pins.
             const limit = i===rows.length-1 ? Math.max(0,total-start-room-height*design.work.release) : travel
-            if (travel && distance>=0 && distance<limit) selected = years[i]
-            if (travel) {
-              shift = gsap.utils.clamp(0,limit,distance)
-              if (!conditions.reduced) scale -= (1-yearScale)*gsap.parseEase("sine.inOut")(Math.min(1,shift/(height*compressAt/100)))
-            }
+            if (distance>=0 && distance<limit) selected = years[i]
+            shift = gsap.utils.clamp(0,limit,distance)
+            if (!conditions.reduced) scale -= (1-yearScale)*gsap.parseEase("sine.inOut")(Math.min(1,shift/(height*compressAt/100)))
           }
           const yTop = top+start+shift
           headings[i].inFrame = overview || yTop+scale*h>=0 && yTop<=extent
@@ -118,8 +125,8 @@
           if (row.shift === shift && row.scale === scale) return
           row.shift = shift
           row.scale = scale
-          if (overview || headings[i].lastElementChild.style.scale)
-            headings[i].lastElementChild.style.scale = overview ? '1 '+1/scale : ''
+          if (row.run || headings[i].lastElementChild.style.scale)
+            headings[i].lastElementChild.style.scale = row.run ? '1 '+1/scale : ''
           setters[i][0](shift)
           setters[i][1](scale)
         })
@@ -136,7 +143,7 @@
   })
 </script>
 
-<div class="project-index" class:overview bind:this={index}>
+<div class="project-index" class:overview style:--tail={tail} bind:this={index}>
   <aside class="year-label" aria-hidden="true" bind:this={edge}><div>{#each years as year}<span>{year}</span>{/each}</div></aside>
   <button class="pin-toggle" bind:this={control} hidden={!pinned} aria-label={'Collapse '+pinned}
     aria-controls={pinned && 'year-'+pinned+'-body'} aria-expanded="true" on:click={() => toggle(pinned)}>
@@ -149,11 +156,11 @@
       <span data-caption aria-hidden="true">{open[year] ? '−' : '+'}</span>
     </button>
     <div class="fold" id={'year-'+year+'-body'} hidden={!open[year]}>
-      <div class="projects" class:featured={n===first}>
+      <div class="projects" class:featured={n===0}>
         {#each groups[n] as item}
           <article class:feature={!!item.dates}>
             <ImageSlot src={item.id} alt={item.title}
-              sizes={n===first ? design.images.featuredSizes : design.images.thumbnailSizes}>
+              sizes={n===0 ? design.images.featuredSizes : design.images.thumbnailSizes}>
               <button class="project" class:film={!!item.vimeo} aria-label={'Open '+item.title} on:click={() => show(items,item.i)}></button>
             </ImageSlot>
             <button class="project-meta" tabindex="-1" on:click={() => show(items,item.i)}>
@@ -212,7 +219,7 @@
     .feature .project-meta span:last-child { font-size:var(--small); }
     .featured .feature :global(.slot) { max-height:var(--art-height); }
   }
-  .project-index:not(.overview) .year:last-of-type[aria-expanded=false] { margin-bottom:calc(var(--room) - var(--year-height)); }
+  .project-index:not(.overview) .year:last-of-type[aria-expanded=false] { margin-bottom:max(0px,calc(var(--room) - var(--tail) * var(--year-height))); }
   .year-label {
     position:absolute; top:0; left:calc(-1 * var(--pad)); translate:0 -50%;
     height:100svh; width:1.4em; overflow:clip; pointer-events:none; font-size:var(--label-size); font-weight:300;

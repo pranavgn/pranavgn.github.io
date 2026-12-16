@@ -59,7 +59,7 @@ function scene(canvas) {
     const normalize = r => [r.left/view.width, r.top/view.height, r.width/view.width, r.height/view.height]
     // Read every visible box before uploads, DOM mutations or canvas moves.
     const { list, transition, turbo } = framePages(pages, modal)
-    const mast = transition?.params.funnel && [
+    const mast = transition?.params.funnel && !transition.poles && [
       document.querySelector('.home').getBoundingClientRect(),
       document.querySelector(matchMedia(mobile).matches ? '.hamburger span' : '.mast nav').getBoundingClientRect()
     ]
@@ -70,7 +70,7 @@ function scene(canvas) {
     for (const item of visible) {
       const spent = item === visible[0] && transition?.name === 'directionalLiquify' &&
         transition.progress >= design.transition.handoff
-      item.layers = turbo || spent ? [] : registry.read(item.page, view, renderer.dpr, item.page.id === 'work' && item === visible[0] && (transition?.cut || transition?.name === 'directionalLiquify'))
+      item.layers = (turbo && item.page.id !== 'reel') || spent ? [] : registry.read(item.page, view, renderer.dpr, item.page.id === 'work' && item === visible[0] && (transition?.cut || transition?.name === 'directionalLiquify'))
       signature.push(item.page.id)
       for (const layer of item.layers) {
         nodes.push(layer.node)
@@ -80,7 +80,7 @@ function scene(canvas) {
     }
     const effect = fx.update(visible, modal, transition)
     signature.push(effect.paperMix,effect.seed,...effect.ink)
-    for (const item of visible) for (const layer of item.layers) signature.push(layer.stretch,layer.impact,layer.outline,layer.solid,layer.fold)
+    for (const item of visible) for (const layer of item.layers) signature.push(layer.stretch,layer.impact,layer.outline,layer.solid,layer.fold,layer.mail)
     const key = signature.join('|')
     const redraw = dirty || animated || key !== last || nodes.length !== priorNodes.length ||
       nodes.some((node, i) => node !== priorNodes[i])
@@ -149,21 +149,22 @@ function scene(canvas) {
         if (layer.style) {
           const { overprint, grain, textAnim } = design
           const outgoing = index === 0 && transition
-          const partial = outgoing?.name === 'partialStretch'
+          const partial = __PARTIAL__ && outgoing?.name === 'partialStretch'
           const bands = partial ? transition.params : textAnim
           const amount = partial ? Math.sin(Math.PI*transition.progress) :
-            textAnim.mode === 'partialStretch' ? layer.stretch : 0
+            __PARTIAL__ && textAnim.mode === 'partialStretch' ? layer.stretch : 0
           gl.uniform2f(u.pixel,1/layer.rect.width,1/layer.rect.height)
           const year = item.page.id==='work' && layer.node.dataset.gl==='text'
           gl.uniform3fv(u.ink,year && !layer.outline && !layer.solid ? rgb(design.pages.work.tones.display) : ink[index])
           const melt = design.transitions['hero-work'].params
           gl.uniform4f(u.fold,layer.fold || 0,design.work.foldStrength,design.work.foldSpread,melt.diffusion)
+          gl.uniform1f(u.mailMotion,layer.mail || 0)
           gl.uniform1f(u.fringe,overprint.fringePx)
           gl.uniform1f(u.seed,seed)
           gl.uniform1f(u.strength,grain.amount)
           gl.uniform3f(u.printEdge,layer.outline ? design.work.outlinePx/2 : overprint.edgePx,overprint.misregistrationPx,grain.size*factor)
           gl.uniform3f(u.warp,partial || amount ? 0 : layer.stretch,design.stretch.frequency,layer.impact || 0)
-          gl.uniform4f(u.band,bands.band,bands.height,bands.count,bands.pull*amount)
+          if (__PARTIAL__) gl.uniform4f(u.band,bands.band,bands.height,bands.count,bands.pull*amount)
         }
         gl.uniform2fv(u.crop, layer.crop)
         pass.draw()

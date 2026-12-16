@@ -8,7 +8,7 @@ export function startGL() {
     if (tier.update() === 'c') return
     try {
       const { createRenderer } = await import('./renderer')
-      if (!disposed && tier.override !== 'c') renderer ??= createRenderer(tier)
+      if (!disposed) renderer = createRenderer(tier)
       await renderer?.ready
     } catch (error) {
       console.warn('Renderer unavailable', error)

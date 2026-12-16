@@ -91,6 +91,8 @@ footer > span { position:absolute; bottom:0; }
 .mail { width: 100%; height: var(--mail); }
 .play-video { position: absolute; inset: 0; width: 100%; height: 100%; }
 .reel { height: var(--room); display: grid; place-items: center; position: relative; overflow: clip; }
+/* Never reveal raw source pixels while the canvas changes targets. */
+html:is([data-tier="a"],[data-tier="b"]) #reel :is(img,video) { opacity:0; }
 .loop { position: absolute; inset: 0; }
 .loop .slot, .loop video { position: absolute; inset: 0; width: 100%; height: 100%; }
 .loop video, .loop .slot img { object-fit: cover; }
@@ -167,12 +169,12 @@ dialog .menu a:is([aria-current],:hover,:active,:focus-visible)::after {
 .cv { display:inline-block; text-decoration:underline; text-underline-offset:var(--underline); }
 .mast a { position:relative; }
 .mast a[href]:is(:hover,:focus-visible) { text-decoration:none; }
-.mast a::after {
+.mast nav a::after {
   content:""; position:absolute; inset:auto 0 calc(-1 * var(--underline)) 0;
   height:var(--line); background:currentColor; transform:scaleX(var(--active,0));
   transform-origin:left;
 }
-.mast a:is(:hover,:focus-visible)::after { transform:scaleX(1); }
+.mast nav a:is(:hover,:focus-visible)::after { transform:scaleX(1); }
 .marks {
   position:absolute; inset:var(--small); display:grid; grid-template:repeat(3,1fr) / repeat(3,1fr); place-items:center;
   pointer-events:none; z-index:1; font-size:var(--label-size); font-weight:300; line-height:1; letter-spacing:0;
@@ -183,7 +185,7 @@ dialog .menu a:is([aria-current],:hover,:active,:focus-visible)::after {
   .reel { grid-template: minmax(0,1fr) / minmax(0,1fr); }
   .reel > .slot { min-width:0; height:calc(100% - var(--hit)); width:100%; min-height:0; aspect-ratio:auto; }
   .reel > .slot img { object-fit:cover; }
-  .mast .home::after, .showreel-link .desktop-play { display:none; }
+  .showreel-link .desktop-play { display:none; }
   .showreel-link { width:100%; height:var(--hit); color:var(--fg); }
   .showreel-link .mobile-play { display:block; height:min(var(--play-height),var(--hit) - var(--small)); }
   .reel a.showreel-link[href] { text-decoration:none; }

@@ -173,7 +173,7 @@
     },
     "reel": {
       "tones": {
-        "paper": "#116961",
+        "paper": "#08756c",
         "ink": "#fff6e7"
       },
       "open": true,
@@ -259,18 +259,18 @@
     },
     "work-reel": {
       "name": "directionalLiquify",
+      "poles": [0.17, 0.34, 0.66, 0.83],
       "params": {
         "width": 0.74,
         "strength": 0.075,
-        "sidePoles": 1,
         "frequency": 5,
         "speed": 0.09,
         "diffusion": 23,
         "grain": 0.035,
         "driftX": 0.2,
-        "funnel": 0,
+        "funnel": 1,
         "verticalBlur": 4.8,
-        "divide": 0.6
+        "divide": 0.5
       },
       "length": {
         "desktop": 225,
@@ -342,6 +342,9 @@
     "nameScale": 1.22,
     "underlineGap": 0.38,
     "mailGap": 2,
+    "mailMotion": 0.38,
+    "mailBlur": 0.45,
+    "mailFringe": 0.7,
     "mailStroke": 0.75,
     "cutStrength": 0.6,
     "mobilePlayHeight": "clamp(24px, 5svh, 52px)",

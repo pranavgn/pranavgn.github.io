@@ -19,7 +19,6 @@ export function capabilities() {
   connection?.addEventListener('change', update)
   return {
     update,
-    get override() { return override },
     available(value) { available = value; update() },
     sample(ms) {
       if (samples.length >= design.gl.sampleFrames) return

@@ -1,7 +1,8 @@
 import { design } from '../config/index.js'
 
-const { hashes, curve, images, items, first, metadata: extra } = JSON.parse(document.getElementById('media').textContent)
-export { curve, images, items, first }
+const { hashes, curve, images, groups, years, metadata: extra } = JSON.parse(document.getElementById('media').textContent)
+export { curve, images, groups, years }
+export const items = groups.flat()
 export const metadata = { ...images, ...extra }
 export const hasLoop = __HAS_LOOP__
 
