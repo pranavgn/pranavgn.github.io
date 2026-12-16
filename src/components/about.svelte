@@ -1,7 +1,6 @@
 <script>
-  import { asset } from '../data/media'
+  import { asset, about } from '../data/media'
   import ImageSlot from './ImageSlot.svelte'
-  import about from '../data/about.json'
   import StretchText from './StretchText.svelte'
 </script>
 

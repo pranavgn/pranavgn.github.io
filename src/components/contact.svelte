@@ -1,5 +1,5 @@
 <script>
-  import site from '../data/site.json'
+  import { site } from '../data/media'
   import StretchText from './StretchText.svelte'
 </script>
 
