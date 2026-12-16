@@ -22,7 +22,7 @@ export function installDesign() {
       `:root{--bg:${d.palette.bg};--fg:${d.palette.fg};--bar:var(--hit);
         --outline:${d.work.outlinePx}px;--control-size:${d.work.controlSize}px;--name-scale:${d.nav.nameScale};--underline:${d.nav.underlineGap}em;
         --mail-gap:${d.nav.mailGap}svh;--mail-stroke:${d.nav.mailStroke}svh;
-        --play:${d.pages.reel.poster.warm};--line:${d.nav.linePx}px;--mast-weight:${d.nav.weight};
+        --play-size:${d.nav.playSize};--gold:${d.pages.work.tones.display};--blue:${d.pages.work.tones.ink};--line:${d.nav.linePx}px;--mast-weight:${d.nav.weight};
         --edge:${d.hero.margin}vw;--weight:${d.hero.displayWeight};
         --year-height:${d.work.yearHeight}svh;--label-size:${d.work.labelSize}px;
         --art-height:${d.work.artHeight}svh;--mobile-art:${d.work.mobileArt}svh;--row-gap:${d.work.rowGap}svh;${variables}}`,

@@ -1,5 +1,6 @@
 import { texture2D } from './textures'
 import { design } from '../config'
+import { near } from '../lib/near'
 
 function raster(node, width, height, style) {
   const canvas = document.createElement('canvas')
@@ -21,6 +22,29 @@ function raster(node, width, height, style) {
 
 export function elements(gl) {
   const cache = new Map()
+  // Uploading a decoded AVIF directly can still synchronously decode it
+  // again on the render thread. Prepare only the neighbouring rows.
+  const nearby = new Map()
+  const stops = new Map()
+  function observe(img) {
+    if (!img.matches?.('.projects picture img') || !window.createImageBitmap) return
+    stops.get(img)?.()
+    stops.set(img,near(img,visible=>{
+      if (visible && nearby.get(img)?.src===img.currentSrc) return
+      nearby.get(img)?.bitmap?.close()
+      nearby.delete(img)
+      if (!visible) return
+      const entry = {src:img.currentSrc}
+      nearby.set(img,entry)
+      createImageBitmap(img).then(bitmap=>{
+        if (nearby.get(img)===entry) entry.bitmap = bitmap
+        else bitmap.close()
+      }).catch(()=>{})
+    }))
+  }
+  const loaded = event=>observe(event.target)
+  document.querySelectorAll('.projects picture.ready img').forEach(observe)
+  document.addEventListener('load',loaded,true)
   const max = gl.getParameter(gl.MAX_TEXTURE_SIZE)
   let fonts = 0
   const fontChanged = () => fonts++
@@ -30,6 +54,10 @@ export function elements(gl) {
     const layers = []
     const folds = new Map()
     const nodes = [...page.querySelectorAll('[data-gl]')]
+    const held = page.id==='work' && viewport.width>design.breakpoints.mobile && page.querySelector('.held')
+    let front
+    // Only artwork crossing the held glyphs needs to enter the layer stack.
+    if (held && !captureWork) nodes.push(...held.nextElementSibling.querySelectorAll('picture.ready img'))
     if (captureWork) for (const group of page.querySelectorAll('.projects')) {
       const r = group.getBoundingClientRect()
       if (r.bottom+offset > 0 && r.top+offset < viewport.height)
@@ -40,6 +68,7 @@ export function elements(gl) {
       if (node.parentElement.classList.contains('gone')) continue
       const rect = node.getBoundingClientRect()
       rect.y += offset
+      if (!captureWork && !node.dataset.gl && (!front || rect.bottom<=front.rect.top || rect.top>=front.rect.bottom)) continue
       if (!rect.width || !rect.height || rect.bottom <= 0 || rect.top >= viewport.height ||
         rect.left >= viewport.width || rect.right <= 0) continue
       let top = 0
@@ -79,8 +108,14 @@ export function elements(gl) {
         rect.width = w
         rect.height = h
       }
-      layers.push({ node, rect, top, bottom, key, opacity, crop, video, width, height, style })
+      const layer = { node, rect, top, bottom, key, opacity, crop, video, width, height, style }
+      layers.push(layer)
+      if (held && node.parentElement.parentElement===held) {
+        front = {...layer,outline:!held.matches(':hover,:active,:focus-visible')}
+      }
     }
+    // Reuse the exact same rect and raster for the contour and the fill.
+    if (front) layers.push(front)
     return layers
   }
 
@@ -88,13 +123,16 @@ export function elements(gl) {
     const { node, key, width, height, style, video } = layer
     let entry = cache.get(node)
     if (!entry || entry.key !== key) {
-      const image = style ? raster(node, width, height, style) : node
+      const bitmap = nearby.get(node)?.bitmap
+      const image = style ? raster(node, width, height, style) : bitmap || node
       const texture = entry?.texture ?? texture2D(gl, { premultiplyAlpha: true })
       texture.image = image
       texture.needsUpdate = true
-      entry = { texture, key }
+      entry = { texture, key, bitmap:!!bitmap }
       cache.set(node, entry)
     }
+    // WebGL ignores UNPACK_FLIP_Y_WEBGL for ImageBitmap.
+    if (entry.bitmap) layer.crop[1] = -Math.abs(layer.crop[1])
     if (video && !node.paused) entry.texture.needsUpdate = true
     return entry.texture
   }
@@ -109,6 +147,10 @@ export function elements(gl) {
     }
   }
   return { read, prepare, commit, destroy() {
+    for (const stop of stops.values()) stop()
+    document.removeEventListener('load',loaded,true)
+    for (const entry of nearby.values()) entry.bitmap?.close()
+    nearby.clear()
     document.fonts.removeEventListener('loadingdone', fontChanged)
     commit(new Set())
   } }

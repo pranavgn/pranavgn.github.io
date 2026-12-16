@@ -33,12 +33,6 @@ export function effects(gl, pages) {
     impulse = full && l.pointer && !modal ? impulse*decay : 0
     if (Math.abs(speed) < 0.001) speed = 0
     if (impulse < 0.001) impulse = 0
-    let amplitude = 0
-    if (full && !modal) {
-      if (state.fast && !transition && state.page !== 0) amplitude = design.scroll.fastWarp*Math.abs(speed)/design.scroll.maxVelocity
-      else if (!transition && state.page > 1 && design.textAnim.mode === 'liquify')
-        amplitude = Math.min(l.max,l.base+l.velocityGain*Math.abs(speed))
-    }
     for (const item of visible) {
       for (const layer of item.layers) {
         const { node, rect } = layer
@@ -51,7 +45,7 @@ export function effects(gl, pages) {
           }
           continue
         }
-        layer.stretch = speed/design.scroll.maxVelocity * stretch.max
+        if (transition) layer.stretch = speed/design.scroll.maxVelocity * stretch.max
         if (node.parentElement.classList.contains('roles')) {
           layer.stretch += design.textAnim.roleWarp*Math.sin(Math.PI*rect.height/node.clientHeight)
         }
@@ -65,13 +59,13 @@ export function effects(gl, pages) {
     const progress = preview?.progress ?? flow-index
     const paperMix = gsap.parseEase(design.transition.paperEase)(progress)
     const moving = full && !visible.some(item=>item.page.id==='hero') && (Math.abs(state.velocity) > design.overprint.animateThreshold ||
-      document.querySelector('[data-moving]') || transition && transition.progress !== priorProgress)
+      transition && transition.progress !== priorProgress)
     priorProgress = transition?.progress
     if (moving) seed = Math.floor(time*grain.fps) % 4096
     const docHeight = document.documentElement.scrollHeight
     const position = window.scrollY
     return {
-      ink: visible.map(({page}) => rgb(design.pages[page.id]?.tones.ink || first.ink)), seed, flow, active: speed !== 0 || impulse !== 0 || l.base > 0 && full,
+      ink: visible.map(({page}) => rgb(design.pages[page.id]?.tones.ink || first.ink)), seed, flow, active: speed !== 0 || impulse !== 0,
       apply(u, view) {
         gl.uniform3fv(u.paper,rgb(first.paper))
         gl.uniform3fv(u.nextPaper,rgb(next.paper))
@@ -83,7 +77,6 @@ export function effects(gl, pages) {
         const peak = transition?.name === 'defocusChromatic' ? Math.sin(Math.PI*transition.progress) : 0
         gl.uniform1f(u.split,design.chroma.maxSplit*peak*(transition?.cut ? design.nav.cutStrength : 1))
         gl.uniform1f(u.aberration,peak)
-        gl.uniform4f(u.liquid,amplitude,Math.sign(speed)*l.bias,l.frequency,l.warp)
         gl.uniform4f(u.pointer,x,y,l.radius,impulse*l.ripple)
         gl.uniform1f(u.aspect,view.width/view.height)
       }

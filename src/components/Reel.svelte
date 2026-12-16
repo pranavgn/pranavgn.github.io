@@ -61,6 +61,6 @@
     </div>
   {/if}
   <div class="marks" aria-hidden="true">{#each Array(9) as _}<span>+</span>{/each}</div>
-  <VimeoFacade reel {poster} title="Showreel"
+  <VimeoFacade reel vimeo={reel.vimeo} {poster} title="Showreel"
     launch={() => show([{ ...reel, id: poster, autoplay: true }], 0)} />
 </div>

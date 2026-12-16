@@ -3,6 +3,7 @@
   import { design } from '../config'
   export let poster, title, launch
   export let reel = false
+  export let vimeo = null
 
   function connect() {
     for (const host of ['player.vimeo.com', 'i.vimeocdn.com', 'f.vimeocdn.com']) {
@@ -20,6 +21,10 @@
   <button class="play-video" aria-label={'Play '+title} on:pointerenter={connect} on:focus={connect}
       on:click={launch}>
       <svg aria-hidden="true" viewBox="0 0 32 32"><path d="M6 3L28 16 6 29Z" fill="none" stroke="currentColor" /></svg>
-      {#if reel}<strong>Play showreel</strong>{/if}
+      <strong aria-hidden="true">Play</strong>
   </button>
 </ImageSlot>
+{#if reel}
+  <a class="showreel-link" href={"https://vimeo.com/"+vimeo.id+(vimeo.h ? "/"+vimeo.h : "")} on:click|preventDefault={launch}
+    on:pointerenter={connect} on:focus={connect}>Play showreel</a>
+{/if}

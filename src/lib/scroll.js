@@ -203,6 +203,8 @@ export function setupScroll() {
           inner.style.setProperty('--display',chromatic || melt && outgoing ? 1 : size)
         })
         const front = gsap.parseEase(paperEase)(amount)*(1+sweep)
+        const header = front < 1 ? current : next
+        root.dataset.section = header.id
         root.style.setProperty('--fg',front < 1 ? a.ink : b.ink)
         root.style.setProperty('--bg',a.paper)
         if (tier === 'c') root.style.setProperty('--sweep',

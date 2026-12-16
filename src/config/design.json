@@ -158,8 +158,9 @@
     },
     "work": {
       "tones": {
-        "ink": "#ff630c",
-        "paper": "#000000"
+        "ink": "#2147ac",
+        "paper": "#ffe8ef",
+        "display": "#c58c00"
       },
       "open": true,
       "years": {
@@ -175,21 +176,20 @@
     },
     "reel": {
       "tones": {
-        "paper": "#080706",
-        "ink": "#ff630c"
+        "paper": "#1555d9",
+        "ink": "#fff6e7"
       },
       "open": true,
       "poster": {
-        "shadow": "#050606",
-        "teal": "#00c6db",
-        "light": "#ff620c",
-        "warm": "#ff620c",
-        "cell": 2,
-        "stroke": 0.7,
-        "dither": 0.09,
-        "threshold": 0.31,
-        "split": 0.52,
-        "registration": 1.2
+        "warm": "#ff783d",
+        "light": "#fff1cd",
+        "cell": 5.5,
+        "softness": 0.23,
+        "grain": 0.11,
+        "registration": 0.85,
+        "blur": 1.35,
+        "merge": 0.10,
+        "bleed": 0.095
       }
     },
     "about": {
@@ -331,7 +331,7 @@
         "feather": 0.08,
         "warp": 0.09,
         "speed": 1.4,
-        "grain": 0.085
+        "grain": 0.11
       },
       "easing": "power1.inOut"
     }
@@ -350,7 +350,8 @@
     "underlineGap": 0.38,
     "mailGap": 2,
     "mailStroke": 0.75,
-    "cutStrength": 0.6
+    "cutStrength": 0.6,
+    "playSize": "clamp(32px, 5vw, 88px)"
   },
   "work": {
     "yearHeight": 29,
@@ -366,8 +367,9 @@
     "focusYears": 4,
     "compressed": 0.27,
     "labelTravel": 30,
-    "outlinePx": 1,
-    "controlSize": 32
+    "outlinePx": 1.35,
+    "controlSize": 32,
+    "release": 0.36
   },
   "textAnim": {
     "mode": "liquify",
@@ -390,7 +392,8 @@
   "overprint": {
     "edgePx": 1.1,
     "misregistrationPx": 0.65,
-    "animateThreshold": 0.6
+    "animateThreshold": 0.6,
+    "fringePx": 1.8
   },
   "gradients": {
     "minSpan": 2,

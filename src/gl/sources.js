@@ -45,13 +45,15 @@ uniform float opacity, isText, seed, strength;
 uniform vec2 crop, pixel;
 uniform vec3 printEdge, warp, ink;
 uniform vec4 band;
-uniform vec3 shadow, teal, warm, light, dither;
-uniform vec2 posterSize;
-uniform vec3 printSettings;
-// A fixed Bayer pattern keeps the still free of temporal noise.
-float bayer(vec2 p) {
-  vec2 b = mod(floor(p),2.);
-  return 2.*abs(b.x-b.y)+b.y;
+uniform vec3 warm, light, printSettings, screenSettings;
+uniform vec3 posterSize;
+uniform float fringe;
+
+// Smooth saddles join the dots where ink coverage becomes dense.
+float dots(vec2 q, float density, float softness) {
+  vec2 wave = cos(6.2831853*q);
+  float field = .5-.25*(wave.x+wave.y);
+  return smoothstep(field-softness,field+softness,mix(-softness,1.+softness,density));
 }
 
 float alphaAt(vec2 p) {
@@ -69,27 +71,24 @@ void main() {
   if (isText < .5) {
     vec4 color = texture2D(source,p);
     if (isText < -.5) {
-      // Anchor the print screen to the poster. Keep fine detail between marks.
-      vec2 grid = uv*posterSize/dither.y;
-      float luma = dot(color.rgb,vec3(.299,.587,.114));
-      float level = sqrt(luma);
-      vec2 f = abs(fract(grid/4.)-.5)*4.*dither.y;
-      float dist = hash(floor(grid/4.))>.5 ? min(f.x,f.y) : f.y;
-      float mark = (1.-smoothstep(.25*dither.z,.75*dither.z,dist))*step(max(f.x,f.y),1.3*dither.y);
-      float screen = (bayer(grid)-1.5)*.25 + mark;
-      // Three flat plates. The screen can only perturb a tone near a boundary.
-      float low = printSettings.x, high = max(low,printSettings.y);
-      vec2 shift = vec2(printSettings.z,0.)*crop/posterSize;
-      float adjacent = sqrt(dot(texture2D(source,p+shift).rgb,vec3(.299,.587,.114)));
-      float detail = smoothstep(.0,.06,abs(level-adjacent));
-      float tone = level + screen*dither.x*detail;
-      float black = 1.-step(low,tone);
-      float orange = step(high,tone);
-      // A fixed plate offset leaves small broken edges, never moving noise.
-      float overlap = step(high,adjacent)*step(.55,hash(floor(grid)))*detail;
-      vec3 plate = mix(teal,warm,orange);
-      if (orange>0. && adjacent<high) plate = light;
-      color.rgb = mix(plate,shadow,max(black,overlap*(1.-orange)))*color.a;
+      vec2 px = uv*posterSize.xy;
+      vec2 rad = printSettings.x*crop/posterSize.xy;
+      vec3 soft = (color.rgb*4. + texture2D(source,p+rad).rgb+texture2D(source,p-rad).rgb
+        +texture2D(source,p+vec2(rad.x,-rad.y)).rgb+texture2D(source,p+vec2(-rad.x,rad.y)).rgb)/8.;
+      float luma = sqrt(dot(soft,vec3(.299,.587,.114)));
+      vec2 grid = mat2(.8,.6,-.6,.8)*px/screenSettings.x;
+      float grain = hash(floor(px*2.))-.5;
+      float tone = luma+grain*screenSettings.z;
+      float gain = printSettings.z*sin(3.141593*luma);
+      float base = dots(grid,smoothstep(.10,.84,tone+gain),screenSettings.y);
+      vec2 offset = vec2(1.,-.5)*printSettings.y/screenSettings.x;
+      float high = dots(grid+offset,smoothstep(.40,.97,tone),screenSettings.y);
+      // Leave the blue unprinted, including a soft bleed at the frame edges.
+      vec2 edge = min(uv,1.-uv)*posterSize.xy;
+      float margin = max(1.,min(posterSize.x,posterSize.y)*posterSize.z);
+      float bleed = smoothstep(0.,margin,min(edge.x,edge.y)+grain*screenSettings.x);
+      float coverage = max(base,high)*bleed*color.a;
+      color = vec4(mix(warm,light,high)*(1.+screenSettings.z*grain)*coverage,coverage);
     }
     gl_FragColor = color*opacity;
     return;
@@ -105,10 +104,16 @@ void main() {
   float edge = max(a,limits.y)-min(a,limits.x);
   float shifted = alphaAt(p+vec2(pixel.x*printEdge.y,0.0));
   float coverage = mix(a,shifted,edge*strength*grain);
+  if (isText>1.5) coverage = edge;
+  vec3 rgb = ink*coverage;
   if (warp.z>0. && edge>0.) {
-    coverage = mix(coverage,.5*(limits.x+limits.y),warp.z*edge*(.5+grain*.5));
+    // Only the moving glyph contour contributes a colour fringe.
+    vec2 dx = vec2(pixel.x*fringe,0.);
+    float split = alphaAt(p+dx)-alphaAt(p-dx);
+    rgb += vec3(1.,0.,-1.)*split*edge*warp.z*coverage;
+    rgb = clamp(rgb,vec3(0.),vec3(coverage));
   }
-  gl_FragColor = vec4(ink,1.0)*(coverage*opacity);
+  gl_FragColor = vec4(rgb,coverage)*opacity;
 }`
 
 const composite = noise + `
@@ -118,17 +123,11 @@ uniform vec2 sweep, depth;
 uniform vec3 field;
 uniform float paperGrain;
 
-uniform vec4 liquid, pointer;
+uniform vec4 pointer;
 uniform float aspect, split, aberration;
 
 void main() {
   vec2 p = uv;
-  if (liquid.x > 0.0) {
-    vec2 q = p*liquid.z;
-    vec2 flow = curl(q+liquid.w*lattice(q));
-    flow.y += liquid.y;
-    p += liquid.x*flow/vec2(aspect,1.0);
-  }
   if (pointer.w > 0.0) {
     vec2 delta = (uv-pointer.xy)*vec2(aspect,1.0)/pointer.z;
     p += pointer.w*delta*(1.0-smoothstep(0.0,1.0,length(delta)))/vec2(aspect,1.0);

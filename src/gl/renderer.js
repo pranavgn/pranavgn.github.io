@@ -2,7 +2,7 @@ import { Renderer } from 'ogl'
 import { pageTarget } from './textures'
 import { gsap } from 'gsap'
 import { config, design } from '../config'
-import { mobile, wipe, preview } from '../lib/scroll'
+import { mobile, preview } from '../lib/scroll'
 import { elements } from './elements'
 import { effects, rgb } from './effects'
 import { framePages } from './transitions/state'
@@ -77,12 +77,9 @@ function scene(canvas) {
         animated ||= layer.video
       }
     }
-    // With no year in view the native gallery only needs its black clear frame.
-    if (!dirty && !transition && list[0].id === 'work' && !nodes.length && !priorNodes.length &&
-        lastFlow === 1 && design.pages.work.tones.paper === '#000000') return
     const effect = fx.update(visible, modal, live ? preview : null, transition)
     signature.push(effect.seed,...effect.ink)
-    for (const item of visible) for (const layer of item.layers) signature.push(layer.stretch,layer.impact)
+    for (const item of visible) for (const layer of item.layers) signature.push(layer.stretch,layer.impact,layer.outline)
     const key = signature.join('|')
     const redraw = dirty || animated || key !== last || nodes.length !== priorNodes.length ||
       nodes.some((node, i) => node !== priorNodes[i])
@@ -100,7 +97,7 @@ function scene(canvas) {
     gl.uniform1i(u.currentPage, 0)
     effect.apply(u, view)
     pass.draw()
-    canvas.classList.toggle('overlay-pass', !!live || (!modal && !!wipe.progress))
+    canvas.classList.toggle('overlay-pass', !!live)
     if (!redraw) return
     const host = modal || document.body
     if (canvas.parentElement !== host) host.prepend(canvas)
@@ -139,14 +136,14 @@ function scene(canvas) {
         registry.prepare(layer).update(0)
         gl.uniform1i(u.source, 0)
         gl.uniform1f(u.opacity,layer.opacity)
-        const poster = item.page.id === 'reel' && layer.node.closest('.reel > .slot')
-        gl.uniform1f(u.isText,poster ? -1 : Number(!!layer.style))
+        const poster = item.page.id === 'reel' && !layer.style
+        gl.uniform1f(u.isText,poster ? -1 : layer.outline ? 2 : Number(!!layer.style))
         if (poster) {
           const colors = design.pages.reel.poster
-          for (const k of ['shadow','teal','warm','light']) gl.uniform3fv(u[k],rgb(colors[k]))
-          gl.uniform3f(u.printSettings,colors.threshold,colors.split,colors.registration)
-          gl.uniform3f(u.dither,colors.dither,colors.cell,colors.stroke)
-          gl.uniform2f(u.posterSize,layer.rect.width,layer.rect.height)
+          for (const k of ['warm','light']) gl.uniform3fv(u[k],rgb(colors[k]))
+          gl.uniform3f(u.printSettings,colors.blur,colors.registration,colors.merge)
+          gl.uniform3f(u.screenSettings,colors.cell,colors.softness,colors.grain)
+          gl.uniform3f(u.posterSize,layer.rect.width,layer.rect.height,colors.bleed)
         }
         if (layer.style) {
           const { overprint, grain, textAnim } = design
@@ -156,10 +153,12 @@ function scene(canvas) {
           const amount = partial ? Math.sin(Math.PI*transition.progress) :
             textAnim.mode === 'partialStretch' ? layer.stretch : 0
           gl.uniform2f(u.pixel,1/layer.rect.width,1/layer.rect.height)
-          gl.uniform3fv(u.ink,ink[index])
+          const year = item.page.id==='work' && layer.node.dataset.gl==='text'
+          gl.uniform3fv(u.ink,year && !layer.outline ? rgb(design.pages.work.tones.display) : ink[index])
+          gl.uniform1f(u.fringe,overprint.fringePx)
           gl.uniform1f(u.seed,seed)
           gl.uniform1f(u.strength,grain.amount)
-          gl.uniform3f(u.printEdge,overprint.edgePx+(layer.impact||0)*overprint.misregistrationPx,overprint.misregistrationPx,grain.size*factor)
+          gl.uniform3f(u.printEdge,layer.outline ? design.work.outlinePx/2 : overprint.edgePx,overprint.misregistrationPx,grain.size*factor)
           gl.uniform3f(u.warp,partial || amount ? 0 : layer.stretch,design.stretch.frequency,layer.impact || 0)
           gl.uniform4f(u.band,bands.band,bands.height,bands.count,bands.pull*amount)
         }

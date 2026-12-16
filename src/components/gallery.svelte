@@ -85,9 +85,11 @@
             y += scale*h
           } else {
             const distance = inset-top-start
-            if (travel && distance>=0 && distance<travel) selected = years[i]
+            // Let the final heading leave with the last row before the page pins.
+            const limit = i===rows.length-1 ? Math.max(0,index.offsetHeight-start-room-height*design.work.release) : travel
+            if (travel && distance>=0 && distance<limit) selected = years[i]
             if (travel) {
-              shift = gsap.utils.clamp(0,travel,distance)
+              shift = gsap.utils.clamp(0,limit,distance)
               if (!conditions.reduced) scale -= (1-yearScale)*gsap.parseEase("sine.inOut")(Math.min(1,shift/(height*compressAt/100)))
             }
           }
@@ -132,7 +134,7 @@
           <article class:feature={!!item.dates}>
             <ImageSlot src={item.id} alt={item.title}
               sizes={n===first ? design.images.featuredSizes : design.images.thumbnailSizes}>
-              <button class="project" aria-label={'Open '+item.title} on:click={() => show(items,item.i)}></button>
+              <button class="project" class:film={!!item.vimeo} aria-label={'Open '+item.title} on:click={() => show(items,item.i)}></button>
             </ImageSlot>
             <button class="project-meta" tabindex="-1" on:click={() => show(items,item.i)}>
               {#if item.dates}
@@ -158,15 +160,15 @@
   .overview .year-label { display:none; }
   .pin-toggle {
     position:absolute; top:0; right:0; z-index:3; min-width:var(--hit); height:var(--hit);
-    font-size:var(--label-size); font-weight:var(--mast-weight); color:white; mix-blend-mode:difference;
+    font-size:var(--label-size); font-weight:var(--mast-weight); color:var(--blue);
   }
+  .year { color:var(--gold); }
   .year > span:last-child { font-size:var(--label-size); font-weight:var(--mast-weight); }
   @media(min-width:769px) {
     .pin-toggle { display:none; }
     .year > span:last-child { font-size:var(--control-size); }
     .held { z-index:2; }
-    :global(#work:not([inert])) .held :global(.stretch) { opacity:1 !important; }
-    .held :global(.stretch > span) { -webkit-text-stroke:var(--outline) var(--fg); -webkit-text-fill-color:transparent; }
+    .held :global(.stretch:not([data-gl-ready]) > span) { -webkit-text-stroke:var(--outline) var(--fg); -webkit-text-fill-color:transparent; }
     .held:is(:hover,:focus-visible,:active) :global(.stretch > span) { -webkit-text-fill-color:var(--fg); }
   }
   @media(max-width:768px) {
@@ -203,9 +205,15 @@
     max-height:min(var(--art-height),max(var(--hit),calc(100svh - var(--year-height) - var(--inset) - var(--hit) - var(--gap) - var(--row-gap) - 6 * var(--small))));
   }
   .project { position:absolute; inset:0; width:100%; height:100%; }
+  @media(hover:hover) and (pointer:fine) {
+    .film:is(:hover,:focus-visible)::before {
+      content:"PLAY"; font-weight:var(--mast-weight); letter-spacing:0;
+      color:white; font-size:var(--play-size); mix-blend-mode:difference;
+    }
+  }
   .project-meta {
     width:100%; display:grid; grid-template-columns:auto minmax(0,1fr); gap:0 var(--small);
-    background:var(--bg); padding-block:var(--small); text-align:left; overflow-wrap:anywhere;
+    background:transparent; padding-block:var(--small); text-align:left; overflow-wrap:anywhere;
   }
   .project-title { font-weight:var(--weight); }
   .credit { grid-column:2; }
