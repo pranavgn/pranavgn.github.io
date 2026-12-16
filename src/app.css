@@ -95,6 +95,9 @@ footer > span { position:absolute; bottom:0; }
 .mail { width: 100%; height: var(--mail); }
 .play-video { position: absolute; inset: 0; width: 100%; height: 100%; }
 .reel { height: var(--room); display: grid; place-items: center; position: relative; overflow: clip; }
+/* The shader replaces the placeholder in one frame. A CSS fade would
+   start the ready texture at zero opacity after the placeholder is gone. */
+html:is([data-tier="a"],[data-tier="b"]) #reel :is(picture,.base) { transition:none; }
 /* Never reveal raw source pixels while the canvas changes targets. */
 html:is([data-tier="a"],[data-tier="b"]) #reel :is(img,video) { opacity:0; }
 .loop { position: absolute; inset: 0; }
