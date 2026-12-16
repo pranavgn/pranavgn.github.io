@@ -55,8 +55,10 @@ export function transitionPass(renderer, pass) {
       gl.uniform1f(u.samples,transition.fast ? design.gl.fastSamples : design.gl.samples)
     }
     if (u.fringe) gl.uniform1f(u.fringe,params === design.transitions['hero-work'].params ? design.hero.fringePx : 0)
-    if (u.poles && transition.poles) {
-      gl.uniform4fv(u.poles,transition.poles)
+    if (u.poles && transition.pole) {
+      // Map the whole source width into one continuous top anchor.
+      gl.uniform1f(u.divide,1)
+      gl.uniform4f(u.poles,...transition.pole,0,0)
       gl.uniform2f(u.tips,0,0)
     } else if (mast) {
       const [left,right] = mast

@@ -261,7 +261,7 @@
     "work-reel": {
       "name": "directionalLiquify",
       "handoff": 0.83,
-      "poles": [0.17, 0.34, 0.66, 0.83],
+      "pole": [0.415, 0.585],
       "params": {
         "width": 0.74,
         "strength": 0.075,
@@ -271,8 +271,7 @@
         "grain": 0.035,
         "driftX": 0.2,
         "funnel": 1,
-        "verticalBlur": 4.8,
-        "divide": 0.5
+        "verticalBlur": 4.8
       },
       "length": {
         "desktop": 225,

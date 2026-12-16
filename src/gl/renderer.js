@@ -60,7 +60,7 @@ function scene(canvas) {
     const normalize = r => [r.left/view.width, r.top/view.height, r.width/view.width, r.height/view.height]
     // Read every visible box before uploads, DOM mutations or canvas moves.
     const { list, transition, turbo } = framePages(pages, modal)
-    const mast = transition?.params.funnel && !transition.poles && [
+    const mast = transition?.params.funnel && !transition.pole && [
       document.querySelector('.home').getBoundingClientRect(),
       document.querySelector(matchMedia(mobile).matches ? '.hamburger span' : '.mast nav').getBoundingClientRect()
     ]
