@@ -21,7 +21,7 @@ test('flat overrides inherit and omit unchanged defaults',()=>{
 test('swapping and resetting global effects preserves scoped uniforms',()=>{
   const root = 'transitions.hero-work.'
   const mobile = edit({},'mobile',root+'params.width',0.37)
-  const changed = edit(mobile,'',root+'name','slitDistort')
+  const changed = edit(mobile,'',root+'name','partialStretch')
   const values = resolve(changed)
   assert.equal(values.transitions['hero-work'].params.width,undefined)
   assert.equal(resolve(changed,'mobile').transitions['hero-work'].params.width,0.37)
@@ -51,27 +51,30 @@ test('revision controls survive export and breakpoint-specific edits', () => {
     'zones.reelHold': 300,
     'transitions.hero-work.params.verticalBlur': 4,
     'transitions.hero-work.params.divide': 0.55,
-    'transitions.work-reel.params.smear': 26,
+    'transitions.work-reel.params.diffusion': 21,
     'textAnim.roleWarp': 0.06,
     'textAnim.roleStagger': 0.1,
     'transition.handoff': 0.6,
     'work.warp': 1.4,
     'pages.reel.poster.teal': '#124354',
     'pages.reel.poster.dither': 0.3,
+    'pages.reel.poster.cell': 5,
+    'nav.linePx': 2,
+    'transition.sweep': 0.32,
     'work.yearScale': 0.3,
     'transition.paperGrain': 0.07,
-    'transitions.work-reel.params.riseAt': 0.45,
+    'transitions.work-reel.params.funnel': 0.45,
     'scroll.magnetism': 0.04,
     'nav.transitionAmount': 0.1,
     'textAnim.mode': 'partialStretch',
     'breakpoints.mobile.work.rowGap': 2,
     'breakpoints.mobile.overprint.edgePx': 1,
-    'breakpoints.mobile.transitions.about-contact.params.band': 0.3
+    'breakpoints.mobile.transitions.about-contact.params.driftX': 0.3
   }
   const saved = validate(JSON.parse(JSON.stringify(file(overrides))))
   assert.deepEqual(saved.overrides, overrides)
   const phone = resolve(saved.overrides, 'mobile')
-  assert.equal(phone.transitions['about-contact'].params.band, 0.3)
+  assert.equal(phone.transitions['about-contact'].params.driftX, 0.3)
   assert.equal(phone.work.rowGap, 2)
   assert.equal(resolve(saved.overrides, 'desktop').work.rowGap, base.work.rowGap)
 })

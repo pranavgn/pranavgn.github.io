@@ -24,19 +24,19 @@ vec4 transition(vec2 p) {
   bool left = p.x < divide;
   vec2 src = left ? vec2(0.,divide) : vec2(divide,1.);
   vec2 dst = left ? poles.xy : poles.zw;
-  float top = left ? tips.x : tips.y;
+  float top = funnel*(left ? tips.x : tips.y);
   float y = 1.-p.y-top;
   if (y < 0.) return incoming;
   float reach = max(.0001,min(width,1.-t));
   float tip = 1.-smoothstep(0.,reach,y);
-  float melt = tip*smoothstep(0.,width,t);
+  float melt = tip*smoothstep(0.,min(width,uHandoff*.5),t);
   // Each half of the name converges to the measured bounds of its link.
   vec2 edges = mix(src,dst,melt*funnel);
   float x = (p.x-edges.x)/(edges.y-edges.x);
   if (x<0. || x>1.) return incoming;
   vec2 q = vec2(mix(src.x,src.y,x),p.y-t);
   if (melt<=0.) return incoming+samplePage(uFrom,q)*(1.-incoming.a);
-  q.y += tip*min(t,width)*(1.-t);
+  q.y += funnel*tip*min(t,width)*(1.-t);
   vec2 flow = curl(vec2(q.x,y)*frequency+t*speed*frequency);
   q += flow*vec2(driftX,1.)*melt*strength;
   float dust = hash(floor(gl_FragCoord.xy)+floor(t*uSize.y))-.5;

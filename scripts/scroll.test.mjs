@@ -53,3 +53,9 @@ test('a Reel landing blocks overshoot but permits immediate reversal', t => {
   assert.equal(wheel(40), 8000)
   assert.equal(wheel(-90), 7910)
 })
+
+test('one continuous upward gesture travels from Contact through Reel into Work', t => {
+  const wheel = burst(t, 13000)
+  for (let i = 0; i < 60; i++) window.scrollY = wheel(-100)
+  assert.equal(window.scrollY, 7000)
+})

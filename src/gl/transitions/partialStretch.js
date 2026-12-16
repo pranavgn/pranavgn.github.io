@@ -1,7 +1,7 @@
 import design from '../../config/design.json' with { type: 'json' }
 
 export const name = 'partialStretch'
-export const defaults = design.transitions['about-contact'].params
+export const defaults = design.partialStretch
 export const schema = {
   band: { type: 'number', min: 0, max: 1, step: 0.01 },
   height: { type: 'number', min: 0.01, max: 1, step: 0.01 },

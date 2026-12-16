@@ -48,6 +48,7 @@
   })
 </script>
 
+<div class="scroll-line" aria-hidden="true"></div>
 <header class="mast">
   <a class="home" href="#hero" aria-label="Pranav Nair, home" on:click|preventDefault={() => cut('hero', cover)}>Pranav Nair</a>
   <nav>

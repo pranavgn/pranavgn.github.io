@@ -58,12 +58,12 @@ export function effects(gl, pages) {
     if (moving) seed = Math.floor(time*grain.fps) % 4096
     const docHeight = document.documentElement.scrollHeight
     const position = window.scrollY
-    const end = rgb(next.paper)
-    const paper = rgb(first.paper).map((v,i) => v+(end[i]-v)*paperMix)
     return {
       ink: visible.map(({page}) => rgb(design.pages[page.id]?.tones.ink || first.ink)), seed, flow, active: speed !== 0 || impulse !== 0 || l.base > 0 && full,
       apply(u, view) {
-        gl.uniform3fv(u.paper,paper)
+        gl.uniform3fv(u.paper,rgb(first.paper))
+        gl.uniform3fv(u.nextPaper,rgb(next.paper))
+        gl.uniform2f(u.sweep,paperMix,design.transition.sweep)
         gl.uniform1f(u.paperGrain,first.paper === next.paper ? 0 : design.transition.paperGrain*Math.sin(Math.PI*paperMix))
         const span = Math.max(docHeight,design.gradients.minSpan*view.height)
         gl.uniform3f(u.field,position/span,view.height/span,design.gradients.amount)

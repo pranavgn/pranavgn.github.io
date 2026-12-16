@@ -45,8 +45,8 @@ uniform float opacity, isText, seed, strength;
 uniform vec2 crop, pixel;
 uniform vec3 printEdge, warp, ink;
 uniform vec4 band;
-uniform vec3 shadow, teal, warm, light;
-uniform float dither;
+uniform vec3 shadow, teal, warm;
+uniform vec2 dither, posterSize;
 // A fixed Bayer pattern keeps the still free of temporal noise.
 float bayer(vec2 p) {
   vec2 b = mod(floor(p),2.);
@@ -68,12 +68,13 @@ void main() {
   if (isText < .5) {
     vec4 color = texture2D(source,p);
     if (isText < -.5) {
-      vec3 c = color.rgb;
-      float noise = (4.*bayer(gl_FragCoord.xy)+bayer(gl_FragCoord.xy*.5)+.5)/16.-.5;
-      c += noise*dither;
-      vec3 dark = distance(c,shadow)<distance(c,teal) ? shadow : teal;
-      vec3 bright = distance(c,warm)<distance(c,light) ? warm : light;
-      color.rgb = (distance(c,dark)<distance(c,bright) ? dark : bright)*color.a;
+      // Anchor the coarse screen to the poster as it travels.
+      vec2 cell = floor(uv*posterSize/dither.y);
+      float threshold = (4.*bayer(cell)+bayer(cell*.5)+.5)/16.;
+      vec3 c = texture2D(source,(cell+.5)*dither.y/posterSize).rgb;
+      float level = sqrt(max(c.r,max(c.g,c.b)));
+      vec3 hue = c.r > c.b ? warm : teal;
+      color.rgb = (level > mix(.5,threshold,dither.x) ? hue : shadow)*color.a;
     }
     gl_FragColor = color*opacity;
     return;
@@ -94,7 +95,8 @@ void main() {
 
 const composite = noise + `
 uniform sampler2D currentPage;
-uniform vec3 paper;
+uniform vec3 paper, nextPaper;
+uniform vec2 sweep;
 uniform vec3 field;
 uniform float paperGrain;
 
@@ -115,8 +117,10 @@ void main() {
   }
   vec4 sampleColor = texture2D(currentPage,p);
   float documentY = field.x+(1.0-uv.y)*field.y;
-  vec3 bg = paper*(1.0+field.z*(documentY-.5));
-  if (paperGrain>0.) bg += paperGrain*(hash(floor(gl_FragCoord.xy))-.5);
+  float front = sweep.x*(1.+sweep.y);
+  float fill = 1.-smoothstep(front-sweep.y,front,uv.y);
+  vec3 bg = mix(paper,nextPaper,fill)*(1.0+field.z*(documentY-.5));
+  if (paperGrain>0.) bg += 4.*fill*(1.-fill)*paperGrain*(hash(floor(gl_FragCoord.xy))-.5);
   vec3 coverage = sampleColor.rgb+bg*(1.0-sampleColor.a);
   if (aberration > 0.0 && split > 0.0) {
     vec2 ratio = vec2(1.0,1.0/aspect);

@@ -53,13 +53,12 @@ function scene(canvas) {
 
   function render() {
     const modal = document.querySelector('dialog[open]')
-    const view = canvas.isConnected ? canvas.getBoundingClientRect() :
-      { width: document.documentElement.clientWidth, height: window.innerHeight }
+    const view = canvas.getBoundingClientRect()
     if (!view.width || !view.height) return
     const normalize = r => [r.left/view.width, r.top/view.height, r.width/view.width, r.height/view.height]
     // Read every visible box before uploads, DOM mutations or canvas moves.
     const { list, transition, live } = framePages(pages, modal)
-    const mast = transition?.name === 'directionalLiquify' && [
+    const mast = transition?.params.funnel && [
       document.querySelector('.home').getBoundingClientRect(),
       document.querySelector(matchMedia(mobile).matches ? '.hamburger span' : '.mast nav').getBoundingClientRect()
     ]
@@ -70,7 +69,7 @@ function scene(canvas) {
     for (const item of visible) {
       const inner = item.page.firstElementChild
       const offset = (live ? -item.page.getBoundingClientRect().top - (parseFloat(inner.style.translate.split(' ')[1]) || 0) : 0)
-      item.layers = registry.read(item.page, view, renderer.dpr, offset, item === visible[0] && transition?.name === 'slitDistort')
+      item.layers = registry.read(item.page, view, renderer.dpr, offset, item.page.id === 'work' && item === visible[0] && !!transition)
       signature.push(item.page.id)
       for (const layer of item.layers) {
         nodes.push(layer.node)
@@ -144,8 +143,9 @@ function scene(canvas) {
         gl.uniform1f(u.isText,poster ? -1 : Number(!!layer.style))
         if (poster) {
           const colors = design.pages.reel.poster
-          for (const k of ['shadow','teal','warm','light']) gl.uniform3fv(u[k],rgb(colors[k]))
-          gl.uniform1f(u.dither,colors.dither)
+          for (const k of ['shadow','teal','warm']) gl.uniform3fv(u[k],rgb(colors[k]))
+          gl.uniform2f(u.dither,colors.dither,colors.cell)
+          gl.uniform2f(u.posterSize,layer.rect.width,layer.rect.height)
         }
         if (layer.style) {
           const { overprint, grain, textAnim } = design
@@ -154,15 +154,12 @@ function scene(canvas) {
           const bands = partial ? transition.params : textAnim
           const amount = partial ? Math.sin(Math.PI*transition.progress) :
             textAnim.mode === 'partialStretch' ? layer.stretch : 0
-          const tearing = outgoing?.name === 'slitDistort'
-          const params = tearing ? transition.params : null
-          if (tearing) gl.uniform1f(u.opacity, Math.max(0,1-transition.progress/params.textEnd))
           gl.uniform2f(u.pixel,1/layer.rect.width,1/layer.rect.height)
           gl.uniform3fv(u.ink,ink[index])
           gl.uniform1f(u.seed,seed)
           gl.uniform1f(u.strength,grain.amount)
           gl.uniform3f(u.printEdge,overprint.edgePx,overprint.misregistrationPx,grain.size*factor)
-          gl.uniform3f(u.warp,partial || tearing || amount ? 0 : layer.stretch,design.stretch.frequency,0)
+          gl.uniform3f(u.warp,partial || amount ? 0 : layer.stretch,design.stretch.frequency,0)
           gl.uniform4f(u.band,bands.band,bands.height,bands.count,bands.pull*amount)
         }
         gl.uniform2fv(u.crop, layer.crop)

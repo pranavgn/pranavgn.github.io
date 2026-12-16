@@ -169,16 +169,16 @@
     },
     "reel": {
       "tones": {
-        "ink": "#ff8039",
-        "paper": "#12434b"
+        "paper": "#00d9df",
+        "ink": "#050606"
       },
       "open": true,
       "poster": {
-        "shadow": "#071416",
-        "teal": "#11424a",
-        "warm": "#955d3f",
-        "light": "#93b8b6",
-        "dither": 0.22
+        "shadow": "#000000",
+        "teal": "#00d9df",
+        "warm": "#ff5b00",
+        "dither": 0.85,
+        "cell": 3
       }
     },
     "about": {
@@ -230,7 +230,8 @@
     ],
     "handoff": 0.62,
     "paperEase": "sine.inOut",
-    "paperGrain": 0.085
+    "paperGrain": 0.085,
+    "sweep": 0.28
   },
   "transitions": {
     "hero-work": {
@@ -254,17 +255,18 @@
       "easing": "none"
     },
     "work-reel": {
-      "name": "slitDistort",
+      "name": "directionalLiquify",
       "params": {
-        "bands": 10,
-        "strength": 0.68,
-        "tilt": 0.06,
-        "softness": 0.35,
-        "smear": 32,
-        "zoom": 0.09,
-        "skew": 0.1,
-        "textEnd": 0.38,
-        "riseAt": 0.4
+        "width": 0.74,
+        "strength": 0.075,
+        "frequency": 5,
+        "speed": 0.09,
+        "diffusion": 23,
+        "grain": 0.035,
+        "driftX": 0.2,
+        "funnel": 0,
+        "verticalBlur": 4.8,
+        "divide": 0.6
       },
       "length": {
         "desktop": 185,
@@ -291,12 +293,18 @@
       "easing": "none"
     },
     "about-contact": {
-      "name": "partialStretch",
+      "name": "directionalLiquify",
       "params": {
-        "band": 0.46,
-        "height": 0.2,
-        "count": 1,
-        "pull": 0.12
+        "width": 0.55,
+        "strength": 0.056,
+        "frequency": 5,
+        "speed": 0.09,
+        "diffusion": 16,
+        "grain": 0.035,
+        "driftX": 0.2,
+        "funnel": 0,
+        "verticalBlur": 3.6,
+        "divide": 0.6
       },
       "length": {
         "desktop": 185,
@@ -321,7 +329,9 @@
     "reelHold": 85
   },
   "nav": {
-    "transitionAmount": 0.07
+    "transitionAmount": 0.07,
+    "weight": 900,
+    "linePx": 1
   },
   "work": {
     "yearHeight": 29,
@@ -346,10 +356,6 @@
     "roleWarp": 0.045,
     "roleStagger": 0.085
   },
-  "slit": {
-    "maxX": 0.012,
-    "maxY": 0.125
-  },
   "chroma": {
     "maxSplit": 0.065,
     "zoom": 1.04,
@@ -364,5 +370,11 @@
   "gradients": {
     "minSpan": 2,
     "amount": 0.012
+  },
+  "partialStretch": {
+    "band": 0.46,
+    "height": 0.2,
+    "count": 1,
+    "pull": 0.12
   }
 }

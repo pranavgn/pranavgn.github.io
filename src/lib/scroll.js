@@ -141,15 +141,14 @@ export function setupScroll() {
       const a = design.pages[current.id].tones
       const b = next ? design.pages[next.id].tones : a
       const effect = tier === 'a' ? zonesConfig[i]?.name : 'rise'
-      const {handoff,paperEase} = design.transition
-      const layoutKey = [flow,amount && window.scrollY,tier,effect,handoff,paperEase,a.ink,a.paper,b.ink,b.paper,design.nav.transitionAmount].join()
+      const {handoff,paperEase,sweep} = design.transition
+      const layoutKey = [flow,amount && window.scrollY,tier,effect,handoff,paperEase,a.ink,a.paper,b.ink,b.paper,sweep].join()
       if (lastLayout !== layoutKey) {
         lastLayout = layoutKey
         const incomingTop = amount ? next.getBoundingClientRect().top : 0
         const height = amount ? stableViewportHeight() : 0
         const chromatic = effect === 'defocusChromatic'
         const melt = effect === 'directionalLiquify'
-        const slit = effect === 'slitDistort' && zonesConfig[i].params
         const reveal = value => gsap.parseEase('sine.inOut')(Math.min(1,value/handoff))
         pages.forEach((el,j) => {
           const inner = el.firstElementChild
@@ -159,20 +158,20 @@ export function setupScroll() {
           if (el.inert === active) el.inert = !active
           el.style.visibility = active || incoming || outgoing ? 'visible' : 'hidden'
           // Move the entering content independently of the paper colour.
-          const rise = incoming && slit ? 1-reveal(Math.max(0,amount-slit.riseAt)*handoff/(1-slit.riseAt)) : 0
-          const enter = incoming && melt ? 1-reveal(amount*handoff) : rise
-          inner.style.translate = incoming ? '0 '+(enter*height-incomingTop)+'px' : ''
-          const phase = incoming ? 1-amount : outgoing ? amount : 0
-          const scale = 1-reveal(phase)
-          const size = slit || melt && incoming ? 1 : scale
+          const travel = reveal(amount*handoff)
+          const enter = melt || tier !== 'a' ? 1-travel : 0
+          const offset = incoming ? enter*height-incomingTop : outgoing && tier !== 'a' ? -travel*height : 0
+          inner.style.translate = offset ? '0 '+offset+'px' : ''
+          const phase = incoming && !melt ? 1-amount : outgoing ? amount : 0
+          const size = tier === 'a' ? 1-reveal(melt ? phase/handoff : phase) : 1
           inner.style.setProperty('--details',size)
           inner.style.setProperty('--display',chromatic || melt && outgoing ? 1 : size)
-          inner.style.setProperty('--caption',slit && outgoing ? 1-Math.min(1,amount/slit.textEnd) : 1)
         })
-        const ink = amount < .5 ? a.ink : b.ink
-        root.style.setProperty('--fg',ink)
-        // Only the DOM fallback needs per-frame paper interpolation.
-        root.style.setProperty('--bg',tier === 'c' ? gsap.utils.interpolate(a.paper,b.paper,gsap.parseEase(paperEase)(amount)) : a.paper)
+        const front = gsap.parseEase(paperEase)(amount)*(1+sweep)
+        root.style.setProperty('--fg',front < 1 ? a.ink : b.ink)
+        root.style.setProperty('--bg',a.paper)
+        if (tier === 'c') root.style.setProperty('--sweep',
+          `linear-gradient(to top,${b.paper} ${(front-sweep)*100}%,${a.paper} ${front*100}%)`)
       }
       // Native Lenis retains its last speed for 400ms. Sample actual movement
       // once per tick so a stopped gesture immediately begins settling.
@@ -193,7 +192,7 @@ export function setupScroll() {
       const speed = staticMode || flow === 1 ? 0 : velocity/settings.maxVelocity
       const pulse = staticMode ? 0 : Math.sin(Math.PI*amount)
       const { squash: scale, tracking: spacing, parallax } = design.textAnim
-      const rolePhase = flow > 2 && flow < 4 ? 1-Math.abs(flow-3) : 1
+      const rolePhase = flow > 2 && flow < 3 ? amount : 1
       const intensity = pulse*design.nav.transitionAmount
       const motion = [speed,pulse,scale,spacing,parallax,intensity,effect,rolePhase,design.textAnim.roleStagger].join()
       if (lastMotion !== motion) {
@@ -230,6 +229,8 @@ export function setupScroll() {
       zones.push(timeline.scrollTrigger)
       timeline.to({ progress: 0 }, { progress: 1, duration: 1, ease: 'none' })
     })
+    gsap.to('.scroll-line', {scaleX:1, ease:'none',
+      scrollTrigger:{start:0, end:'max', scrub:true, refreshPriority:-2} })
     // Timelines defer their first measurement. Set pin spacing before the
     // first paint so the negative overlap cannot expose the next slot.
     ScrollTrigger.refresh()

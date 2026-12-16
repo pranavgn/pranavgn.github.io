@@ -6,12 +6,11 @@ import { stableViewportHeight } from './viewport'
 // One input burst owns a single interval, even while Lenis is decelerating.
 export function gestures(zones, start) {
   const { scroll } = design
-  let min = 0, max = Infinity, last = -Infinity, timer, touching = false, settling = false
+  let max = Infinity, last = -Infinity, timer, touching = false, settling = false
   function reset() {
     clearTimeout(timer)
     last = -Infinity
     touching = false
-    min = 0
     max = Infinity
     settling = false
   }
@@ -19,10 +18,9 @@ export function gestures(zones, start) {
     const now = performance.now()
     if (!touching && now-last >= scroll.idleMs) {
       const y = window.scrollY
-      // Keep the mandatory Reel stop. Only large impulses need extra
-      // boundaries, so ordinary trackpad input flows through each section.
-      const stops = !scroll.guardFlicks ? [] : Math.abs(delta) > stableViewportHeight() ? zones : [zones[1]]
-      min = stops.findLast(z => z.end < y-scroll.edgePx)?.end ?? 0
+      // Bound downward travel only. The return journey has no mandatory stops.
+      // Reserve extra boundaries for large impulses.
+      const stops = !scroll.guardFlicks ? [] : delta > stableViewportHeight() ? zones : [zones[1]]
       max = stops.find(z => z.end > y+scroll.edgePx)?.end ?? Infinity
     }
     settling = false
@@ -39,7 +37,7 @@ export function gestures(zones, start) {
     }
     begin(data.deltaY)
     const target = lenis.targetScroll
-    data.deltaY = gsap.utils.clamp(min,max,target + data.deltaY) - target
+    data.deltaY = gsap.utils.clamp(0,max,target + data.deltaY) - target
     // A zero delta makes Lenis hand the event back to native scrolling.
     if (!data.deltaY) {
       if (data.event.cancelable) data.event.preventDefault()
@@ -77,8 +75,8 @@ export function gestures(zones, start) {
   function nativeScroll() {
     if (settling || !Number.isFinite(last) || document.body.style.position === 'fixed') return
     const y = window.scrollY
-    if (y < min-1 || y > max+1) {
-      const edge = gsap.utils.clamp(min,max,y)
+    if (y > max+1) {
+      const edge = gsap.utils.clamp(0,max,y)
       if (lenis) lenis.scrollTo(edge,{immediate:true})
       else window.scrollTo(0,edge)
     }
@@ -100,7 +98,7 @@ export function gestures(zones, start) {
       const forward = e.key === 'PageDown' || (e.key === ' ' && !e.shiftKey)
       const y = window.scrollY + (forward ? 1 : -1)*stableViewportHeight()
       e.preventDefault()
-      move(gsap.utils.clamp(min,max,y),scroll.snap.duration.max)
+      move(gsap.utils.clamp(0,max,y),scroll.snap.duration.max)
     }
   }
   for (const [name,fn] of Object.entries(listeners)) window.addEventListener(name,fn,{passive:name !== 'keydown'})

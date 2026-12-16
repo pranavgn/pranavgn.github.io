@@ -26,11 +26,11 @@ export function elements(gl) {
   const fontChanged = () => fonts++
   document.fonts.addEventListener('loadingdone', fontChanged)
 
-  function read(page, viewport, dpr, offset, slit) {
+  function read(page, viewport, dpr, offset, captureWork) {
     const layers = []
     const folds = new Map()
     const nodes = [...page.querySelectorAll('[data-gl]')]
-    if (slit) for (const group of page.querySelectorAll('.projects')) {
+    if (captureWork) for (const group of page.querySelectorAll('.projects')) {
       const r = group.getBoundingClientRect()
       if (r.bottom+offset > 0 && r.top+offset < viewport.height)
         nodes.push(...group.querySelectorAll('[data-caption],picture.ready img'))
@@ -51,7 +51,7 @@ export function elements(gl) {
       }
       if (rect.top >= bottom || rect.bottom <= top) continue
       const kind = node.dataset.gl
-      // Preserve native wrapping and interaction outside the short slit pass.
+      // Preserve native wrapping and interaction outside the outgoing Work pass.
       if (!kind && node.getClientRects().length !== 1) continue
       const text = node.hasAttribute('data-caption') || kind === 'text'
       const video = kind === 'video'
