@@ -179,8 +179,16 @@
       "open": true,
       "navInk": "#ff783d",
       "poster": {
-        "splitPx": 2.2,
-        "scrollPx": 0.75
+        "glyphs": ".:-+x*OX#%@",
+        "cellPx": 8,
+        "fontScale": 1.32,
+        "aspect": 1.5,
+        "atlasPx": 32,
+        "glowRadius": 0.19,
+        "glow": 1.12,
+        "scrollGlow": 0.11,
+        "gamma": 0.46,
+        "gain": 1.65
       }
     },
     "about": {

@@ -1,5 +1,5 @@
 import { Renderer } from 'ogl'
-import { pageTarget } from './textures'
+import { pageTarget, glyphAtlas } from './textures'
 import { gsap } from 'gsap'
 import { design } from '../config'
 import { mobile } from '../lib/scroll'
@@ -21,6 +21,8 @@ function scene(canvas) {
   const pages = [...document.querySelectorAll('.page')]
   const work = document.getElementById('work')
   const fx = effects(gl, pages)
+  const posterStyle = design.pages.reel.poster
+  let atlas
   const targets = []
   const full = [0,0,1,1]
   let lastFlow, last = '', priorNodes = [], dirty = true
@@ -87,7 +89,7 @@ function scene(canvas) {
       }
     }
     const effect = fx.update(visible, modal, transition)
-    if (visible.some(item => item.page.id === 'reel')) signature.push(effect.posterShift)
+    if (visible.some(item => item.page.id === 'reel')) signature.push(effect.posterGlow)
     signature.push(effect.paperMix,effect.seed,...effect.ink)
     for (const item of visible) for (const layer of item.layers) signature.push(layer.stretch,layer.impact,layer.outline,layer.yearInk,layer.fold,layer.mail)
     const key = signature.join('|')
@@ -119,7 +121,7 @@ function scene(canvas) {
     canvas.hidden = false
   }
 
-  function drawPages(visible, normalize, view, transition, {seed,ink,posterShift}) {
+  function drawPages(visible, normalize, view, transition, {seed,ink,posterGlow}) {
     gl.clearColor(0,0,0,0)
     targets.forEach((target, index) => {
       const item = visible[index]
@@ -128,7 +130,7 @@ function scene(canvas) {
       // Reuse a stationary poster through all the aperture and RGB passes.
       const still = item?.layers.length && item.layers.every(l => !l.style && !l.video || item.page.id==='hero' && !l.impact ||
         item.page.id==='work' && l.node.hasAttribute('data-caption'))
-        ? item.layers.map(l => [item.page.id === 'reel' ? posterShift : '',l.key,...normalize(l.rect),l.top,l.bottom,l.opacity,...l.crop.map(Math.abs)]).join('|')
+        ? item.layers.map(l => [item.page.id === 'reel' ? posterGlow : '',l.key,...normalize(l.rect),l.top,l.bottom,l.opacity,...l.crop.map(Math.abs)]).join('|')
         : null
       if (still && still === target.still) return
       target.still = still
@@ -149,7 +151,14 @@ function scene(canvas) {
         gl.uniform1f(u.opacity,layer.opacity)
         const poster = item.page.id === 'reel' && !layer.style
         gl.uniform1f(u.isText,poster ? -1 : layer.outline ? 2 : Number(!!layer.style))
-        if (poster) gl.uniform2f(u.posterShift,posterShift/layer.rect.width,posterShift/layer.rect.height)
+        if (poster) {
+          atlas ??= glyphAtlas(gl,posterStyle)
+          // Keep the glyph sampler separate from the two page targets.
+          atlas.update(2)
+          gl.uniform1i(u.glyphs,2)
+          const {cellPx,aspect} = posterStyle
+          gl.uniform3f(u.ascii,layer.rect.width/cellPx,layer.rect.height/(cellPx*aspect),posterGlow)
+        }
         if (layer.style) {
           const { overprint, grain, textAnim } = design
           const outgoing = index === 0 && transition
@@ -177,6 +186,7 @@ function scene(canvas) {
     })
   }
   return { ready:pass.ready, resize, render, destroy() {
+    if (atlas) gl.deleteTexture(atlas.texture)
     fx.destroy()
     registry.destroy()
     work.removeAttribute('data-capture')

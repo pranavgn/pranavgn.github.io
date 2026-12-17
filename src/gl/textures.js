@@ -23,3 +23,22 @@ export function pageTarget(gl, width, height) {
   }
   return { target, buffer, texture, width, height }
 }
+
+// One texture lookup gives the glyph (green) and its diffuse halo (red).
+// The strip is rasterized once per GL context, never on scroll.
+export function glyphAtlas(gl,{glyphs,atlasPx,aspect,glowRadius,fontScale}) {
+  const image = document.createElement('canvas')
+  image.width = glyphs.length*atlasPx
+  image.height = atlasPx*aspect
+  const ctx = image.getContext('2d')
+  ctx.fillRect(0,0,image.width,image.height)
+  ctx.font = 'bold '+atlasPx*fontScale+'px monospace'
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.fillStyle = '#00ff00'
+  ctx.shadowColor = '#ff0000'
+  ctx.shadowBlur = atlasPx*glowRadius
+  for (let i=0; i<glyphs.length; i++)
+    ctx.fillText(glyphs[i],(i+.5)*atlasPx,image.height/2)
+  return texture2D(gl,{image})
+}

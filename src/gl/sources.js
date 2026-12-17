@@ -40,6 +40,7 @@ vec2 curl(vec2 p) {
 }
 `
 
+const poster = design.pages.reel.poster
 const layer = noise + `
 uniform sampler2D source;
 uniform float opacity, isText, seed, strength;
@@ -49,7 +50,9 @@ uniform float mailMotion;
 const float mailBlur = float(${design.transitions['hero-work'].params.diffusion*design.nav.mailBlur});
 const float mailFringe = float(${design.hero.fringePx*design.nav.mailFringe});
 uniform vec4 band, fold;
-uniform vec2 posterShift;
+uniform sampler2D glyphs;
+uniform vec3 ascii;
+const float glyphCount = float(${poster.glyphs.length});
 uniform float fringe;
 
 float alphaAt(vec2 p) {
@@ -65,13 +68,20 @@ vec2 rangeAt(vec2 p, float radius) {
 void main() {
   vec2 p = (uv-.5)*crop+.5;
   if (isText < .5) {
-    vec4 color = texture2D(source,p);
+    vec4 color;
     if (isText < -.5) {
-      // Keep the original green channel and separate red and blue
-      // radially in screen pixels, independent of the poster crop.
-      vec2 delta = (uv*2.-1.)*crop*posterShift;
-      color.r = texture2D(source,p+delta).r;
-      color.b = texture2D(source,p-delta).b;
+      vec2 grid = max(vec2(1.),floor(ascii.xy));
+      vec2 cell = uv*grid;
+      vec2 center = (floor(cell)+.5)/grid;
+      color = texture2D(source,(center-.5)*crop+.5);
+      float luma = dot(color.rgb,vec3(.299,.587,.114));
+      float index = floor(pow(luma,float(${poster.gamma}))*(glyphCount-1.)+.5);
+      vec2 local = fract(cell);
+      vec2 mask = texture2D(glyphs,vec2((index+local.x)/glyphCount,local.y)).rg;
+      vec3 tint = pow(color.rgb,vec3(${poster.gamma}));
+      color.rgb = tint*(mask.g*float(${poster.gain})+mask.r*ascii.z);
+    } else {
+      color = texture2D(source,p);
     }
     gl_FragColor = color*opacity;
     return;
