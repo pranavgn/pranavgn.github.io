@@ -188,7 +188,11 @@
         "glow": 1.12,
         "scrollGlow": 0.11,
         "gamma": 0.46,
-        "gain": 1.65
+        "gain": 1.65,
+        "tealKey": [0.025, 0.075],
+        "typeLuma": [0.37, 0.405],
+        "edgeFade": 0.055,
+        "shadowGain": 0.62
       }
     },
     "about": {

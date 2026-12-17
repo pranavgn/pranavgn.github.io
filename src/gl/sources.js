@@ -78,8 +78,17 @@ void main() {
       float index = floor(pow(luma,float(${poster.gamma}))*(glyphCount-1.)+.5);
       vec2 local = fract(cell);
       vec2 mask = texture2D(glyphs,vec2((index+local.x)/glyphCount,local.y)).rg;
-      vec3 tint = pow(color.rgb,vec3(${poster.gamma}));
-      color.rgb = tint*(mask.g*float(${poster.gain})+mask.r*ascii.z);
+      // Key out the teal set, retaining the brighter blue-white lettering.
+      float teal = (color.g+color.b)*.5-color.r;
+      float subject = 1.-smoothstep(${poster.tealKey},teal);
+      float lettering = smoothstep(${poster.typeLuma},luma);
+      vec2 edge = min(uv,1.-uv);
+      subject = max(lettering,subject*smoothstep(0.,${poster.edgeFade},min(edge.x,edge.y)));
+      // The page pass expects premultiplied colour, including the halo.
+      float coverage = min(1.,mask.g+mask.r*ascii.z);
+      float gain = mix(${poster.shadowGain},${poster.gain},smoothstep(0.,${poster.typeLuma[0]},luma));
+      vec3 tint = min(vec3(1.),pow(color.rgb,vec3(${poster.gamma}))*gain);
+      color = vec4(tint,1.)*(color.a*subject*coverage);
     } else {
       color = texture2D(source,p);
     }
