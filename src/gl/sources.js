@@ -41,7 +41,32 @@ vec2 curl(vec2 p) {
 `
 
 const poster = design.pages.reel.poster
-const layer = noise + `
+const posterInk = `
+vec4 posterInk(vec4 color, float luma, vec2 pos) {
+  // Key out the teal set, retaining the brighter blue-white lettering.
+  float teal = (color.g+color.b)*.5-color.r;
+  float subject = 1.-smoothstep(${poster.tealKey},teal);
+  float lettering = smoothstep(${poster.typeLuma},luma);
+  vec2 edge = min(pos,1.-pos);
+  subject = max(lettering,subject*smoothstep(0.,${poster.edgeFade},min(edge.x,edge.y)));
+  float gain = mix(${poster.shadowGain},${poster.gain},smoothstep(0.,${poster.typeLuma[0]},luma));
+  vec3 tint = min(vec3(1.),pow(color.rgb,vec3(${poster.gamma}))*gain);
+  return vec4(tint,1.)*(color.a*subject);
+}
+`
+
+// One texel per ASCII cell. Brighter, denser glyphs cast more light.
+const glowSeed = noise + posterInk + `
+uniform sampler2D source;
+uniform vec2 crop;
+void main() {
+  vec4 color = texture2D(source,(uv-.5)*crop+.5);
+  float luma = dot(color.rgb,vec3(.299,.587,.114));
+  gl_FragColor = posterInk(color,luma,uv)*pow(luma,float(${poster.gamma}));
+}`
+
+const layer = noise + posterInk + `
+uniform sampler2D glowMap;
 uniform sampler2D source;
 uniform float opacity, isText, seed, strength;
 uniform vec2 crop, pixel;
@@ -78,19 +103,15 @@ void main() {
       float index = floor(pow(luma,float(${poster.gamma}))*(glyphCount-1.)+.5);
       vec2 local = fract(cell);
       vec2 mask = texture2D(glyphs,vec2((index+local.x)/glyphCount,local.y)).rg;
-      // Key out the teal set, retaining the brighter blue-white lettering.
-      float teal = (color.g+color.b)*.5-color.r;
-      float subject = 1.-smoothstep(${poster.tealKey},teal);
-      float lettering = smoothstep(${poster.typeLuma},luma);
-      vec2 edge = min(uv,1.-uv);
-      subject = max(lettering,subject*smoothstep(0.,${poster.edgeFade},min(edge.x,edge.y)));
-      // The page pass expects premultiplied colour, including the halo.
-      // The sharp character occludes its separately blurred background.
+      vec4 inkColor = posterInk(color,luma,uv);
       float halo = min(1.,mask.r*ascii.z);
       float coverage = mask.g+(1.-mask.g)*halo;
-      float gain = mix(${poster.shadowGain},${poster.gain},smoothstep(0.,${poster.typeLuma[0]},luma));
-      vec3 tint = min(vec3(1.),pow(color.rgb,vec3(${poster.gamma}))*gain);
-      color = vec4(tint,1.)*(color.a*subject*coverage);
+      vec4 bloom = texture2D(glowMap,uv)*float(${poster.bloomSpread})*ascii.z;
+      vec2 edge = min(uv,1.-uv);
+      bloom *= smoothstep(0.,${poster.edgeFade},min(edge.x,edge.y));
+      // Compose the crisp strokes above the shared, soft light field.
+      color = inkColor*coverage;
+      color += bloom*(1.-color.a);
     } else {
       color = texture2D(source,p);
     }
@@ -203,7 +224,7 @@ void main() {
   }
   gl_FragColor = sum/total;
 }`
-const fragments = { layer, composite, diffuse }
+const fragments = { layer, composite, diffuse, glowSeed }
 for (const { name, fragment, schema } of Object.values(catalog)) {
   const params = Object.keys(schema).map(key => `uniform float ${key};`).join('\n')
   fragments[name] = common + params + fragment + `

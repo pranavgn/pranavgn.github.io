@@ -83,5 +83,5 @@ export function transitionPass(renderer, pass) {
     }
     return target
   }
-  return { run, release }
+  return { run, release, soften }
 }

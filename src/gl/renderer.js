@@ -22,16 +22,47 @@ function scene(canvas) {
   const work = document.getElementById('work')
   const fx = effects(gl, pages)
   const posterStyle = design.pages.reel.poster
-  let atlas
+  let atlas, glowKey
+  const glow = []
   const targets = []
   const full = [0,0,1,1]
   let lastFlow, last = '', priorNodes = [], dirty = true
-  const release = () => {
-    mix.release()
-    for (const target of targets.splice(0)) {
+  function dispose(buffers) {
+    for (const target of buffers.splice(0)) {
       gl.deleteFramebuffer(target.buffer)
       gl.deleteTexture(target.texture.texture)
     }
+  }
+
+  const release = () => {
+    mix.release()
+    glowKey = null
+    dispose(targets)
+    dispose(glow)
+  }
+
+  // Cache both blur passes for a still poster, even while scrolling.
+  function prepareGlow(layer) {
+    const {cellPx,aspect,bloomRadiusPx} = posterStyle
+    const {width,height} = layer.rect
+    const w = Math.max(1,Math.floor(width/cellPx))
+    const h = Math.max(1,Math.floor(height/(cellPx*aspect)))
+    const key = [layer.key,w,h,...layer.crop].join()
+    if (!layer.video && glowKey === key) return
+    if (glow[0]?.width !== w || glow[0]?.height !== h) {
+      dispose(glow)
+      glow.push(pageTarget(gl,w,h),pageTarget(gl,w,h))
+    }
+    renderer.bindFramebuffer(glow[0])
+    renderer.setViewport(w,h)
+    const u = pass.glowSeed(full)
+    registry.prepare(layer).update(0)
+    gl.uniform1i(u.source,0)
+    gl.uniform2fv(u.crop,layer.crop)
+    pass.draw()
+    mix.soften(glow[0],glow[1],bloomRadiusPx/width,0)
+    mix.soften(glow[1],glow[0],0,bloomRadiusPx/height)
+    glowKey = key
   }
 
   function resize() {
@@ -102,6 +133,9 @@ function scene(canvas) {
     dirty = false
     // At rest draw the ASCII strokes straight onto the full-resolution
     // background. Keep the scaled page textures for transitions only.
+    const reel = visible.find(item => item.page.id === 'reel')
+    const poster = reel?.layers.findLast(layer => !layer.style)
+    if (poster) prepareGlow(poster)
     const direct = !transition && list[0].id === 'reel'
     if (redraw) drawPages(direct ? [] : visible, normalize, view, transition, effect)
     const output = mix.run(targets, view, transition, mast)
@@ -161,6 +195,8 @@ function scene(canvas) {
         if (poster) {
           atlas ??= glyphAtlas(gl,posterStyle)
           // Keep the glyph sampler separate from the two page targets.
+          glow[0].texture.update(3)
+          gl.uniform1i(u.glowMap,3)
           atlas.update(2)
           gl.uniform1i(u.glyphs,2)
           const {cellPx,aspect} = posterStyle
