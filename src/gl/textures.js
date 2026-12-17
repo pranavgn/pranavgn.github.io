@@ -32,7 +32,7 @@ export function glyphAtlas(gl,{glyphs,atlasPx,aspect,glowRadius,fontScale}) {
   image.height = atlasPx*aspect
   const ctx = image.getContext('2d')
   ctx.fillRect(0,0,image.width,image.height)
-  ctx.font = 'bold '+atlasPx*fontScale+'px monospace'
+  ctx.font = atlasPx*fontScale+'px monospace'
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
   ctx.fillStyle = '#00ff00'

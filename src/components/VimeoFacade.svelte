@@ -6,7 +6,21 @@
   export let reel = false
   export let vimeo = null
 
-  function connect() {
+  let preview
+  function follow(event) {
+    if (!reel || event.pointerType === 'touch') return
+    const button = event.currentTarget
+    if (!preview.style.getPropertyValue('--poster') || event.type === 'pointerenter') {
+      const src = button.parentElement.querySelector('picture.ready img')?.currentSrc
+      if (!src) return
+      preview.style.setProperty('--poster','url("' + src + '")')
+    }
+    preview.style.setProperty('--x',event.offsetX+'px')
+    preview.style.setProperty('--y',event.offsetY+'px')
+  }
+
+  function connect(event) {
+    if (event.type === 'pointerenter' && event.currentTarget.tagName === 'BUTTON') follow(event)
     for (const host of ['player.vimeo.com', 'i.vimeocdn.com', 'f.vimeocdn.com']) {
       const href = 'https://' + host
       if (document.querySelector(`link[rel="preconnect"][href="${href}"]`)) continue
@@ -20,9 +34,9 @@
 
 <ImageSlot gl={reel} large={!reel} src={poster} sizes={design.spacing.mediaWidth}>
   <button class="play-video" aria-label={'Play '+title} on:pointerenter={connect} on:focus={connect}
-      on:click={launch}>
+      on:pointermove={follow} on:click={launch}>
       <svg aria-hidden="true" viewBox="0 0 32 32"><path d="M6 3L28 16 6 29Z" fill="none" stroke="currentColor" /></svg>
-      <strong aria-hidden="true">Play</strong>
+      <strong bind:this={preview} aria-hidden="true">Play</strong>
   </button>
 </ImageSlot>
 {#if reel}

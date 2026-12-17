@@ -85,7 +85,9 @@ void main() {
       vec2 edge = min(uv,1.-uv);
       subject = max(lettering,subject*smoothstep(0.,${poster.edgeFade},min(edge.x,edge.y)));
       // The page pass expects premultiplied colour, including the halo.
-      float coverage = min(1.,mask.g+mask.r*ascii.z);
+      // The sharp character occludes its separately blurred background.
+      float halo = min(1.,mask.r*ascii.z);
+      float coverage = mask.g+(1.-mask.g)*halo;
       float gain = mix(${poster.shadowGain},${poster.gain},smoothstep(0.,${poster.typeLuma[0]},luma));
       vec3 tint = min(vec3(1.),pow(color.rgb,vec3(${poster.gamma}))*gain);
       color = vec4(tint,1.)*(color.a*subject*coverage);

@@ -118,6 +118,17 @@ html:is([data-tier="a"],[data-tier="b"]) #reel :is(img,video) { opacity:0; }
 .reel > .slot { margin-bottom:var(--hit); }
 .reel > .slot .play-video { overflow:visible; }
 @media (hover: hover) and (pointer: fine) {
+  .reel .play-video > * { pointer-events:none; }
+  .reel .play-video:hover { mix-blend-mode:normal; }
+  .reel .play-video:hover strong {
+    --w:min(var(--preview),calc((var(--room) - var(--hit)) * var(--ratio)));
+    --h:calc(var(--w) / var(--ratio));
+    position:absolute; width:var(--w); aspect-ratio:var(--ratio);
+    left:clamp(var(--w) / 2,var(--x,50%),100% - var(--w) / 2);
+    top:clamp(var(--h) / 2,var(--y,50%),100% - var(--h) / 2);
+    transform:translate(-50%,-50%); background:var(--poster,none) center / cover no-repeat;
+    display:grid; place-items:center; font-size:var(--body);
+  }
   .play-video:is(:hover,:focus-visible) strong { display:block; }
   .play-video:is(:hover,:focus-visible) svg { display:none; }
   #app :is(a[href], button:enabled) { cursor: crosshair; }

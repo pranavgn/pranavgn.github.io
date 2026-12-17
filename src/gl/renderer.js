@@ -100,7 +100,10 @@ function scene(canvas) {
     last = key
     priorNodes = nodes
     dirty = false
-    if (redraw) drawPages(visible, normalize, view, transition, effect)
+    // At rest draw the ASCII strokes straight onto the full-resolution
+    // background. Keep the scaled page textures for transitions only.
+    const direct = !transition && list[0].id === 'reel'
+    if (redraw) drawPages(direct ? [] : visible, normalize, view, transition, effect)
     const output = mix.run(targets, view, transition, mast)
     renderer.bindFramebuffer()
     renderer.setViewport(canvas.width, canvas.height)
@@ -109,6 +112,7 @@ function scene(canvas) {
     gl.uniform1i(u.currentPage, 0)
     effect.apply(u, view)
     pass.draw()
+    if (direct) drawPages(visible, normalize, view, transition, effect, true)
     if (!redraw) return
     const host = modal || document.body
     if (canvas.parentElement !== host) host.prepend(canvas)
@@ -121,23 +125,26 @@ function scene(canvas) {
     canvas.hidden = false
   }
 
-  function drawPages(visible, normalize, view, transition, {seed,ink,posterGlow}) {
+  function drawPages(visible, normalize, view, transition, {seed,ink,posterGlow}, direct = false) {
     gl.clearColor(0,0,0,0)
-    targets.forEach((target, index) => {
+    const buffers = direct ? [canvas] : targets
+    buffers.forEach((target, index) => {
       const item = visible[index]
       // A transparent second target stays clear until another page uses it.
       if (!item && target.empty) return
       // Reuse a stationary poster through all the aperture and RGB passes.
-      const still = item?.layers.length && item.layers.every(l => !l.style && !l.video || item.page.id==='hero' && !l.impact ||
+      const still = !direct && item?.layers.length && item.layers.every(l => !l.style && !l.video || item.page.id==='hero' && !l.impact ||
         item.page.id==='work' && l.node.hasAttribute('data-caption'))
         ? item.layers.map(l => [item.page.id === 'reel' ? posterGlow : '',l.key,...normalize(l.rect),l.top,l.bottom,l.opacity,...l.crop.map(Math.abs)]).join('|')
         : null
-      if (still && still === target.still) return
-      target.still = still
-      target.empty = !item
-      renderer.bindFramebuffer(target)
-      renderer.setViewport(target.width, target.height)
-      gl.clear(gl.COLOR_BUFFER_BIT)
+      if (!direct && still && still === target.still) return
+      if (!direct) {
+        target.still = still
+        target.empty = !item
+        renderer.bindFramebuffer(target)
+        renderer.setViewport(target.width, target.height)
+        gl.clear(gl.COLOR_BUFFER_BIT)
+      }
       if (!item) return
       gl.enable(gl.BLEND)
       gl.enable(gl.SCISSOR_TEST)
