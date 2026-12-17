@@ -52,7 +52,7 @@ export function transitionPass(renderer, pass) {
       gl.uniform2f(u.origin,button ? 1-button.offsetWidth/(2*view.width) : 0,button ? 1-button.offsetHeight/(2*view.height) : 0)
     }
     if (u.samples) {
-      gl.uniform1f(u.samples,transition.fast ? design.gl.fastSamples : design.gl.samples)
+      gl.uniform1f(u.samples,transition.lightweight ? 0 : transition.fast ? design.gl.fastSamples : design.gl.samples)
     }
     if (u.fringe) gl.uniform1f(u.fringe,params === design.transitions['hero-work'].params ? design.hero.fringePx : 0)
     if (u.poles && transition.pole) {

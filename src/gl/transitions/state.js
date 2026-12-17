@@ -1,6 +1,6 @@
 import { gsap } from 'gsap'
 import { design } from '../../config'
-import { scroll, wipe, zonesConfig, route } from '../../lib/scroll'
+import { scroll, wipe, zonesConfig, route, usesShader } from '../../lib/scroll'
 
 let state
 scroll.subscribe(value => state = value)
@@ -26,10 +26,10 @@ export function framePages(pages, modal) {
     progress = wipe.progress
     if (progress === 1) return { list: [modal] }
   } else if (!progress || !zone) return { list: [pages[index]] }
-  const name = tier === 'a' ? zone.name : 'rise'
+  const name = usesShader(tier,zone) ? zone.name : 'rise'
   const p = tier === 'a' && menu ? gsap.parseEase(zone.easing)(progress) : progress
   return { list, transition: {
-    ...zone, name, progress:p,
+    ...zone, name, progress:p, lightweight:tier === 'b',
     // Reel can accept clicks before the last of Work has cleared the frame.
     handoff:zone.pole ? 1 : (zone.handoff ?? design.transition.handoff),
     fast:state.fast && !route.active && !modal, cut:route.active

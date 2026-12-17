@@ -23,6 +23,11 @@ export function elements(gl) {
   const cache = new Map()
   // Decode the final drawer off the render path. A missing or stale bitmap
   // always falls back to its native image, never to an empty texture.
+  // On a cold AVIF load WebKit can resolve createImageBitmap with a
+  // transparent surface. Probe once off the render path before caching it.
+  const probe = document.createElement('canvas')
+  probe.width = probe.height = 1
+  const sample = probe.getContext('2d', {willReadFrequently:true})
   const decoded = new Map()
   const observed = new Map()
   const selector = '.fold:last-child .projects picture img'
@@ -37,9 +42,17 @@ export function elements(gl) {
       if (!visible) return
       const entry = {src:img.currentSrc}
       decoded.set(img,entry)
-      createImageBitmap(img).then(bitmap => {
-        if (decoded.get(img) === entry) entry.bitmap = bitmap
-        else bitmap.close()
+      img.decode().then(async () => {
+        if (decoded.get(img) !== entry || entry.src !== img.currentSrc) return
+        const bitmap = await createImageBitmap(img)
+        try {
+          if (decoded.get(img) !== entry) return
+          sample.clearRect(0,0,1,1)
+          sample.drawImage(bitmap,0,0,1,1)
+          if (sample.getImageData(0,0,1,1).data[3]) entry.bitmap = bitmap
+        } finally {
+          if (!entry.bitmap) bitmap.close()
+        }
       }).catch(()=>{})
     }))
   }

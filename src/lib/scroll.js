@@ -8,6 +8,8 @@ import { design } from '../config'
 import { smooth, lenis } from './smooth'
 
 export const zonesConfig = Object.values(design.transitions).filter(t => t.length)
+// The lightweight renderer still needs both pinned rows through the handoff.
+export const usesShader = (tier,zone) => tier === 'a' || (tier === 'b' && zone?.pole && !route.active)
 export const currentSection = writable("hero")
 export const route = { active:false }
 export const yearPulse = { button:null, value:0 }
@@ -208,7 +210,8 @@ export function setupScroll() {
       const a = design.pages[current.id].tones
       const b = next ? design.pages[next.id].tones : a
       const spec = route.active ? route.zone : zonesConfig[i]
-      const effect = tier === 'a' ? spec?.name : 'rise'
+      const shader = usesShader(tier,spec)
+      const effect = shader ? spec?.name : 'rise'
       const handoff = spec?.handoff ?? design.transition.handoff
       const {paperEase,sweep,extraScroll,chromaStart} = design.transition
       const chromatic = effect === 'defocusChromatic'
@@ -240,7 +243,7 @@ export function setupScroll() {
           // Move the entering content independently of the paper colour.
           const enter = melt || tier !== 'a' ? 1-travel : 0
           const offset = incoming ? enter*height-incomingTop :
-            j === i ? -outgoingTop - (tier !== 'a' ? travel*height : 0) : 0
+            j === i ? -outgoingTop - (shader ? 0 : travel*height) : 0
           if (el.id === 'work') {
             const lag = incoming && i === 0 && !staticMode && !turbo ?
               Math.sin(Math.PI*amount)*design.work.entranceParallax*height : 0
@@ -248,7 +251,7 @@ export function setupScroll() {
           }
           inner.style.translate = offset ? '0 '+offset+'px' : ''
           const phase = incoming && !melt ? 1-amount : outgoing ? amount : 0
-          const size = tier === 'a' ? 1-reveal(melt ? phase/handoff : phase) : 1
+          const size = shader ? 1-reveal(melt ? phase/handoff : phase) : 1
           inner.style.setProperty('--details',size)
           inner.style.setProperty('--display',chromatic || melt && outgoing ? 1 : size)
         })

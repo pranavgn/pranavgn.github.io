@@ -20,6 +20,21 @@ try {
   const server = await preview({preview:{host:'127.0.0.1',port:0}})
   try {
     const page = await browser.newPage({viewport:{width:1280,height:720}})
+    // Reproduce WebKit's cold-load failure: a successful bitmap promise
+    // can yield a transparent surface even when the native AVIF is visible.
+    await page.addInitScript(() => {
+      const create = window.createImageBitmap.bind(window)
+      window.blankBitmaps = new Set()
+      window.createImageBitmap = async (source,...args) => {
+        if (source.matches?.('#year-2019-body article:nth-last-child(-n+4) picture img')
+          && !window.blankBitmaps.has(source)) {
+          const blank = await create(new ImageData(source.naturalWidth,source.naturalHeight))
+          window.blankBitmaps.add(source)
+          return blank
+        }
+        return create(source,...args)
+      }
+    })
     await page.route('**/img/2019/*', route => {
       const number = Number(route.request().url().match(/2019\/2019(\d+)-/)?.[1])
       const body = markers[number-9]
@@ -37,7 +52,7 @@ try {
     await seek(-0.03)
     await page.waitForFunction(() => {
       const slots = [...document.querySelectorAll('#year-2019-body .slot')]
-      return slots.length===16 && slots.slice(-8).every(el=>el.querySelector('picture.ready'))
+      return window.blankBitmaps.size===4 && slots.length===16 && slots.slice(-8).every(el=>el.querySelector('picture.ready'))
     })
     const visible = await page.locator('#year-2019-body .slot').evaluateAll(slots =>
       slots.flatMap((el,i) => {

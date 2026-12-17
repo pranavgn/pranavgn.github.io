@@ -44,7 +44,7 @@ vec4 transition(vec2 p) {
   float x = (p.x-edges.x)/(edges.y-edges.x);
   if (x<0. || x>1.) return incoming;
   vec2 q = vec2(mix(src.x,src.y,x),single ? 1.-y : p.y-t);
-  if (melt<=0.) return incoming+samplePage(uFrom,q)*contact*(1.-incoming.a);
+  if (melt<=0. || samples==0.) return incoming+samplePage(uFrom,q)*contact*(1.-incoming.a);
   if (!single) q.y += funnel*tip*min(t,width)*(1.-t);
   vec2 flow = curl(vec2(q.x,y)*frequency+t*speed*frequency);
   vec2 displacement = flow*vec2(driftX,1.)*melt*strength;
