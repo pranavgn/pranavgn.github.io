@@ -7,6 +7,7 @@
   import { design } from '../config'
   import { asset, candidates, imageUrl, metadata } from '../data/media'
   import { images } from '../data/media'
+  import { nativeScroll } from '../lib/scroll'
   import { near } from '../lib/near'
 
   export let src
@@ -17,7 +18,10 @@
   const { width = 1, height = 1, placeholder } = metadata[src] ?? {}
   const preview = large && previews.get(src) || placeholder
   const responsive = src in images
-  const url = large && responsive ? asset('/assets-src/work'+src)
+  // Mobile viewers use the same responsive variants at a larger display
+  // size. The full-resolution link still points to the source artwork.
+  const original = large && responsive && !matchMedia(nativeScroll).matches
+  const url = original ? asset('/assets-src/work'+src)
     : responsive ? imageUrl(src) : asset(src)
   let box, image, timer, disposed = false
   let state = 'idle', waiting = false
@@ -49,7 +53,7 @@
       start()
     }
     const stop = near(box,prime)
-    if (gl) window.addEventListener('scroll',prime,{once:true,passive:true})
+    if (gl && !matchMedia(nativeScroll).matches) window.addEventListener('scroll',prime,{once:true,passive:true})
     return () => { disposed = true; window.removeEventListener('scroll',prime); stop(); clearTimeout(timer) }
   })
 </script>
@@ -60,11 +64,11 @@
   </div>
   {#if state === 'loading' || state === 'ready'}
     <picture class:ready={state === 'ready'}>
-      {#if responsive && !large}
+      {#if responsive && !original}
         <source type="image/avif" srcset={candidates(src, 'avif')} {sizes} />
       {/if}
       <img data-gl={gl ? 'image' : undefined} bind:this={image} {alt} {width} {height} decoding="async"
-        srcset={responsive && !large ? candidates(src, 'webp') : undefined} {sizes}
+        srcset={responsive && !original ? candidates(src, 'webp') : undefined} {sizes}
         src={url} />
     </picture>
   {/if}

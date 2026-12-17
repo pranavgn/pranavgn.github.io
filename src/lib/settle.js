@@ -4,7 +4,7 @@ import { lenis } from './smooth'
 import { stableViewportHeight } from './viewport'
 
 // A fast burst stays unsnapped through the entire momentum tail.
-export function gestures(zones, start, phone = false) {
+export function gestures(zones, start) {
   const { scroll } = design
   let paging = 0
   let timer, touching, settling, fast, active, turbo
@@ -42,7 +42,7 @@ export function gestures(zones, start, phone = false) {
     if (active && !touching) timer = setTimeout(settle,scroll.idleMs)
   }
   function settle() {
-    const range = phone ? scroll.mobileMagnetism : scroll.magnetism
+    const range = scroll.magnetism
     if (!lenis || lenis.isStopped || fast || !range) return reset()
     const y = lenis.targetScroll
     const i = zones.findIndex((zone,i) => y > start(i) && y < zone.end)

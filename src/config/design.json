@@ -261,7 +261,7 @@
       },
       "length": {
         "desktop": 225,
-        "mobile": 190
+        "mobile": 65
       },
       "easing": "none"
     },
@@ -283,7 +283,7 @@
       },
       "length": {
         "desktop": 225,
-        "mobile": 190
+        "mobile": 65
       },
       "easing": "none"
     },
@@ -301,7 +301,7 @@
       },
       "length": {
         "desktop": 225,
-        "mobile": 190
+        "mobile": 65
       },
       "easing": "none"
     },
@@ -321,7 +321,7 @@
       },
       "length": {
         "desktop": 225,
-        "mobile": 190
+        "mobile": 65
       },
       "easing": "none"
     },
@@ -341,7 +341,7 @@
   "zones": {
     "hold": 38,
     "reelHold": 26,
-    "mobileHold": 45,
+    "mobileHold": 10,
     "aboutHold": 65
   },
   "nav": {

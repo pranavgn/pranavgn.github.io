@@ -16,6 +16,7 @@ export const yearPulse = { button:null, value:0 }
 export const wipe = { progress: 0 }
 export const reduced = '(prefers-reduced-motion: reduce)'
 export const mobile = `(max-width: ${design.breakpoints.mobile}px)`
+export const nativeScroll = mobile + ', (pointer: coarse) and (max-width: ' + design.breakpoints.tablet + 'px)'
 export const duration = value => matchMedia(reduced).matches ? 0 : value
 export const scroll = writable({ page: 0, zone: -1, progress: 0, velocity: 0, flow: 0 })
 
@@ -38,6 +39,12 @@ export function reflowWork(heading) {
   lenis?.reset()
   ScrollTrigger.refresh()
   const work = ScrollTrigger.getById('work')
+  if (!work) {
+    const slot = document.getElementById('work').parentElement
+    window.scrollTo(0, slot.offsetTop + (heading?.offsetTop || 0))
+    ScrollTrigger.update()
+    return
+  }
   const y = work.trigger.parentElement.offsetTop + (heading ? heading.offsetTop : 0)
   window.scrollTo(0,Math.min(work.start,y))
   lenis?.resize()
@@ -50,6 +57,49 @@ const ease = gsap.utils.interpolate(curve)
 function eased(p) {
   const { zoneStart } = design.scroll
   return gsap.utils.clamp(0,1,ease(gsap.utils.clamp(0,1,(p-zoneStart)/(1-zoneStart))))
+}
+
+// Keep phone scrolling in the browser. Only the masthead and progress
+// line need scroll coordinates, and all section bounds are cached.
+function setupNative(pages, root) {
+  root.dataset.native = ''
+  root.dataset.tier = 'c'
+  scroll.set({ page: 0, zone: -1, progress: 0, velocity: 0, flow: 0 })
+  for (const page of pages) {
+    page.inert = false
+    page.style.visibility = ''
+    const inner = page.firstElementChild
+    inner.style.translate = ''
+    for (const prop of ['--year-lag','--details','--display']) inner.style.removeProperty(prop)
+  }
+  gsap.set('.mast, .mail, .roles .stretch, .bio > p, .bio > div:last-child, .social a', {clearProps:'transform'})
+  gsap.set('.mast nav', {clearProps:'letterSpacing'})
+  const progress = gsap.quickSetter('.scroll-line','scaleX')
+  let tops, current
+  function update(trigger) {
+    if (!tops || document.body.style.position === 'fixed') return
+    progress(trigger.progress)
+    const index = Math.max(0,tops.findLastIndex(top => top <= window.scrollY + 1))
+    const id = pages[index].id
+    if (current === id) return
+    current = id
+    currentSection.set(id)
+    const { tones, navInk } = design.pages[id]
+    root.style.setProperty('--nav-ink', navInk || tones.ink)
+    root.style.setProperty('--bg', tones.paper)
+    root.style.setProperty('--fg', tones.ink)
+    document.querySelectorAll('.mast nav a').forEach(link =>
+      link.style.setProperty('--active',link.hash === '#'+id ? 1 : 0))
+  }
+  ScrollTrigger.create({start:0, end:'max', onUpdate:update, onRefresh(trigger) {
+    tops = pages.map(page => page.parentElement.offsetTop)
+    update(trigger)
+  }})
+  ScrollTrigger.refresh()
+  return () => {
+    delete root.dataset.native
+    pages.forEach(page => page.inert = true)
+  }
 }
 
 export function setupScroll() {
@@ -100,7 +150,7 @@ export function setupScroll() {
     if (resizing && !rebuilding) restore()
     else remember()
   }
-  function beforeChange() { rebuilding = true }
+  function beforeChange() { cancel(); rebuilding = true }
   function afterChange() {
     measure()
     restore()
@@ -122,8 +172,13 @@ export function setupScroll() {
   ScrollTrigger.addEventListener('refresh', measure)
   gsap.addEventListener('matchMediaInit', beforeChange)
   gsap.addEventListener('matchMedia', afterChange)
-  mm.add({ mobile, desktop: `not all and ${mobile}`, reduced }, context => {
-    const { mobile: phone, reduced: staticMode } = context.conditions
+  let full = false, publishFrame
+  const queries = { nativeScroll, all: 'all', reduced }
+  function configure(context) {
+    const { reduced: staticMode, nativeScroll: phone } = context.conditions
+    root.toggleAttribute('data-phone',phone)
+    if (phone && (!full || staticMode)) return setupNative(pages, root)
+    const size = phone ? 'mobile' : 'desktop'
     const zones = []
     // Centre short pages without resizing the pin spacers or text textures.
     const viewport = window.visualViewport
@@ -137,11 +192,10 @@ export function setupScroll() {
     }
     fitChrome()
     viewport?.addEventListener('resize',fitChrome,{passive:true})
-    const size = phone ? 'mobile' : 'desktop'
-    const hold = i => (phone ? design.zones.mobileHold : design.zones.hold) + (design.zones[pages[i].id+'Hold'] || 0)
+    const hold = i => phone ? design.zones.mobileHold : design.zones.hold + (design.zones[pages[i].id+'Hold'] || 0)
     const start = i => zones[i].start + stableViewportHeight()*hold(i)/100
-    gesture = gestures(zones,start,phone)
-    const cleanup = !staticMode && smooth(gesture.wheel)
+    gesture = gestures(zones,start)
+    const cleanup = !phone && !staticMode && smooth(gesture.wheel)
     let velocity = 0, shown, wasFast, navigating
     let previous = '', lastLayout = '', lastMotion = ''
     const squash = gsap.quickSetter('.mail', 'scaleY')
@@ -174,8 +228,8 @@ export function setupScroll() {
       wasFast = fast
       // Keep the pinned Work frame in the same coordinate system on a
       // fast wheel reversal. The shader already reduces its sample count.
-      const turbo = active !== 1 && gesture.turbo()
-      const tier = turbo && !phone && root.dataset.tier === 'a' ? 'fast' : root.dataset.tier
+      const turbo = !phone && active !== 1 && gesture.turbo()
+      const tier = turbo && root.dataset.tier === 'a' ? 'fast' : root.dataset.tier
       let page = active >= 0 ? active : zones.filter(st => st.progress === 1).length
       const zone = zones[active]
       let progress = 0
@@ -245,7 +299,7 @@ export function setupScroll() {
           const offset = incoming ? enter*height-incomingTop :
             j === i ? -outgoingTop - (shader ? 0 : travel*height) : 0
           if (el.id === 'work') {
-            const lag = incoming && i === 0 && !staticMode && !turbo ?
+            const lag = !phone && incoming && i === 0 && !staticMode && !turbo ?
               Math.sin(Math.PI*amount)*design.work.entranceParallax*height : 0
             inner.style.setProperty('--year-lag',lag+'px')
           }
@@ -303,7 +357,7 @@ export function setupScroll() {
         lastMotion = motion
       }
       const key = [active,velocity,flow,paper,amount,fast,turbo,route.active].join()
-      if (previous !== key) scroll.set({ page, zone: active, progress, velocity, flow, paper, subject:amount, fast, turbo:turbo && !phone })
+      if (previous !== key) scroll.set({ page, zone: active, progress, velocity, flow, paper, subject:amount, fast, turbo })
       previous = key
     }
     pages.slice(0, -1).forEach((page, index) => {
@@ -327,15 +381,32 @@ export function setupScroll() {
     // first paint so the negative overlap cannot expose the next slot.
     ScrollTrigger.refresh()
     lenis?.resize()
+    publishFrame = publish
     gsap.ticker.add(publish)
     return () => {
       viewport?.removeEventListener('resize',fitChrome)
       gesture.destroy()
+      gesture = undefined
+      publishFrame = undefined
       gsap.ticker.remove(publish)
       if (cleanup) cleanup()
     }
-  })
-  return () => {
+  }
+  mm.add(queries,configure)
+  // The GPU test finishes after the page is interactive. Reuse the same
+  // section/year anchors as a rotation when adding or removing pin spacing.
+  function setFull(value) {
+    if (full === value) return
+    full = value
+    if (!matchMedia(nativeScroll).matches) return
+    remember()
+    beforeChange()
+    mm.revert()
+    mm.add(queries,configure)
+    afterChange()
+    publishFrame?.()
+  }
+  function destroy() {
     window.removeEventListener('scroll', remember)
     ScrollTrigger.removeEventListener('refresh', measure)
     gsap.removeEventListener('matchMediaInit', beforeChange)
@@ -345,11 +416,19 @@ export function setupScroll() {
     window.removeEventListener('resize',resize)
     mm.revert()
   }
+  return { setFull, destroy }
 }
 
 export function cut(id) {
   const target = document.getElementById(id)
   const pages = [...document.querySelectorAll('.page')]
+  if (document.documentElement.hasAttribute('data-native')) {
+    target.focus({preventScroll:true})
+    const top = target.parentElement.offsetTop
+    const nearby = Math.abs(top-window.scrollY) <= 1.5*stableViewportHeight()
+    window.scrollTo({top, behavior:nearby && !matchMedia(reduced).matches ? 'smooth' : 'instant'})
+    return
+  }
   const from = pages.findIndex(page => !page.inert)
   const to = pages.indexOf(target)
   gesture?.reset()

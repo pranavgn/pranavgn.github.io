@@ -1,4 +1,4 @@
-export function programs(gl) {
+export function programs(gl, only) {
   const { vertex, fragments } = JSON.parse(document.getElementById('glsl').textContent)
   const buffer = gl.createBuffer()
   gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
@@ -39,7 +39,9 @@ export function programs(gl) {
   }
   const parallel = gl.getExtension('KHR_parallel_shader_compile')
   const passes = {}
-  for (const [name, source] of Object.entries(fragments)) passes[name] = link(source)
+  for (const [name, source] of Object.entries(fragments)) {
+    if (!only || only === name) passes[name] = link(source)
+  }
   passes.rise = passes.partialStretch
   gl.deleteShader(vs)
   gl.enableVertexAttribArray(0)

@@ -3,7 +3,7 @@
   import { gsap } from 'gsap'
   import { ScrollTrigger } from 'gsap/ScrollTrigger'
   import { design } from '../config'
-  import { mobile, reduced, route, currentSection, reflowWork, yearPulse } from '../lib/scroll'
+  import { nativeScroll, reduced, route, reflowWork, yearPulse } from '../lib/scroll'
   import { stableViewportHeight } from '../lib/viewport'
   import { items, years, groups } from '../data/media'
   import ImageSlot from './ImageSlot.svelte'
@@ -12,7 +12,7 @@
   export let show
   let open = Object.fromEntries(years.map(year => [year, true]))
   let redraw
-  let edge, index, pinned
+  let edge, index
   $: tail = years.length - 1 - years.findLastIndex(year => open[year])
   $: overview = tail === years.length
   let pulse
@@ -48,12 +48,6 @@
     button.focus({preventScroll:true})
   }
 
-  // Keep the mobile hit target outside ScrollTrigger's transformed pin.
-  function viewportControl(button) {
-    document.body.append(button)
-    return { destroy: () => button.remove() }
-  }
-
   onMount(() => {
     const page = index.closest('.page')
     const slot = page.parentElement
@@ -62,7 +56,16 @@
     const labels = Array.from(edge.querySelectorAll('span'),el=>gsap.quickSetter(el,'y','px'))
     const setters = headings.map(h => [gsap.quickSetter(h,'y','px'),gsap.quickSetter(h,'scaleY')])
     const mm = gsap.matchMedia()
-    mm.add({ mobile, desktop: 'not all and '+mobile, reduced }, ({conditions}) => {
+    mm.add({ nativeScroll, all:'all', reduced }, ({conditions}) => {
+      if (conditions.nativeScroll) {
+        gsap.set(headings,{clearProps:'transform'})
+        for (const heading of headings) {
+          heading.removeAttribute('data-overlap')
+          heading.lastElementChild.style.scale = ''
+        }
+        redraw = undefined
+        return
+      }
       let rows, height, inset, room, total, extent
       function measure() {
         height = stableViewportHeight()
@@ -105,19 +108,18 @@
         // Ignore transient transforms applied by the preceding transition.
         const work = ScrollTrigger.getById('work')
         const startY = slot.offsetTop
-        const withinWork = window.scrollY >= startY && window.scrollY <= (work?.start ?? Infinity)
         const top = route.active && route.destination === 1 ? inset : inset + Math.min(0,startY - Math.min(window.scrollY,work?.start ?? Infinity))
         const center = gsap.utils.clamp(0,total,height/2-top)
         const span = height*design.work.labelTravel/100
         const active = Math.max(0,rows.findLastIndex(r=>r.top<=center+span/2))
         const part = gsap.utils.clamp(0,1,(rows[active].top-center)/span+.5)
-        if (!conditions.mobile && !overview) {
+        if (!overview) {
           const position = active-(active ? gsap.parseEase('sine.inOut')(part) : 0)
           labels.forEach((set,i) => set(gsap.utils.clamp(-1,1,position-i)*height))
           moveLabel(center)
         }
         const {compressed,yearScale,compressAt} = design.work
-        let selected, y, focus
+        let y, focus
         rows.forEach((row,i) => {
           const {top:start,h,travel} = row
           if (!h) return
@@ -137,9 +139,6 @@
             const distance = inset-top-start
             // Let the final heading leave with the last row before the page pins.
             const limit = i===rows.length-1 ? Math.max(0,total-start-room-height*design.work.release) : travel
-            // Keep the mobile target in one place as the next year approaches.
-            const end = conditions.mobile ? (rows[i+1]?.top ?? total)-start : limit
-            if (distance>=0 && distance<end) selected = years[i]
             shift = gsap.utils.clamp(0,limit,distance)
             if (!conditions.reduced) scale -= (1-yearScale)*gsap.parseEase("sine.inOut")(Math.min(1,shift/(height*compressAt/100)))
           }
@@ -160,7 +159,6 @@
           setters[i][0](shift)
           setters[i][1](scale)
         })
-        pinned = withinWork ? selected : undefined
       }
       redraw = update
       ScrollTrigger.create({trigger:slot,start:'top bottom',end:'bottom top',
@@ -172,12 +170,10 @@
   })
 </script>
 
-<div class="project-index" class:overview style:--tail={tail} bind:this={index}>
+<div class="project-index" class:overview style:--years={years.length} style:--tail={tail} bind:this={index}>
   <aside class="year-label" aria-hidden="true" bind:this={edge}><div>{#each years as year}<span>{year}</span>{/each}</div></aside>
-  <button class="pin-toggle" use:viewportControl hidden={!pinned || $currentSection !== 'work'} aria-label={'Collapse '+pinned}
-    aria-controls={pinned && 'year-'+pinned+'-body'} aria-expanded="true" on:click={() => toggle(pinned)}></button>
   {#each years as year, n}
-    <button class="heading year" class:held={pinned===year} aria-expanded={!!open[year]}
+    <button class="heading year" aria-expanded={!!open[year]}
       aria-controls={'year-'+year+'-body'} on:click={() => toggle(year)}>
       <span><StretchText text={year} /></span>
       <span data-caption aria-hidden="true">{open[year] ? '−' : '+'}</span>
@@ -213,21 +209,12 @@
   .project-index { position:relative; }
   .overview { height:calc(var(--room) + var(--year-height)); overflow:clip; }
   .overview .year-label { display:none; }
-  .pin-toggle {
-    position:fixed; top:max(var(--bar),var(--hit)); right:var(--pad); z-index:4;
-    width:var(--toggle-hit); height:var(--toggle-hit); color:white; mix-blend-mode:difference;
-  }
-  .pin-toggle::before {
-    content:""; display:block; margin:auto; background:currentColor;
-    width:var(--minus-width); height:var(--minus-height);
-  }
   .year.heading { --year-ink:var(--gold); color:var(--year-ink); scale:none; }
   @media(hover:hover) and (pointer:fine) {
     .year.heading:hover { --year-ink:var(--blue); --year-fill:currentColor; }
   }
   .year.heading:focus-visible { --year-ink:var(--blue); --year-fill:currentColor; }
   .year.heading:active, .year.heading:global([data-pressed]) { --year-ink:var(--cyan); --year-fill:currentColor; }
-  .pin-toggle:active { color:var(--cyan); mix-blend-mode:normal; }
   .year:global([data-overlap]) { z-index:2; }
   :global(#work:not([data-capture])) .year:global([data-overlap]) :global(.stretch) { opacity:1 !important; }
   .year:global([data-overlap]) :global(.stretch > span) {
@@ -239,16 +226,19 @@
   :global(html:is([data-tier="a"],[data-tier="b"])) .year:global([data-overlap]) :global(.stretch > span) {
     -webkit-text-fill-color:var(--year-fill,transparent);
   }
-  @media(min-width:769px) {
-    .pin-toggle { display:none; }
+  :global(html[data-phone]) .year > span:last-child {
+    text-align:center; width:var(--toggle-hit); color:var(--blue);
   }
-  @media(max-width:768px) {
-    .year:global([data-overlap]) { pointer-events:none; }
-    .year > span:last-child {
-      align-self:flex-start; margin-top:calc(-1 * var(--small)); text-align:center;
-      width:var(--toggle-hit); line-height:var(--toggle-hit); color:var(--blue);
-    }
-    .held > span:last-child { visibility:hidden; }
+  :global(html[data-phone]) .overview { height:auto; overflow:visible; }
+  :global(html[data-phone]) .project-index .year[aria-expanded=false] {
+    height:max(var(--hit), var(--room) / var(--years)); margin-bottom:0;
+  }
+  :global(html[data-phone]) .featured { min-height:0; }
+  :global(html[data-phone]) .featured .feature :global(.slot) { max-height:var(--art-height); }
+  @media(max-height:540px) and (orientation:landscape) {
+    :global(html[data-phone]) .feature .project-meta { padding:0; }
+    :global(html[data-phone]) .feature .project-title { font-size:var(--body); }
+    :global(html[data-phone]) .feature .project-meta span:last-child { font-size:var(--small); }
   }
   .feature {
     grid-column:1/-1; display:grid; grid-template-columns:repeat(var(--columns),minmax(0,1fr));
@@ -266,7 +256,7 @@
     .feature .project-meta span:last-child { font-size:var(--small); }
     .featured .feature :global(.slot) { max-height:var(--art-height); }
   }
-  .project-index:not(.overview) .year:last-of-type[aria-expanded=false] { margin-bottom:max(0px,calc(var(--room) - var(--tail) * var(--year-height))); }
+  :global(html:not([data-phone])) .project-index:not(.overview) .year:last-of-type[aria-expanded=false] { margin-bottom:max(0px,calc(var(--room) - var(--tail) * var(--year-height))); }
   .year-label {
     position:absolute; top:0; left:calc(-1 * var(--pad)); translate:0 -50%;
     height:100svh; width:1.4em; overflow:clip; pointer-events:none; font-size:var(--label-size); font-weight:300;

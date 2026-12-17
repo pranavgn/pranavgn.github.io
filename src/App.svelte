@@ -1,7 +1,7 @@
 <script>
   import { onMount } from 'svelte'
   import { gsap } from 'gsap'
-  import { startGL } from './gl'
+  import { startGL, startMobileGL } from './gl'
   import { load } from './lib/loader'
   import Hero from './components/hero.svelte'
   import Reel from './components/Reel.svelte'
@@ -14,7 +14,7 @@
     if (matchMedia(mobile).matches) menu = true
   }
   let Viewer
-  import { setupScroll, refresh, cut, mobile, currentSection } from './lib/scroll'
+  import { setupScroll, refresh, cut, mobile, nativeScroll, currentSection } from './lib/scroll'
 
   const pages = ['hero', 'work', 'reel', 'about', 'contact']
   const links = pages.slice(1)
@@ -26,10 +26,16 @@
 
   onMount(() => {
     // Let the component tree lay out before measuring the pin spacers.
-    let cleanup, gl, stopLoader
+    let scrolling, gl, stopLoader
+    const native = matchMedia(nativeScroll)
+    function syncRenderer() {
+      gl?.destroy()
+      gl = native.matches ? startMobileGL(scrolling.setFull) : startGL()
+    }
     function start() {
-      cleanup = setupScroll()
-      gl = startGL()
+      scrolling = setupScroll()
+      syncRenderer()
+      native.addEventListener('change', syncRenderer)
       stopLoader = load(gl, refresh)
       if (document.fonts.status === 'loading') document.fonts.ready.then(refresh)
     }
@@ -40,9 +46,10 @@
     return () => {
       query.removeEventListener('change', resize)
       gsap.ticker.remove(start)
+      native.removeEventListener('change', syncRenderer)
       stopLoader?.()
       gl?.destroy()
-      cleanup?.()
+      scrolling?.destroy()
     }
   })
 </script>

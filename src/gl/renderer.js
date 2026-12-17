@@ -2,7 +2,7 @@ import { Renderer } from 'ogl'
 import { pageTarget, glyphAtlas } from './textures'
 import { gsap } from 'gsap'
 import { design } from '../config'
-import { mobile } from '../lib/scroll'
+import { mobile, nativeScroll } from '../lib/scroll'
 import { elements } from './elements'
 import { effects, rgb } from './effects'
 import { framePages } from './transitions/state'
@@ -66,7 +66,7 @@ function scene(canvas) {
   }
 
   function resize() {
-    const size = matchMedia(mobile).matches ? 'mobile' : 'desktop'
+    const size = matchMedia(nativeScroll).matches ? 'mobile' : 'desktop'
     renderer.dpr = Math.min(devicePixelRatio, design.gl.maxDpr[size])
     const w = canvas.clientWidth, h = canvas.clientHeight
     if (canvas.width !== Math.floor(w * renderer.dpr) || canvas.height !== Math.floor(h * renderer.dpr)) {
@@ -86,13 +86,17 @@ function scene(canvas) {
     dirty = true
   }
 
-  function render() {
+  function render(probe) {
     const modal = document.querySelector('dialog[open]')
     const view = renderer
     if (!view.width || !view.height) return
     const normalize = r => [r.left/view.width, r.top/view.height, r.width/view.width, r.height/view.height]
     // Read every visible box before uploads, DOM mutations or canvas moves.
-    const { list, transition, turbo } = framePages(pages, modal)
+    // Exercise the real page buffers, transition and composite programs
+    // before handing any visible text or scroll geometry to the renderer.
+    const { list, transition, turbo } = probe
+      ? { list: [pages[0],pages[3]], transition:probe }
+      : framePages(pages, modal)
     const mast = transition?.params.funnel && !transition.pole && [
       document.querySelector('.home').getBoundingClientRect(),
       document.querySelector(matchMedia(mobile).matches ? '.hamburger span' : '.mast nav').getBoundingClientRect()
@@ -124,7 +128,7 @@ function scene(canvas) {
     signature.push(effect.paperMix,effect.seed,...effect.ink)
     for (const item of visible) for (const layer of item.layers) signature.push(layer.stretch,layer.impact,layer.outline,layer.yearInk,layer.fold,layer.mail)
     const key = signature.join('|')
-    const redraw = dirty || animated || key !== last || nodes.length !== priorNodes.length ||
+    const redraw = !!probe || dirty || animated || key !== last || nodes.length !== priorNodes.length ||
       nodes.some((node, i) => node !== priorNodes[i])
     if (!redraw && transition?.name !== 'menuMelt' && !effect.active && lastFlow === effect.flow) return
     lastFlow = effect.flow
@@ -146,8 +150,12 @@ function scene(canvas) {
     gl.uniform1i(u.currentPage, 0)
     effect.apply(u, view)
     pass.draw()
+    if (probe) {
+      if (probe.check && gl.getError() !== gl.NO_ERROR) throw Error('Transition probe failed')
+      return true
+    }
     if (direct) drawPages(visible, normalize, view, transition, effect, true)
-    if (!redraw) return
+    if (!redraw) return true
     const host = modal || document.body
     if (canvas.parentElement !== host) host.prepend(canvas)
     registry.commit(new Set(nodes))
@@ -157,6 +165,7 @@ function scene(canvas) {
       if (active !== page.hasAttribute('data-gl-page')) page.toggleAttribute('data-gl-page', active)
     }
     canvas.hidden = false
+    return true
   }
 
   function drawPages(visible, normalize, view, transition, {seed,ink,posterGlow}, direct = false) {
@@ -243,6 +252,7 @@ export function createRenderer(tier) {
   const canvas = document.createElement('canvas')
   canvas.id = 'portfolio-gl'
   canvas.setAttribute('aria-hidden', 'true')
+  if (tier.probe) canvas.style.visibility = 'hidden'
   document.body.prepend(canvas)
   let current, timer, lastTime, linked = false, resolve
   const ready = new Promise(done => { resolve = done })
@@ -266,11 +276,14 @@ export function createRenderer(tier) {
         if (!current) return
         tier.available(true)
       }
-      current.render()
+      const probe = tier.probe?.()
+      if (probe === false) { lastTime = undefined; return }
+      const drew = current.render(probe)
+      if (!probe && canvas.style.visibility) canvas.style.visibility = ''
       resolve()
       const now = performance.now()
-      if (lastTime) tier.sample(now-lastTime)
-      lastTime = now
+      if (lastTime && (drew || !tier.probe)) tier.sample(now-lastTime)
+      lastTime = drew || !tier.probe ? now : undefined
     } catch (error) {
       console.warn('WebGL fallback', error)
       reset()
@@ -313,5 +326,6 @@ export function createRenderer(tier) {
     canvas.removeEventListener('webglcontextrestored', initialize)
     reset()
     canvas.remove()
+    if (tier.probe) (canvas.getContext('webgl2') || canvas.getContext('webgl'))?.getExtension('WEBGL_lose_context')?.loseContext()
   } }
 }
