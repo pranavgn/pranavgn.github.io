@@ -264,7 +264,7 @@ export function setupScroll() {
           if (j) link.style.setProperty('--active',j === i ? 1-underline : j === jNext ? underline : 0)
         })
         const palette = design.pages[header.id]
-        root.style.setProperty('--nav-ink',palette.poster?.warm || palette.tones.ink)
+        root.style.setProperty('--nav-ink',palette.navInk || palette.tones.ink)
         root.style.setProperty('--fg',front < 1 ? a.ink : b.ink)
         root.style.setProperty('--bg',a.paper)
         if (tier === 'c') root.style.setProperty('--sweep',

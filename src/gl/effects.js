@@ -73,6 +73,8 @@ export function effects(gl, pages) {
     const docHeight = document.documentElement.scrollHeight
     const position = window.scrollY
     return {
+      posterShift: design.pages.reel.poster.splitPx + design.pages.reel.poster.scrollPx *
+        Math.min(1,Math.abs(speed)/design.scroll.maxVelocity),
       ink: visible.map(({page}) => rgb(design.pages[page.id]?.tones.ink || first.ink)), seed, flow, paperMix, active: __POINTER__ && impulse !== 0,
       apply(u, view) {
         gl.uniform3fv(u.paper,rgb(first.paper))

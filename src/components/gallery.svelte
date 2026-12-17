@@ -3,7 +3,7 @@
   import { gsap } from 'gsap'
   import { ScrollTrigger } from 'gsap/ScrollTrigger'
   import { design } from '../config'
-  import { mobile, reduced, route, reflowWork, yearPulse } from '../lib/scroll'
+  import { mobile, reduced, route, currentSection, reflowWork, yearPulse } from '../lib/scroll'
   import { stableViewportHeight } from '../lib/viewport'
   import { items, years, groups } from '../data/media'
   import ImageSlot from './ImageSlot.svelte'
@@ -12,7 +12,7 @@
   export let show
   let open = Object.fromEntries(years.map(year => [year, true]))
   let redraw
-  let edge, index, pinned, control
+  let edge, index, pinned
   $: tail = years.length - 1 - years.findLastIndex(year => open[year])
   $: overview = tail === years.length
   let pulse
@@ -48,13 +48,18 @@
     button.focus({preventScroll:true})
   }
 
+  // Keep the mobile hit target outside ScrollTrigger's transformed pin.
+  function viewportControl(button) {
+    document.body.append(button)
+    return { destroy: () => button.remove() }
+  }
+
   onMount(() => {
     const page = index.closest('.page')
     const slot = page.parentElement
     const headings = [...index.querySelectorAll('.year')]
     const moveLabel = gsap.quickSetter(edge,'y','px')
     const labels = Array.from(edge.querySelectorAll('span'),el=>gsap.quickSetter(el,'y','px'))
-    const moveControl = gsap.quickSetter(control,'y','px')
     const setters = headings.map(h => [gsap.quickSetter(h,'y','px'),gsap.quickSetter(h,'scaleY')])
     const mm = gsap.matchMedia()
     mm.add({ mobile, desktop: 'not all and '+mobile, reduced }, ({conditions}) => {
@@ -66,7 +71,18 @@
         page.navInset = inset
         room = height - inset - parseFloat(getComputedStyle(page).paddingBottom)
         total = index.offsetHeight
-        rows = headings.map(h => ({ top:h.offsetTop, h:h.offsetHeight, travel:h.nextElementSibling.offsetHeight }))
+        // Cache the image intervals in index coordinates at refresh. No
+        // per-frame layout reads while the year slides behind its grid.
+        const origin = index.getBoundingClientRect().top
+        rows = headings.map(h => {
+          const fold = h.nextElementSibling
+          const images = fold.hidden ? [] : Array.from(fold.querySelectorAll('.slot'), el => {
+            const rect = el.getBoundingClientRect()
+            return [rect.top-origin,rect.bottom-origin]
+          })
+          return { top:h.offsetTop, h:h.offsetHeight, travel:fold.offsetHeight,
+            pad:parseFloat(getComputedStyle(h).paddingTop), images }
+        })
         // Closed runs have their own sliding focus window. Their combined
         // height stays fixed, so the next open gallery never moves.
         for (let i=0; i<rows.length;) {
@@ -88,7 +104,9 @@
         if (!rows || !total) return
         // Ignore transient transforms applied by the preceding transition.
         const work = ScrollTrigger.getById('work')
-        const top = route.active && route.destination === 1 ? inset : inset + Math.min(0,slot.offsetTop - Math.min(window.scrollY,work?.start ?? Infinity))
+        const startY = slot.offsetTop
+        const withinWork = window.scrollY >= startY && window.scrollY <= (work?.start ?? Infinity)
+        const top = route.active && route.destination === 1 ? inset : inset + Math.min(0,startY - Math.min(window.scrollY,work?.start ?? Infinity))
         const center = gsap.utils.clamp(0,total,height/2-top)
         const span = height*design.work.labelTravel/100
         const active = Math.max(0,rows.findLastIndex(r=>r.top<=center+span/2))
@@ -119,9 +137,18 @@
             const distance = inset-top-start
             // Let the final heading leave with the last row before the page pins.
             const limit = i===rows.length-1 ? Math.max(0,total-start-room-height*design.work.release) : travel
-            if (distance>=0 && distance<limit) selected = years[i]
+            // Keep the mobile target in one place as the next year approaches.
+            const end = conditions.mobile ? (rows[i+1]?.top ?? total)-start : limit
+            if (distance>=0 && distance<end) selected = years[i]
             shift = gsap.utils.clamp(0,limit,distance)
             if (!conditions.reduced) scale -= (1-yearScale)*gsap.parseEase("sine.inOut")(Math.min(1,shift/(height*compressAt/100)))
+          }
+          const first = start + shift + row.pad*scale
+          const last = start + shift + (h-row.pad)*scale
+          const overlap = shift > 0 && row.images.some(([a,b]) => a < last && b > first)
+          if (overlap !== row.overlap) {
+            headings[i].toggleAttribute('data-overlap',overlap)
+            row.overlap = overlap
           }
           const yTop = top+start+shift
           headings[i].inFrame = overview || yTop+scale*h>=0 && yTop<=extent
@@ -133,8 +160,7 @@
           setters[i][0](shift)
           setters[i][1](scale)
         })
-        pinned = selected
-        if (selected) moveControl(inset-top)
+        pinned = withinWork ? selected : undefined
       }
       redraw = update
       ScrollTrigger.create({trigger:slot,start:'top bottom',end:'bottom top',
@@ -148,10 +174,8 @@
 
 <div class="project-index" class:overview style:--tail={tail} bind:this={index}>
   <aside class="year-label" aria-hidden="true" bind:this={edge}><div>{#each years as year}<span>{year}</span>{/each}</div></aside>
-  <button class="pin-toggle" bind:this={control} hidden={!pinned} aria-label={'Collapse '+pinned}
-    aria-controls={pinned && 'year-'+pinned+'-body'} aria-expanded="true" on:click={() => toggle(pinned)}>
-    −
-  </button>
+  <button class="pin-toggle" use:viewportControl hidden={!pinned || $currentSection !== 'work'} aria-label={'Collapse '+pinned}
+    aria-controls={pinned && 'year-'+pinned+'-body'} aria-expanded="true" on:click={() => toggle(pinned)}></button>
   {#each years as year, n}
     <button class="heading year" class:held={pinned===year} aria-expanded={!!open[year]}
       aria-controls={'year-'+year+'-body'} on:click={() => toggle(year)}>
@@ -190,8 +214,12 @@
   .overview { height:calc(var(--room) + var(--year-height)); overflow:clip; }
   .overview .year-label { display:none; }
   .pin-toggle {
-    position:absolute; top:0; right:0; z-index:3; min-width:var(--hit); height:var(--hit);
-    font-size:var(--label-size); font-weight:var(--mast-weight); color:var(--blue);
+    position:fixed; top:max(var(--bar),var(--hit)); right:var(--pad); z-index:4;
+    width:var(--toggle-hit); height:var(--toggle-hit); color:white; mix-blend-mode:difference;
+  }
+  .pin-toggle::before {
+    content:""; display:block; margin:auto; background:currentColor;
+    width:var(--minus-width); height:var(--minus-height);
   }
   .year.heading { --year-ink:var(--gold); color:var(--year-ink); scale:none; }
   @media(hover:hover) and (pointer:fine) {
@@ -199,22 +227,27 @@
   }
   .year.heading:focus-visible { --year-ink:var(--blue); --year-fill:currentColor; }
   .year.heading:active, .year.heading:global([data-pressed]) { --year-ink:var(--cyan); --year-fill:currentColor; }
-  .pin-toggle:active { color:var(--cyan); }
-  .year :global(.stretch > span) {
+  .pin-toggle:active { color:var(--cyan); mix-blend-mode:normal; }
+  .year:global([data-overlap]) { z-index:2; }
+  :global(#work:not([data-capture])) .year:global([data-overlap]) :global(.stretch) { opacity:1 !important; }
+  .year:global([data-overlap]) :global(.stretch > span) {
     -webkit-text-stroke:calc(var(--outline) / var(--stretch-x,1)) var(--blue);
   }
   .year > span:first-child { translate:0 var(--year-lag,0px); }
-  .year > span:last-child { -webkit-text-stroke:var(--control-outline) var(--blue); font-size:var(--label-size); font-weight:var(--mast-weight); }
+  .year > span:last-child { font-size:var(--control-size); font-weight:var(--mast-weight); }
+  .year:global([data-overlap]) > span:last-child { -webkit-text-stroke:var(--control-outline) var(--blue); }
+  :global(html:is([data-tier="a"],[data-tier="b"])) .year:global([data-overlap]) :global(.stretch > span) {
+    -webkit-text-fill-color:var(--year-fill,transparent);
+  }
   @media(min-width:769px) {
     .pin-toggle { display:none; }
-    .year > span:last-child { font-size:var(--control-size); }
-    .held { z-index:2; }
-    /* The native outline shares the same glyph transform as the fill.
-       During a page transition the shader owns both outlines and artwork. */
-    :global(#work:not([data-capture])) .held :global(.stretch) { opacity:1 !important; }
-    .held :global(.stretch > span) { -webkit-text-fill-color:var(--year-fill,transparent); }
   }
   @media(max-width:768px) {
+    .year:global([data-overlap]) { pointer-events:none; }
+    .year > span:last-child {
+      align-self:flex-start; margin-top:calc(-1 * var(--small)); text-align:center;
+      width:var(--toggle-hit); line-height:var(--toggle-hit); color:var(--blue);
+    }
     .held > span:last-child { visibility:hidden; }
   }
   .feature {

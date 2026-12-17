@@ -8,7 +8,7 @@ import design from '../src/config/design.json' with { type: 'json' }
 
 const { chromium } = createRequire(import.meta.url)('playwright')
 const colors = [
-  [0,130,254], [140,255,0], [0,0,0], [128,0,50],
+  [0,130,254], [140,255,0], [255,0,255], [128,0,50],
   [250,0,30], [0,245,10], [3,0,250], [253,245,0]
 ]
 const markers = await Promise.all(colors.map(([r,g,b]) => sharp({

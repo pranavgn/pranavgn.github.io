@@ -87,6 +87,7 @@ function scene(canvas) {
       }
     }
     const effect = fx.update(visible, modal, transition)
+    if (visible.some(item => item.page.id === 'reel')) signature.push(effect.posterShift)
     signature.push(effect.paperMix,effect.seed,...effect.ink)
     for (const item of visible) for (const layer of item.layers) signature.push(layer.stretch,layer.impact,layer.outline,layer.yearInk,layer.fold,layer.mail)
     const key = signature.join('|')
@@ -118,7 +119,7 @@ function scene(canvas) {
     canvas.hidden = false
   }
 
-  function drawPages(visible, normalize, view, transition, {seed,ink}) {
+  function drawPages(visible, normalize, view, transition, {seed,ink,posterShift}) {
     gl.clearColor(0,0,0,0)
     targets.forEach((target, index) => {
       const item = visible[index]
@@ -127,7 +128,7 @@ function scene(canvas) {
       // Reuse a stationary poster through all the aperture and RGB passes.
       const still = item?.layers.length && item.layers.every(l => !l.style && !l.video || item.page.id==='hero' && !l.impact ||
         item.page.id==='work' && l.node.hasAttribute('data-caption'))
-        ? item.layers.map(l => [l.key,...normalize(l.rect),l.top,l.bottom,l.opacity,...l.crop.map(Math.abs)]).join('|')
+        ? item.layers.map(l => [item.page.id === 'reel' ? posterShift : '',l.key,...normalize(l.rect),l.top,l.bottom,l.opacity,...l.crop.map(Math.abs)]).join('|')
         : null
       if (still && still === target.still) return
       target.still = still
@@ -148,13 +149,7 @@ function scene(canvas) {
         gl.uniform1f(u.opacity,layer.opacity)
         const poster = item.page.id === 'reel' && !layer.style
         gl.uniform1f(u.isText,poster ? -1 : layer.outline ? 2 : Number(!!layer.style))
-        if (poster) {
-          const colors = design.pages.reel.poster
-          for (const k of ['warm','light']) gl.uniform3fv(u[k],rgb(colors[k]))
-          gl.uniform3f(u.printSettings,colors.blur,colors.registration,colors.merge)
-          gl.uniform3f(u.screenSettings,colors.cell,colors.softness,colors.grain)
-          gl.uniform3f(u.posterSize,layer.rect.width,layer.rect.height,colors.bleed)
-        }
+        if (poster) gl.uniform2f(u.posterShift,posterShift/layer.rect.width,posterShift/layer.rect.height)
         if (layer.style) {
           const { overprint, grain, textAnim } = design
           const outgoing = index === 0 && transition

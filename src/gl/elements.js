@@ -206,7 +206,7 @@ export function elements(gl) {
       layers.push(layer)
       if (page.id==='work' && kind==='text') {
         layer.yearInk = style.getPropertyValue('--year-ink').trim()
-        contours.push({...layer,outline:true})
+        if (waiting && node.closest('[data-overlap]')) contours.push({...layer,outline:true})
       }
     }
     // Reuse the exact same rect and raster for the contour and the fill.

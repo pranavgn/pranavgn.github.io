@@ -49,16 +49,8 @@ uniform float mailMotion;
 const float mailBlur = float(${design.transitions['hero-work'].params.diffusion*design.nav.mailBlur});
 const float mailFringe = float(${design.hero.fringePx*design.nav.mailFringe});
 uniform vec4 band, fold;
-uniform vec3 warm, light, printSettings, screenSettings;
-uniform vec3 posterSize;
+uniform vec2 posterShift;
 uniform float fringe;
-
-// Smooth saddles join the dots where ink coverage becomes dense.
-float dots(vec2 q, float density, float softness) {
-  vec2 wave = cos(6.2831853*q);
-  float field = .5-.25*(wave.x+wave.y);
-  return smoothstep(field-softness,field+softness,mix(-softness,1.+softness,density));
-}
 
 float alphaAt(vec2 p) {
   if (any(lessThan(p,vec2(0.0))) || any(greaterThan(p,vec2(1.0)))) return 0.0;
@@ -75,24 +67,11 @@ void main() {
   if (isText < .5) {
     vec4 color = texture2D(source,p);
     if (isText < -.5) {
-      vec2 px = uv*posterSize.xy;
-      vec2 rad = printSettings.x*crop/posterSize.xy;
-      vec3 soft = (color.rgb*4. + texture2D(source,p+rad).rgb+texture2D(source,p-rad).rgb
-        +texture2D(source,p+vec2(rad.x,-rad.y)).rgb+texture2D(source,p+vec2(-rad.x,rad.y)).rgb)/8.;
-      float luma = sqrt(dot(soft,vec3(.299,.587,.114)));
-      vec2 grid = mat2(.8,.6,-.6,.8)*px/screenSettings.x;
-      float grain = hash(floor(px*2.))-.5;
-      float tone = luma+grain*screenSettings.z;
-      float gain = printSettings.z*sin(3.141593*luma);
-      float base = dots(grid,smoothstep(.10,.84,tone+gain),screenSettings.y);
-      vec2 offset = vec2(1.,-.5)*printSettings.y/screenSettings.x;
-      float high = dots(grid+offset,smoothstep(.40,.97,tone),screenSettings.y);
-      // Leave the blue unprinted, including a soft bleed at the frame edges.
-      vec2 edge = min(uv,1.-uv)*posterSize.xy;
-      float margin = max(1.,min(posterSize.x,posterSize.y)*posterSize.z);
-      float bleed = smoothstep(0.,margin,min(edge.x,edge.y)+grain*screenSettings.x);
-      float coverage = max(base,high)*bleed*color.a;
-      color = vec4(mix(warm,light,high)*(1.+screenSettings.z*grain)*coverage,coverage);
+      // Keep the original green channel and separate red and blue
+      // radially in screen pixels, independent of the poster crop.
+      vec2 delta = (uv*2.-1.)*crop*posterShift;
+      color.r = texture2D(source,p+delta).r;
+      color.b = texture2D(source,p-delta).b;
     }
     gl_FragColor = color*opacity;
     return;

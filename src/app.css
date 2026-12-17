@@ -66,7 +66,7 @@ p, h3 { margin: 0; }
   .bio { display:block; line-height:1.2; }
   .about-layout .bio p { font-size:var(--small); margin-bottom:var(--small); }
 }
-.page-inner :is(.heading,.feature .project-meta,.pin-toggle,.marks,.play-video,.showreel-link,.social,footer > span,.intro > a,.year-label) {
+.page-inner :is(.heading,.feature .project-meta,.marks,.play-video,.showreel-link,.social,footer > span,.intro > a,.year-label) {
   scale:1 var(--details,1);
 }
 .heading.year, .year > span:first-child { transform-origin: center top; }
@@ -201,7 +201,6 @@ dialog .menu a:is([aria-current],:hover,:active,:focus-visible)::after {
   .showreel-link { width:100%; height:var(--hit); color:var(--fg); }
   .showreel-link .mobile-play { display:block; height:min(var(--play-height),var(--hit) - var(--small)); }
   .reel a.showreel-link[href] { text-decoration:none; }
-  .pin-toggle { text-align:right; }
   .viewer iframe { width:100%; }
 }
 .year { position: relative; background: transparent; }
